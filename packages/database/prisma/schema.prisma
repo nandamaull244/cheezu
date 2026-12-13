@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id             String         @id @default(uuid())
+  sessionType    SessionType    @default(STUDIO_ONLINE)
+  status         SessionStatus  @default(IN_PROGRESS)
+  layoutType     String         @default("strip-1x4")
+  frameId        String?
+  frame          FrameTemplate? @relation(fields: [frameId], references: [id])
+  watermarkFree  Boolean        @default(false)
+  ephemeralToken String?        @unique
+  expiresAt      DateTime
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  photoAssets  PhotoAsset[]
+  transactions Transaction[]
+  ldrRoom      LdrRoom?
+}
+
+model PhotoAsset {
+  id           String   @id @default(uuid())
+  sessionId    String
+  session      Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  slotIndex    Int
+  rawUrl       String
+  composedUrl  String?
+  hasWatermark Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+model FrameTemplate {
+  id              String    @id
+  name            String
+  category        String
+  layoutType      String    @default("strip-1x4")
+  slotCount       Int       @default(4)
+  canvasWidth     Int       @default(600)
+  canvasHeight    Int       @default(1800)
+  slotsJson       Json?
+  isPremium       Boolean   @default(false)
+  price           Int       @default(0)
+  badgeText       String?
+  frameBgHex      String    @default("#FAF6F0")
+  innerBgHex      String    @default("#FFFDF9")
+  textColorHex    String    @default("#4A3B32")
+  footerLabel     String    @default("cheezu")
+  footerRight     String    @default("studio.cheezu.id")
+  overlayUrl      String?
+  showOnLanding   Boolean   @default(true)
+  allowUserCustom Boolean   @default(false)
+  sortOrder       Int       @default(0)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+
+  sessions Session[]
+}
+
+model StickerAsset {
+  id        String   @id @default(uuid())
+  name      String
+  category  String   @default("Cheezu")
+  imageUrl  String
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model LandingConfig {
+  id               String   @id @default("default")
+  heroTitle        String   @default("Say Cheezu, Jepret, dan Hidupkan Momenmu!")
+  heroSubtitle     String   @default("Photo booth langsung di browser. Tanpa instal aplikasi, tanpa antre.")
+  announcementText String   @default("Studio Online")
+  promoEnabled     Boolean  @default(true)
+  promoBadge       String   @default("PROMO SPESIAL")
+  promoTitle       String   @default("Gratis Studio Lighting + Upload Layout Canva Sendiri!")
+  promoSubtitle    String   @default("Foto bareng teman di LDR Room tanpa batas, atau buka semua frame premium mulai Rp5.000 via QRIS.")
+  promoCode          String   @default("CHEEZU26")
+  campaignEnabled    Boolean  @default(false)
+  campaignName       String   @default("Ramadhan Kareem")
+  campaignTag        String   @default("Ramadhan")
+  campaignBadge      String   @default("EDISI RAMADHAN")
+  campaignTitle      String   @default("Abadikan Momen Bukber & Lebaran di Cheezu!")
+  campaignSubtitle   String   @default("Pakai koleksi frame & stiker spesial Ramadhan edisi terbatas bersama keluarga dan sahabat.")
+  campaignAccentHex  String   @default("#84A98C")
+  featuredFrameIds   Json?
+  updatedAt        DateTime @updatedAt
+}
+
+model Transaction {
+  id                String         @id @default(uuid())
+  sessionId         String
+  session           Session        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  orderId           String         @unique
+  amount            Int
+  purpose           PaymentPurpose
+  paymentStatus     PaymentStatus  @default(PENDING)
+  midtransSnapToken String?
+  qrisPayload       String?
+  qrisImageUrl      String?
+  paidAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([sessionId])
+}
+
+model LdrRoom {
+  id         String        @id @default(uuid())
+  code       String        @unique
+  sessionId  String?       @unique
+  session    Session?      @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  status     LdrRoomStatus @default(WAITING)
+  hostLabel  String        @default("Host")
+  guestLabel String?
+  expiresAt  DateTime
+  createdAt  DateTime      @default(now())
+}
+
+enum SessionType {
+  STUDIO_ONLINE
+  KIOSK
+  WEDDING
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentPurpose {
+  KIOSK_SESSION
+  FRAME_PREMIUM
+  WATERMARK_REMOVAL
+  AR_LIVE_PHOTO
+  EXTRA_PRINT
+}
+
+enum PaymentStatus {
+  PENDING
+  SETTLEMENT
+  EXPIRED
+  CANCELLED
+}
+
+enum LdrRoomStatus {
+  WAITING
+  CONNECTED
+  COMPLETED
+  EXPIRED
+}
