@@ -195,6 +195,17 @@
   animation: cheezu-fade-up 280ms var(--ease-out) forwards;
 }
 
+/* Smooth horizontal snap carousel track without visible scrollbar */
+.cheezu-carousel-track {
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cheezu-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
 /* Gentler reduced-motion alternative: keep opacity clarity, drop transform displacement */
 @keyframes cheezu-gentle-fade {
   from {
@@ -230,5 +241,9 @@
 
   .cheezu-shutter-flash {
     animation-duration: 140ms;
+  }
+
+  .cheezu-carousel-track {
+    scroll-behavior: auto;
   }
 }

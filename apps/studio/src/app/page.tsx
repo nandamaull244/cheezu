@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -76,6 +76,9 @@ export default function LandingPage() {
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>(DEFAULT_TESTIMONIALS);
   const [testimonialFilter, setTestimonialFilter] = useState<'ALL' | TestimonialCategory>('ALL');
   const [activeTestimonialIdx, setActiveTestimonialIdx] = useState<number | null>(null);
+  const testimonialTrackRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollTstPrev, setCanScrollTstPrev] = useState(false);
+  const [canScrollTstNext, setCanScrollTstNext] = useState(false);
   const [copiedPromo, setCopiedPromo] = useState(false);
 
   useEffect(() => {
@@ -93,6 +96,37 @@ export default function LandingPage() {
   const visibleTestimonials = testimonials.filter((item) =>
     testimonialFilter === 'ALL' ? true : item.category === testimonialFilter
   );
+
+  const syncTestimonialScrollButtons = useCallback(() => {
+    const track = testimonialTrackRef.current;
+    if (!track) return;
+    setCanScrollTstPrev(track.scrollLeft > 4);
+    setCanScrollTstNext(track.scrollLeft + track.clientWidth < track.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const track = testimonialTrackRef.current;
+    if (track) track.scrollLeft = 0;
+    const raf = window.requestAnimationFrame(syncTestimonialScrollButtons);
+    window.addEventListener('resize', syncTestimonialScrollButtons);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', syncTestimonialScrollButtons);
+    };
+  }, [testimonialFilter, visibleTestimonials.length, syncTestimonialScrollButtons]);
+
+  const scrollTestimonialTrack = (direction: -1 | 1) => {
+    const track = testimonialTrackRef.current;
+    if (!track) return;
+    const step = Math.max(260, Math.round(track.clientWidth * 0.78));
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollBy({
+      left: direction * step,
+      behavior: prefersReduced ? 'auto' : 'smooth',
+    });
+  };
 
   useEffect(() => {
     if (!weddingModalOpen && !promoModalOpen && !mobileNavOpen && activeTestimonialIdx === null) return;
@@ -919,39 +953,72 @@ export default function LandingPage() {
               </h2>
             </div>
 
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter galeri testimoni">
-              {TESTIMONIAL_FILTERS.map((f) => {
-                const active = testimonialFilter === f.id;
-                return (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter galeri testimoni">
+                {TESTIMONIAL_FILTERS.map((f) => {
+                  const active = testimonialFilter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => {
+                        setTestimonialFilter(f.id);
+                        setActiveTestimonialIdx(null);
+                      }}
+                      className={`cheezu-press px-3.5 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-sm ${
+                        active
+                          ? 'bg-cheddar-yellow text-on-primary shadow-[0_2px_0_#4A3B32]'
+                          : 'bg-butter-white text-caramel-brown hover:bg-surface-container'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(canScrollTstPrev || canScrollTstNext) && (
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
-                    key={f.id}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => {
-                      setTestimonialFilter(f.id);
-                      setActiveTestimonialIdx(null);
-                    }}
-                    className={`cheezu-press px-3.5 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-sm ${
-                      active
-                        ? 'bg-cheddar-yellow text-on-primary shadow-[0_2px_0_#4A3B32]'
-                        : 'bg-butter-white text-caramel-brown hover:bg-surface-container'
-                    }`}
+                    disabled={!canScrollTstPrev}
+                    onClick={() => scrollTestimonialTrack(-1)}
+                    aria-label="Geser galeri ke kiri"
+                    className="cheezu-press w-9 h-9 rounded-full bg-butter-white border-2 border-caramel-brown flex items-center justify-center disabled:opacity-40"
                   >
-                    {f.label}
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      arrow_back
+                    </span>
                   </button>
-                );
-              })}
+                  <button
+                    type="button"
+                    disabled={!canScrollTstNext}
+                    onClick={() => scrollTestimonialTrack(1)}
+                    aria-label="Geser galeri ke kanan"
+                    className="cheezu-press w-9 h-9 rounded-full bg-butter-white border-2 border-caramel-brown flex items-center justify-center disabled:opacity-40"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      arrow_forward
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-gutter-md">
+          <div
+            ref={testimonialTrackRef}
+            onScroll={syncTestimonialScrollButtons}
+            className="cheezu-carousel-track flex gap-gutter-md overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1"
+          >
             {visibleTestimonials.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTestimonialIdx(idx)}
-                className="cheezu-press cheezu-card-hover group text-left bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_5px_0_#E6D8C5] p-2.5 flex flex-col gap-2"
+                className="cheezu-press cheezu-card-hover shrink-0 snap-start w-[72vw] sm:w-[270px] lg:w-[272px] group text-left bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_5px_0_#E6D8C5] p-2.5 flex flex-col gap-2"
               >
                 <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-caramel-brown bg-warm-cream">
                   <img
@@ -976,6 +1043,12 @@ export default function LandingPage() {
               </button>
             ))}
           </div>
+
+          {(canScrollTstPrev || canScrollTstNext) && (
+            <p className="font-label text-[11px] text-on-surface-variant text-center sm:text-right">
+              Geser ke samping atau klik panah untuk melihat {visibleTestimonials.length} dokumentasi.
+            </p>
+          )}
         </section>
       </main>
 
