@@ -953,95 +953,98 @@ export default function LandingPage() {
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter galeri testimoni">
-                {TESTIMONIAL_FILTERS.map((f) => {
-                  const active = testimonialFilter === f.id;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => {
-                        setTestimonialFilter(f.id);
-                        setActiveTestimonialIdx(null);
-                      }}
-                      className={`cheezu-press px-3.5 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-sm ${
-                        active
-                          ? 'bg-cheddar-yellow text-on-primary shadow-[0_2px_0_#4A3B32]'
-                          : 'bg-butter-white text-caramel-brown hover:bg-surface-container'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {(canScrollTstPrev || canScrollTstNext) && (
-                <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter galeri testimoni">
+              {TESTIMONIAL_FILTERS.map((f) => {
+                const active = testimonialFilter === f.id;
+                return (
                   <button
+                    key={f.id}
                     type="button"
-                    disabled={!canScrollTstPrev}
-                    onClick={() => scrollTestimonialTrack(-1)}
-                    aria-label="Geser galeri ke kiri"
-                    className="cheezu-press w-9 h-9 rounded-full bg-butter-white border-2 border-caramel-brown flex items-center justify-center disabled:opacity-40"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setTestimonialFilter(f.id);
+                      setActiveTestimonialIdx(null);
+                    }}
+                    className={`cheezu-press px-3.5 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-sm ${
+                      active
+                        ? 'bg-cheddar-yellow text-on-primary shadow-[0_2px_0_#4A3B32]'
+                        : 'bg-butter-white text-caramel-brown hover:bg-surface-container'
+                    }`}
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      arrow_back
-                    </span>
+                    {f.label}
                   </button>
-                  <button
-                    type="button"
-                    disabled={!canScrollTstNext}
-                    onClick={() => scrollTestimonialTrack(1)}
-                    aria-label="Geser galeri ke kanan"
-                    className="cheezu-press w-9 h-9 rounded-full bg-butter-white border-2 border-caramel-brown flex items-center justify-center disabled:opacity-40"
-                  >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      arrow_forward
-                    </span>
-                  </button>
-                </div>
-              )}
+                );
+              })}
             </div>
           </div>
 
-          <div
-            ref={testimonialTrackRef}
-            onScroll={syncTestimonialScrollButtons}
-            className="cheezu-carousel-track flex gap-gutter-md overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1"
-          >
-            {visibleTestimonials.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTestimonialIdx(idx)}
-                className="cheezu-press cheezu-card-hover shrink-0 snap-start w-[72vw] sm:w-[270px] lg:w-[272px] group text-left bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_5px_0_#E6D8C5] p-2.5 flex flex-col gap-2"
-              >
-                <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-caramel-brown bg-warm-cream">
-                  <img
-                    src={item.imageUrl}
-                    alt={`${item.name} - ${item.eventLabel}`}
-                    width={400}
-                    height={300}
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-butter-white/95 border border-caramel-brown font-label text-[10px] text-caramel-brown">
-                    {item.category}
+          <div className="relative">
+            {canScrollTstPrev && (
+              <div className="pointer-events-none absolute inset-y-0 left-1 sm:-left-4 z-10 flex items-center">
+                <button
+                  type="button"
+                  onClick={() => scrollTestimonialTrack(-1)}
+                  aria-label="Geser galeri ke kiri"
+                  className="cheezu-press pointer-events-auto w-10 h-10 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] flex items-center justify-center hover:bg-warm-cream"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    chevron_left
                   </span>
-                </div>
-                <div className="px-1 flex flex-col gap-1">
-                  <span className="font-title text-title-sm text-caramel-brown truncate">
-                    {item.name}
+                </button>
+              </div>
+            )}
+
+            <div
+              ref={testimonialTrackRef}
+              onScroll={syncTestimonialScrollButtons}
+              className="cheezu-carousel-track flex gap-gutter-md overflow-x-auto snap-x snap-mandatory pb-2 -mx-1 px-1"
+            >
+              {visibleTestimonials.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTestimonialIdx(idx)}
+                  className="cheezu-press cheezu-card-hover shrink-0 snap-start w-[72vw] sm:w-[270px] lg:w-[272px] group text-left bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_5px_0_#E6D8C5] p-2.5 flex flex-col gap-2"
+                >
+                  <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-caramel-brown bg-warm-cream">
+                    <img
+                      src={item.imageUrl}
+                      alt={`${item.name} - ${item.eventLabel}`}
+                      width={400}
+                      height={300}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-butter-white/95 border border-caramel-brown font-label text-[10px] text-caramel-brown">
+                      {item.category}
+                    </span>
+                  </div>
+                  <div className="px-1 flex flex-col gap-1">
+                    <span className="font-title text-title-sm text-caramel-brown truncate">
+                      {item.name}
+                    </span>
+                    <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
+                      &ldquo;{item.quote}&rdquo;
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {canScrollTstNext && (
+              <div className="pointer-events-none absolute inset-y-0 right-1 sm:-right-4 z-10 flex items-center">
+                <button
+                  type="button"
+                  onClick={() => scrollTestimonialTrack(1)}
+                  aria-label="Geser galeri ke kanan"
+                  className="cheezu-press pointer-events-auto w-10 h-10 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] flex items-center justify-center hover:bg-warm-cream"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    chevron_right
                   </span>
-                  <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
-                    &ldquo;{item.quote}&rdquo;
-                  </p>
-                </div>
-              </button>
-            ))}
+                </button>
+              </div>
+            )}
           </div>
 
           {(canScrollTstPrev || canScrollTstNext) && (
