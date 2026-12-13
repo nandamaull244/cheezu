@@ -5,11 +5,11 @@ services:
       dockerfile: Dockerfile.api
     restart: unless-stopped
     ports:
-      - "${API_PORT:-4000}:4000"
+      - "${API_PORT:-4001}:4000"
     environment:
       NODE_ENV: production
       PORT: 4000
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:3000}
       DATABASE_URL: ${DATABASE_URL:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cheezu.id}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-cheezu-admin-2026}
@@ -46,7 +46,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "${STUDIO_PORT:-3000}:3000"
+      - "${STUDIO_PORT:-3001}:3000"
     environment:
       NODE_ENV: production
       PORT: 3000

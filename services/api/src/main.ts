@@ -10,7 +10,7 @@ async function bootstrap() {
   // Allow up to 15 MB base64 image payloads for photo strip uploads
   app.use(json({ limit: '15mb' }));
 
-  const origin = process.env.CORS_ORIGIN ?? 'http://localhost:3000';
+  const origin = process.env.CORS_ORIGIN ?? 'http://localhost:3000,http://localhost:3001';
   const allowedOrigins = origin
     .split(',')
     .map((item) => item.trim())
