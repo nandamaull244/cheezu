@@ -210,35 +210,41 @@ export class FramesService {
   }
 
   async findAll(category?: string, landingOnly?: boolean) {
-    if (this.prisma.isConnected) {
-      const rows = await this.prisma.client.frameTemplate.findMany({
-        where: {
-          isActive: true,
-          ...(category && category !== 'Semua' ? { category } : {}),
-          ...(landingOnly ? { showOnLanding: true } : {}),
-        },
-        orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
-      });
-      if (rows.length > 0) {
-        return rows.map((r) => this.mapPrismaRow(r));
+    const fallback = () => {
+      let list = Array.from(memoryStore.frames.values()).filter((f) => f.isActive);
+      if (category && category !== 'Semua') {
+        list = list.filter((f) => f.category === category);
       }
-    }
+      if (landingOnly) {
+        list = list.filter((f) => f.showOnLanding);
+      }
+      return list.sort((a, b) => a.sortOrder - b.sortOrder);
+    };
 
-    let list = Array.from(memoryStore.frames.values()).filter((f) => f.isActive);
-    if (category && category !== 'Semua') {
-      list = list.filter((f) => f.category === category);
+    const rows = await this.prisma.safeQuery(
+      () =>
+        this.prisma.client.frameTemplate.findMany({
+          where: {
+            isActive: true,
+            ...(category && category !== 'Semua' ? { category } : {}),
+            ...(landingOnly ? { showOnLanding: true } : {}),
+          },
+          orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
+        }),
+      () => []
+    );
+    if (rows.length > 0) {
+      return rows.map((r) => this.mapPrismaRow(r));
     }
-    if (landingOnly) {
-      list = list.filter((f) => f.showOnLanding);
-    }
-    return list.sort((a, b) => a.sortOrder - b.sortOrder);
+    return fallback();
   }
 
   async findById(id: string) {
-    if (this.prisma.isConnected) {
-      const row = await this.prisma.client.frameTemplate.findUnique({ where: { id } });
-      if (row && row.isActive) return this.mapPrismaRow(row);
-    }
+    const row = await this.prisma.safeQuery(
+      () => this.prisma.client.frameTemplate.findUnique({ where: { id } }),
+      () => null
+    );
+    if (row && row.isActive) return this.mapPrismaRow(row);
     const mem = memoryStore.frames.get(id);
     if (mem && mem.isActive) return mem;
     return FALLBACK_FRAMES.find((f) => f.id === id) ?? null;
@@ -296,7 +302,16 @@ export class FramesService {
       isActive: true,
     };
 
-    if (this.prisma.isConnected) {
+    const saveMemory = () => {
+      const memFrame: MemoryFrame = {
+        ...payload,
+        slots: input.slots ?? null,
+      };
+      memoryStore.frames.set(slug, memFrame);
+      return memFrame;
+    };
+
+    return this.prisma.safeQuery(async () => {
       const created = await this.prisma.client.frameTemplate.upsert({
         where: { id: slug },
         update: {
@@ -309,14 +324,7 @@ export class FramesService {
         },
       });
       return this.mapPrismaRow(created);
-    }
-
-    const memFrame: MemoryFrame = {
-      ...payload,
-      slots: input.slots ?? null,
-    };
-    memoryStore.frames.set(slug, memFrame);
-    return memFrame;
+    }, saveMemory);
   }
 
   async update(
@@ -336,7 +344,14 @@ export class FramesService {
       >
     >
   ) {
-    if (this.prisma.isConnected) {
+    const updateMemory = () => {
+      const existing = memoryStore.frames.get(id);
+      if (!existing) throw new NotFoundException('Frame not found');
+      Object.assign(existing, patch);
+      return existing;
+    };
+
+    return this.prisma.safeQuery(async () => {
       const updated = await this.prisma.client.frameTemplate.update({
         where: { id },
         data: {
@@ -354,12 +369,7 @@ export class FramesService {
         },
       });
       return this.mapPrismaRow(updated);
-    }
-
-    const existing = memoryStore.frames.get(id);
-    if (!existing) throw new NotFoundException('Frame not found');
-    Object.assign(existing, patch);
-    return existing;
+    }, updateMemory);
   }
 
   async remove(id: string) {

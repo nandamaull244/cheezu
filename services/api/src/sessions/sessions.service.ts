@@ -28,8 +28,23 @@ export class SessionsService {
     const frameId = input.frameId ?? 'korea';
     const expiresAt = new Date(Date.now() + RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
-    if (this.prisma.isConnected) {
-      // Ensure frameId exists if provided; gracefully allow null if not seeded yet
+    const saveMemory = () => {
+      const id = randomUUID();
+      const session = {
+        id,
+        layoutType,
+        frameId,
+        watermarkFree: false,
+        status: 'IN_PROGRESS' as const,
+        expiresAt: expiresAt.toISOString(),
+        createdAt: new Date().toISOString(),
+        photoAssets: [],
+      };
+      memoryStore.sessions.set(id, session);
+      return session;
+    };
+
+    return this.prisma.safeQuery(async () => {
       const frame = await this.prisma.client.frameTemplate.findUnique({
         where: { id: frameId },
       });
@@ -42,32 +57,19 @@ export class SessionsService {
         },
         include: { photoAssets: true, transactions: true },
       });
-    }
-
-    const id = randomUUID();
-    const session = {
-      id,
-      layoutType,
-      frameId,
-      watermarkFree: false,
-      status: 'IN_PROGRESS' as const,
-      expiresAt: expiresAt.toISOString(),
-      createdAt: new Date().toISOString(),
-      photoAssets: [],
-    };
-    memoryStore.sessions.set(id, session);
-    return session;
+    }, saveMemory);
   }
 
   async findOne(id: string) {
-    if (this.prisma.isConnected) {
-      const session = await this.prisma.client.session.findUnique({
-        where: { id },
-        include: { photoAssets: { orderBy: { slotIndex: 'asc' } }, transactions: true },
-      });
-      if (!session) throw new NotFoundException('Session not found');
-      return session;
-    }
+    const row = await this.prisma.safeQuery(
+      () =>
+        this.prisma.client.session.findUnique({
+          where: { id },
+          include: { photoAssets: { orderBy: { slotIndex: 'asc' } }, transactions: true },
+        }),
+      () => null
+    );
+    if (row) return row;
 
     const session = memoryStore.sessions.get(id);
     if (!session) throw new NotFoundException('Session not found');
@@ -75,23 +77,27 @@ export class SessionsService {
   }
 
   async updateSession(id: string, data: { layoutType?: string; frameId?: string; status?: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' }) {
-    if (this.prisma.isConnected) {
-      return this.prisma.client.session.update({
-        where: { id },
-        data: {
-          ...(data.layoutType ? { layoutType: data.layoutType } : {}),
-          ...(data.frameId ? { frameId: data.frameId } : {}),
-          ...(data.status ? { status: data.status } : {}),
-        },
-      });
-    }
+    const updateMemory = () => {
+      const session = memoryStore.sessions.get(id);
+      if (!session) throw new NotFoundException('Session not found');
+      if (data.layoutType) session.layoutType = data.layoutType;
+      if (data.frameId) session.frameId = data.frameId;
+      if (data.status) session.status = data.status;
+      return session;
+    };
 
-    const session = memoryStore.sessions.get(id);
-    if (!session) throw new NotFoundException('Session not found');
-    if (data.layoutType) session.layoutType = data.layoutType;
-    if (data.frameId) session.frameId = data.frameId;
-    if (data.status) session.status = data.status;
-    return session;
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.session.update({
+          where: { id },
+          data: {
+            ...(data.layoutType ? { layoutType: data.layoutType } : {}),
+            ...(data.frameId ? { frameId: data.frameId } : {}),
+            ...(data.status ? { status: data.status } : {}),
+          },
+        }),
+      updateMemory
+    );
   }
 
   async uploadPhoto(sessionId: string, input: UploadSessionPhotoInput) {
@@ -106,7 +112,21 @@ export class SessionsService {
       input.dataUrl
     );
 
-    if (this.prisma.isConnected) {
+    const saveMemoryAsset = () => {
+      const memSession = memoryStore.sessions.get(sessionId);
+      if (!memSession) throw new NotFoundException('Session not found');
+      const asset = {
+        id: randomUUID(),
+        slotIndex: input.slotIndex,
+        rawUrl: uploaded.url,
+        composedUrl: input.isComposed ? uploaded.url : null,
+        hasWatermark: !memSession.watermarkFree,
+      };
+      memSession.photoAssets.push(asset);
+      return { asset, upload: uploaded };
+    };
+
+    return this.prisma.safeQuery(async () => {
       const asset = await this.prisma.client.photoAsset.create({
         data: {
           sessionId,
@@ -117,17 +137,6 @@ export class SessionsService {
         },
       });
       return { asset, upload: uploaded };
-    }
-
-    const memSession = memoryStore.sessions.get(sessionId)!;
-    const asset = {
-      id: randomUUID(),
-      slotIndex: input.slotIndex,
-      rawUrl: uploaded.url,
-      composedUrl: input.isComposed ? uploaded.url : null,
-      hasWatermark: !memSession.watermarkFree,
-    };
-    memSession.photoAssets.push(asset);
-    return { asset, upload: uploaded };
+    }, saveMemoryAsset);
   }
 }

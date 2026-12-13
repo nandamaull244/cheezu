@@ -27,34 +27,39 @@ export class LdrService {
     const cleanHost = hostLabel.trim() || 'Host';
     const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // 2-hour active room
 
-    if (this.prisma.isConnected) {
-      return this.prisma.client.ldrRoom.create({
-        data: { code, hostLabel: cleanHost, expiresAt },
-      });
-    }
-
-    const room = {
-      id: randomUUID(),
-      code,
-      status: 'WAITING' as const,
-      hostLabel: cleanHost,
-      guestLabel: null,
-      expiresAt: expiresAt.toISOString(),
-      createdAt: new Date().toISOString(),
+    const saveMemory = () => {
+      const room = {
+        id: randomUUID(),
+        code,
+        status: 'WAITING' as const,
+        hostLabel: cleanHost,
+        guestLabel: null,
+        expiresAt: expiresAt.toISOString(),
+        createdAt: new Date().toISOString(),
+      };
+      memoryStore.ldrRooms.set(code, room);
+      return room;
     };
-    memoryStore.ldrRooms.set(code, room);
-    return room;
+
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.ldrRoom.create({
+          data: { code, hostLabel: cleanHost, expiresAt },
+        }),
+      saveMemory
+    );
   }
 
   async getRoom(code: string) {
     const normalized = code.trim().toUpperCase();
-    if (this.prisma.isConnected) {
-      const room = await this.prisma.client.ldrRoom.findUnique({
-        where: { code: normalized },
-      });
-      if (!room) throw new NotFoundException('LDR room not found');
-      return room;
-    }
+    const row = await this.prisma.safeQuery(
+      () =>
+        this.prisma.client.ldrRoom.findUnique({
+          where: { code: normalized },
+        }),
+      () => null
+    );
+    if (row) return row;
 
     const room = memoryStore.ldrRooms.get(normalized);
     if (!room) throw new NotFoundException('LDR room not found');
@@ -65,7 +70,27 @@ export class LdrService {
     const normalized = code.trim().toUpperCase();
     const cleanGuest = guestLabel.trim() || 'Teman';
 
-    if (this.prisma.isConnected) {
+    const saveMemory = () => {
+      let mem = memoryStore.ldrRooms.get(normalized);
+      if (!mem) {
+        mem = {
+          id: randomUUID(),
+          code: normalized,
+          status: 'CONNECTED',
+          hostLabel: 'Host',
+          guestLabel: cleanGuest,
+          expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+          createdAt: new Date().toISOString(),
+        };
+        memoryStore.ldrRooms.set(normalized, mem);
+      } else {
+        mem.guestLabel = cleanGuest;
+        mem.status = 'CONNECTED';
+      }
+      return mem;
+    };
+
+    return this.prisma.safeQuery(async () => {
       const existing = await this.prisma.client.ldrRoom.findUnique({
         where: { code: normalized },
       });
@@ -75,25 +100,8 @@ export class LdrService {
           data: { guestLabel: cleanGuest, status: 'CONNECTED' },
         });
       }
-    }
-
-    let mem = memoryStore.ldrRooms.get(normalized);
-    if (!mem) {
-      mem = {
-        id: randomUUID(),
-        code: normalized,
-        status: 'CONNECTED',
-        hostLabel: 'Host',
-        guestLabel: cleanGuest,
-        expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-        createdAt: new Date().toISOString(),
-      };
-      memoryStore.ldrRooms.set(normalized, mem);
-    } else {
-      mem.guestLabel = cleanGuest;
-      mem.status = 'CONNECTED';
-    }
-    return mem;
+      return saveMemory();
+    }, saveMemory);
   }
 
   subscribe(code: string, peerId: string, res: Response): () => void {

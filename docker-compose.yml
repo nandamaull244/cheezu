@@ -59,6 +59,27 @@ services:
       retries: 3
       start_period: 15s
 
+  # Reverse proxy HTTPS otomatis (Let's Encrypt) agar kamera & LDR Room aktif di domain VPS
+  # Jalankan: docker compose --profile https up -d --build
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      studio:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
   # Opsional jika VPS memakai PostgreSQL lokal (jalankan: docker compose --profile local-db up -d --build)
   postgres:
     image: postgres:16-alpine
@@ -76,3 +97,5 @@ services:
 volumes:
   cheezu_storage:
   cheezu_pgdata:
+  caddy_data:
+  caddy_config:

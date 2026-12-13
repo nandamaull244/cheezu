@@ -1,0 +1,16 @@
+# Reverse proxy HTTPS otomatis untuk VPS produksi (kamera & WebRTC LDR wajib HTTPS)
+# Aktifkan dengan: docker compose --profile https up -d --build
+
+{$SITE_ADDRESS::80} {
+	encode gzip zstd
+
+	# Jangan buffer Server-Sent Events untuk signaling LDR Room
+	@ldr_sse path /api/v1/ldr/rooms/*/events
+	handle @ldr_sse {
+		reverse_proxy api:4000 {
+			flush_interval -1
+		}
+	}
+
+	reverse_proxy studio:3000
+}

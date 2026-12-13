@@ -11,7 +11,11 @@ async function bootstrap() {
   app.use(json({ limit: '15mb' }));
 
   const origin = process.env.CORS_ORIGIN ?? 'http://localhost:3000';
-  const allowedOrigins = origin.split(',').map((item) => item.trim());
+  const allowedOrigins = origin
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const allowAnyOrigin = allowedOrigins.includes('*');
   const isProd = process.env.NODE_ENV === 'production';
 
   app.enableCors({
@@ -19,7 +23,7 @@ async function bootstrap() {
       reqOrigin: string | undefined,
       callback: (err: Error | null, allow?: boolean) => void
     ) => {
-      if (!reqOrigin || allowedOrigins.includes(reqOrigin)) {
+      if (!reqOrigin || allowAnyOrigin || allowedOrigins.includes(reqOrigin)) {
         callback(null, true);
         return;
       }

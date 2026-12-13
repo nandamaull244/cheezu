@@ -113,16 +113,17 @@ export class CmsService {
   ) {}
 
   async listStickers() {
-    if (this.prisma.isConnected) {
-      return this.prisma.client.stickerAsset.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
-      });
-    }
-
-    return Array.from(memoryStore.stickers.values())
-      .filter((s) => s.isActive)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.stickerAsset.findMany({
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+        }),
+      () =>
+        Array.from(memoryStore.stickers.values())
+          .filter((s) => s.isActive)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+    );
   }
 
   async createSticker(input: CreateStickerInput) {
@@ -139,43 +140,49 @@ export class CmsService {
       input.imageDataUrl
     );
 
-    if (this.prisma.isConnected) {
-      return this.prisma.client.stickerAsset.create({
-        data: {
-          id,
-          name: input.name.trim(),
-          category: input.category?.trim() || 'Cute',
-          imageUrl: uploaded.url,
-          isActive: true,
-        },
-      });
-    }
-
-    const sticker = {
-      id,
-      name: input.name.trim(),
-      category: input.category?.trim() || 'Cute',
-      imageUrl: uploaded.url,
-      isActive: true,
-      sortOrder: memoryStore.stickers.size + 1,
-      createdAt: new Date().toISOString(),
+    const saveMemory = () => {
+      const sticker = {
+        id,
+        name: input.name.trim(),
+        category: input.category?.trim() || 'Cute',
+        imageUrl: uploaded.url,
+        isActive: true,
+        sortOrder: memoryStore.stickers.size + 1,
+        createdAt: new Date().toISOString(),
+      };
+      memoryStore.stickers.set(id, sticker);
+      return sticker;
     };
-    memoryStore.stickers.set(id, sticker);
-    return sticker;
+
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.stickerAsset.create({
+          data: {
+            id,
+            name: input.name.trim(),
+            category: input.category?.trim() || 'Cute',
+            imageUrl: uploaded.url,
+            isActive: true,
+          },
+        }),
+      saveMemory
+    );
   }
 
   async deleteSticker(id: string) {
-    if (this.prisma.isConnected) {
-      return this.prisma.client.stickerAsset.update({
-        where: { id },
-        data: { isActive: false },
-      });
-    }
-
-    const existing = memoryStore.stickers.get(id);
-    if (!existing) throw new NotFoundException('Sticker not found');
-    existing.isActive = false;
-    return existing;
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.stickerAsset.update({
+          where: { id },
+          data: { isActive: false },
+        }),
+      () => {
+        const existing = memoryStore.stickers.get(id);
+        if (!existing) throw new NotFoundException('Sticker not found');
+        existing.isActive = false;
+        return existing;
+      }
+    );
   }
 
   // shortcut: promoPrice & promoFrameIds persisted in config/promo-bundle.json to avoid altering Prisma LandingConfig schema
@@ -211,35 +218,37 @@ export class CmsService {
 
   async getLandingConfig(): Promise<MemoryLandingConfig> {
     const bundle = await this.ensurePromoBundleLoaded();
-    if (this.prisma.isConnected) {
-      const row = await this.prisma.client.landingConfig.findUnique({
-        where: { id: 'default' },
-      });
-      if (row) {
-        return {
-          id: row.id,
-          heroTitle: row.heroTitle,
-          heroSubtitle: row.heroSubtitle,
-          announcementText: row.announcementText,
-          promoEnabled: row.promoEnabled,
-          promoBadge: row.promoBadge,
-          promoTitle: row.promoTitle,
-          promoSubtitle: row.promoSubtitle,
-          promoCode: row.promoCode,
-          promoPrice: bundle.promoPrice,
-          promoFrameIds: bundle.promoFrameIds,
-          campaignEnabled: row.campaignEnabled,
-          campaignName: row.campaignName,
-          campaignTag: row.campaignTag,
-          campaignBadge: row.campaignBadge,
-          campaignTitle: row.campaignTitle,
-          campaignSubtitle: row.campaignSubtitle,
-          campaignAccentHex: row.campaignAccentHex,
-          featuredFrameIds: Array.isArray(row.featuredFrameIds)
-            ? (row.featuredFrameIds as string[])
-            : ['korea', 'retro', 'minimalis'],
-        };
-      }
+    const row = await this.prisma.safeQuery(
+      () =>
+        this.prisma.client.landingConfig.findUnique({
+          where: { id: 'default' },
+        }),
+      () => null
+    );
+    if (row) {
+      return {
+        id: row.id,
+        heroTitle: row.heroTitle,
+        heroSubtitle: row.heroSubtitle,
+        announcementText: row.announcementText,
+        promoEnabled: row.promoEnabled,
+        promoBadge: row.promoBadge,
+        promoTitle: row.promoTitle,
+        promoSubtitle: row.promoSubtitle,
+        promoCode: row.promoCode,
+        promoPrice: bundle.promoPrice,
+        promoFrameIds: bundle.promoFrameIds,
+        campaignEnabled: row.campaignEnabled,
+        campaignName: row.campaignName,
+        campaignTag: row.campaignTag,
+        campaignBadge: row.campaignBadge,
+        campaignTitle: row.campaignTitle,
+        campaignSubtitle: row.campaignSubtitle,
+        campaignAccentHex: row.campaignAccentHex,
+        featuredFrameIds: Array.isArray(row.featuredFrameIds)
+          ? (row.featuredFrameIds as string[])
+          : ['korea', 'retro', 'minimalis'],
+      };
     }
     return {
       ...memoryStore.landingConfig,
@@ -271,7 +280,16 @@ export class CmsService {
       )
     );
 
-    if (this.prisma.isConnected) {
+    const saveMemory = () => {
+      Object.assign(memoryStore.landingConfig, patch);
+      return {
+        ...memoryStore.landingConfig,
+        promoPrice: nextPromoPrice,
+        promoFrameIds: nextPromoFrameIds,
+      };
+    };
+
+    return this.prisma.safeQuery(async () => {
       const updated = await this.prisma.client.landingConfig.upsert({
         where: { id: 'default' },
         update: {
@@ -321,10 +339,7 @@ export class CmsService {
         promoPrice: nextPromoPrice,
         promoFrameIds: nextPromoFrameIds,
       };
-    }
-
-    Object.assign(memoryStore.landingConfig, patch);
-    return memoryStore.landingConfig;
+    }, saveMemory);
   }
 
   async getPricingConfig(): Promise<MemoryPricingConfig> {
