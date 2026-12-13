@@ -26,6 +26,7 @@ export interface LdrRoomStylePayload {
 
 export type LdrSyncEvent =
   | { type: 'JOIN'; participant: LdrParticipant }
+  | { type: 'PARTICIPANT_UPDATE'; participant: LdrParticipant }
   | { type: 'LEAVE'; participantId: string }
   | { type: 'ROOM_STYLE'; senderId: string; style: LdrRoomStylePayload }
   | { type: 'START_COUNTDOWN'; senderId?: string; seconds: number; startedAt: number }
@@ -147,18 +148,25 @@ export function createLdrPeerConnection(params: {
 
   const pc = new RTCPeerConnection({ iceServers: DEFAULT_ICE_SERVERS });
 
-  if (params.localStream) {
+  if (params.localStream && params.localStream.getVideoTracks().length > 0) {
     for (const track of params.localStream.getTracks()) {
       pc.addTrack(track, params.localStream);
     }
   } else if (typeof pc.addTransceiver === 'function') {
-    pc.addTransceiver('video', { direction: 'recvonly' });
+    // Reserve sendrecv video transceiver so late-granted camera tracks can use replaceTrack without renegotiation lock
+    pc.addTransceiver('video', { direction: 'sendrecv' });
   }
 
+  const outboundRemoteStream = new MediaStream();
   pc.ontrack = (ev) => {
-    const [remoteStream] = ev.streams;
-    if (remoteStream) {
-      params.onRemoteStream(remoteStream);
+    const incomingStream = ev.streams?.[0];
+    if (incomingStream) {
+      params.onRemoteStream(incomingStream);
+      return;
+    }
+    if (ev.track) {
+      outboundRemoteStream.addTrack(ev.track);
+      params.onRemoteStream(outboundRemoteStream);
     }
   };
 

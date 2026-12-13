@@ -7,13 +7,19 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
+import { CmsService } from '../cms/cms.service';
 import { memoryStore } from '../common/memory-store';
 import { FramesService } from '../frames/frames.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateQrisChargeInput {
   sessionId: string;
-  purpose: 'FRAME_PREMIUM' | 'WATERMARK_REMOVAL';
+  purpose:
+    | 'FRAME_PREMIUM'
+    | 'WATERMARK_REMOVAL'
+    | 'AR_LIVE_PHOTO'
+    | 'KIOSK_SESSION'
+    | 'EXTRA_PRINT';
   frameId?: string;
 }
 
@@ -31,15 +37,20 @@ export class PaymentsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly framesService: FramesService
+    private readonly framesService: FramesService,
+    private readonly cmsService: CmsService
   ) {}
 
   private async resolveAmount(
     purpose: CreateQrisChargeInput['purpose'],
     frameId?: string
   ): Promise<number> {
-    if (purpose === 'WATERMARK_REMOVAL') {
-      return 5000;
+    if (purpose !== 'FRAME_PREMIUM') {
+      const pricing = await this.cmsService.getPricingConfig();
+      if (purpose === 'WATERMARK_REMOVAL') return pricing.watermarkRemovalPrice;
+      if (purpose === 'AR_LIVE_PHOTO') return pricing.arLivePhotoPrice;
+      if (purpose === 'KIOSK_SESSION') return pricing.kioskSessionPrice;
+      return pricing.extraPrintPrice;
     }
     if (!frameId) {
       throw new BadRequestException('frameId is required for FRAME_PREMIUM');
@@ -201,6 +212,93 @@ export class PaymentsService {
     return this.markSettled(orderId);
   }
 
+  async createPromoBundleQris() {
+    const landing = await this.cmsService.getLandingConfig();
+    const frameIds = Array.isArray(landing.promoFrameIds) ? landing.promoFrameIds : [];
+    const amount = Math.max(0, Math.round(Number(landing.promoPrice ?? 0)));
+    if (amount <= 0) {
+      return {
+        orderId: `CHZ-PROMO-FREE-${Date.now().toString(36).toUpperCase()}`,
+        amount: 0,
+        frameIds,
+        paymentStatus: 'SETTLEMENT' as const,
+        qrisPayload: null,
+        qrisImageUrl: null,
+        mode: 'demo' as const,
+        free: true,
+      };
+    }
+
+    const orderId = `CHZ-PROMO-${Date.now().toString(36).slice(-5).toUpperCase()}-${Math.random()
+      .toString(36)
+      .slice(2, 5)
+      .toUpperCase()}`;
+    const charge = await this.requestMidtransQris(orderId, amount);
+    const order = {
+      orderId,
+      amount,
+      frameIds,
+      paymentStatus: 'PENDING' as const,
+      qrisPayload: charge.qrisPayload,
+      qrisImageUrl: charge.qrisImageUrl,
+      mode: charge.mode,
+      paidAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    memoryStore.promoOrders.set(orderId, order);
+    return { ...order, free: false };
+  }
+
+  getPromoOrderStatus(orderId: string) {
+    const order = memoryStore.promoOrders.get(orderId);
+    if (!order) throw new NotFoundException('Promo order not found');
+    return order;
+  }
+
+  confirmDemoPromoPayment(orderId: string) {
+    const demoAllowed =
+      process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_PAYMENT === 'true';
+    if (!demoAllowed) {
+      throw new ForbiddenException('Demo payment confirmation is disabled in production');
+    }
+    const order = memoryStore.promoOrders.get(orderId);
+    if (!order) throw new NotFoundException('Promo order not found');
+    order.paymentStatus = 'SETTLEMENT';
+    order.paidAt = new Date().toISOString();
+    return order;
+  }
+
+  async createBookingDpQris(bookingCode: string) {
+    const booking = await this.cmsService.getBookingByCode(bookingCode);
+    if (booking.dpStatus === 'SETTLEMENT') {
+      return { booking, mode: booking.dpMode ?? ('demo' as const) };
+    }
+    const orderId = `CHZ-BK-${booking.code}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+    const charge = await this.requestMidtransQris(orderId, booking.dpAmount);
+    const updated = await this.cmsService.updateBooking(booking.code, {
+      dpOrderId: orderId,
+      dpStatus: 'PENDING',
+      dpQrisPayload: charge.qrisPayload,
+      dpQrisImageUrl: charge.qrisImageUrl,
+      dpMode: charge.mode,
+    });
+    return { booking: updated, mode: charge.mode };
+  }
+
+  async confirmDemoBookingDp(bookingCode: string) {
+    const demoAllowed =
+      process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_PAYMENT === 'true';
+    if (!demoAllowed) {
+      throw new ForbiddenException('Demo payment confirmation is disabled in production');
+    }
+    const booking = await this.cmsService.getBookingByCode(bookingCode);
+    return this.cmsService.updateBooking(booking.code, {
+      dpStatus: 'SETTLEMENT',
+      dpPaidAt: new Date().toISOString(),
+      status: booking.status === 'BARU' || booking.status === 'DIKONFIRMASI' ? 'DP_LUNAS' : booking.status,
+    });
+  }
+
   /** Handles Midtrans HTTP notification webhook with SHA-512 signature verification. */
   async handleMidtransWebhook(payload: MidtransWebhookPayload) {
     const serverKey = process.env.MIDTRANS_SERVER_KEY;
@@ -217,6 +315,29 @@ export class PaymentsService {
     }
 
     const status = payload.transaction_status;
+    if (payload.order_id.startsWith('CHZ-PROMO-')) {
+      const promoOrder = memoryStore.promoOrders.get(payload.order_id);
+      if (!promoOrder) throw new NotFoundException('Promo order not found');
+      if (status === 'settlement' || status === 'capture') {
+        promoOrder.paymentStatus = 'SETTLEMENT';
+        promoOrder.paidAt = new Date().toISOString();
+      } else if (status === 'expire') {
+        promoOrder.paymentStatus = 'EXPIRED';
+      } else if (status === 'cancel' || status === 'deny') {
+        promoOrder.paymentStatus = 'CANCELLED';
+      }
+      return promoOrder;
+    }
+
+    if (payload.order_id.startsWith('CHZ-BK-')) {
+      if (status === 'settlement' || status === 'capture') {
+        const settled = await this.cmsService.settleBookingByOrderId(payload.order_id);
+        if (!settled) throw new NotFoundException('Booking order not found');
+        return settled;
+      }
+      return { orderId: payload.order_id, status };
+    }
+
     if (status === 'settlement' || status === 'capture') {
       return this.markSettled(payload.order_id);
     }

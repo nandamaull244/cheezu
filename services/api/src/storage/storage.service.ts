@@ -37,6 +37,22 @@ export class StorageService {
     return this.client.extractKeyFromUrl(url);
   }
 
+  async listObjects() {
+    return this.client.listObjects();
+  }
+
+  async readText(key: string): Promise<string | null> {
+    return this.client.readText(key);
+  }
+
+  async writeText(key: string, text: string, contentType = 'application/json') {
+    return this.client.uploadBuffer({
+      key,
+      body: Buffer.from(text, 'utf8'),
+      contentType,
+    });
+  }
+
   async deleteKeys(keys: string[]): Promise<number> {
     return this.client.deleteKeys(keys);
   }

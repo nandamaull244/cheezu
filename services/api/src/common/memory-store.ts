@@ -50,6 +50,8 @@ export interface MemoryLandingConfig {
   promoTitle: string;
   promoSubtitle: string;
   promoCode: string;
+  promoPrice?: number;
+  promoFrameIds?: string[];
   campaignEnabled: boolean;
   campaignName: string;
   campaignTag: string;
@@ -58,6 +60,53 @@ export interface MemoryLandingConfig {
   campaignSubtitle: string;
   campaignAccentHex: string;
   featuredFrameIds: string[];
+}
+
+export interface EventPackageConfig {
+  id: string;
+  name: string;
+  price: number;
+  description: string;
+  imageUrl?: string | null;
+  points?: string[];
+  highlighted?: boolean;
+}
+
+export interface MemoryPricingConfig {
+  watermarkRemovalPrice: number;
+  arLivePhotoPrice: number;
+  kioskSessionPrice: number;
+  extraPrintPrice: number;
+  adminWhatsapp?: string;
+  bookingDpPercent?: number;
+  eventPackages: EventPackageConfig[];
+}
+
+export type BookingStatus = 'BARU' | 'DIKONFIRMASI' | 'DP_LUNAS' | 'SELESAI' | 'DIBATALKAN';
+
+export interface MemoryEventBooking {
+  code: string;
+  packageId: string;
+  packageName: string;
+  packagePrice: number;
+  dpAmount: number;
+  customerName: string;
+  customerWhatsapp: string;
+  eventType: string;
+  eventDate: string;
+  eventTime: string;
+  eventLocation: string;
+  notes: string;
+  status: BookingStatus;
+  dpOrderId: string | null;
+  dpStatus: 'NONE' | 'PENDING' | 'SETTLEMENT';
+  dpQrisPayload: string | null;
+  dpQrisImageUrl: string | null;
+  dpMode: 'demo' | 'midtrans' | null;
+  dpPaidAt: string | null;
+  adminNotes: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface MemorySession {
@@ -90,6 +139,32 @@ export interface MemoryTransaction {
   createdAt: string;
 }
 
+export type TestimonialCategory = 'STUDIO' | 'KIOSK' | 'WEDDING' | 'LDR';
+
+export interface MemoryPromoOrder {
+  orderId: string;
+  amount: number;
+  frameIds: string[];
+  paymentStatus: 'PENDING' | 'SETTLEMENT' | 'EXPIRED' | 'CANCELLED';
+  qrisPayload: string | null;
+  qrisImageUrl: string | null;
+  mode: 'demo' | 'midtrans';
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface MemoryTestimonial {
+  id: string;
+  name: string;
+  category: TestimonialCategory;
+  quote: string;
+  eventLabel: string;
+  imageUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface MemoryLdrRoom {
   id: string;
   code: string;
@@ -109,6 +184,9 @@ export const memoryStore = {
   ldrRooms: new Map<string, MemoryLdrRoom>(),
   frames: new Map<string, MemoryFrame>(),
   stickers: new Map<string, MemorySticker>(),
+  bookings: new Map<string, MemoryEventBooking>(),
+  testimonials: new Map<string, MemoryTestimonial>(),
+  promoOrders: new Map<string, MemoryPromoOrder>(),
   landingConfig: {
     id: 'default',
     heroTitle: 'Say Cheezu, Jepret, dan Hidupkan Momenmu!',
@@ -120,6 +198,8 @@ export const memoryStore = {
     promoSubtitle:
       'Foto bareng teman di LDR Room tanpa batas, atau buka semua frame premium mulai Rp5.000 via QRIS.',
     promoCode: 'CHEEZU26',
+    promoPrice: 10000,
+    promoFrameIds: ['pastel', 'wedding'],
     campaignEnabled: false,
     campaignName: 'Ramadhan Kareem',
     campaignTag: 'Ramadhan',
@@ -130,4 +210,53 @@ export const memoryStore = {
     campaignAccentHex: '#84A98C',
     featuredFrameIds: ['korea', 'retro', 'minimalis'],
   } as MemoryLandingConfig,
+  pricingConfig: {
+    watermarkRemovalPrice: 5000,
+    arLivePhotoPrice: 10000,
+    kioskSessionPrice: 25000,
+    extraPrintPrice: 10000,
+    adminWhatsapp: '6281234567890',
+    bookingDpPercent: 50,
+    eventPackages: [
+      {
+        id: 'kiosk-basic',
+        name: 'Kiosk Saja',
+        price: 240000,
+        description: '3 jam sewa kiosk, bingkai standar, galeri digital 15 hari.',
+        imageUrl: null,
+        points: [
+          '3 jam sewa unit kiosk fisik',
+          'Bingkai standar acara',
+          'Galeri digital aktif 15 hari',
+        ],
+        highlighted: false,
+      },
+      {
+        id: 'event-standard',
+        name: 'Paket Standar',
+        price: 480000,
+        description: '4 jam, operator, bingkai custom, 20 cetak Polaroid.',
+        imageUrl: null,
+        points: [
+          '4 jam operasional + 1 operator',
+          'Bingkai custom sesuai tema acara',
+          '20 lembar cetak Polaroid instan',
+        ],
+        highlighted: true,
+      },
+      {
+        id: 'wedding-full',
+        name: 'Paket Lengkap',
+        price: 800000,
+        description: '5 jam, operator, 40 cetak, galeri privat ZIP, & custom frame.',
+        imageUrl: null,
+        points: [
+          '5 jam operasional + operator standby',
+          '40 lembar cetak Polaroid instan',
+          'Galeri privat unduh ZIP & custom frame',
+        ],
+        highlighted: false,
+      },
+    ],
+  } as MemoryPricingConfig,
 };

@@ -14,6 +14,21 @@ export class PaymentsController {
     return this.paymentsService.createQrisCharge(body);
   }
 
+  @Post('promo/qris')
+  createPromoQris() {
+    return this.paymentsService.createPromoBundleQris();
+  }
+
+  @Post('promo/:orderId/demo-confirm')
+  confirmDemoPromo(@Param('orderId') orderId: string) {
+    return this.paymentsService.confirmDemoPromoPayment(orderId);
+  }
+
+  @Get('promo/:orderId/status')
+  getPromoStatus(@Param('orderId') orderId: string) {
+    return this.paymentsService.getPromoOrderStatus(orderId);
+  }
+
   @Get(':orderId/status')
   getStatus(@Param('orderId') orderId: string) {
     return this.paymentsService.getStatus(orderId);

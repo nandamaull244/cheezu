@@ -5,19 +5,39 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   HeroMascotRow,
+  QrisGraphic,
   StickerSvg,
   StudioStatusBadge,
   TrustBadges,
 } from '@cheezu/ui-kit';
 import { FramePreviewCard } from '@/components/FramePreviewCard';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
+import { formatCurrencyIdr } from '@cheezu/image-engine';
 import {
+  confirmDemoPromoPayment,
+  createPromoQrisCharge,
   DEFAULT_LANDING_CONFIG,
+  DEFAULT_PRICING_CONFIG,
+  DEFAULT_TESTIMONIALS,
   fetchCmsStickers,
   fetchLandingConfig,
+  fetchPricingConfig,
+  fetchTestimonials,
   type CmsStickerAsset,
   type LandingConfigData,
+  type PricingConfigData,
+  type PromoQrisOrderResponse,
+  type TestimonialCategory,
+  type TestimonialItem,
 } from '@/lib/api';
+
+const TESTIMONIAL_FILTERS: { id: 'ALL' | TestimonialCategory; label: string }[] = [
+  { id: 'ALL', label: 'Semua Momen' },
+  { id: 'STUDIO', label: 'Studio Online' },
+  { id: 'KIOSK', label: 'Kiosk Booth' },
+  { id: 'WEDDING', label: 'Wedding & Event' },
+  { id: 'LDR', label: 'LDR Room' },
+];
 
 const STUDIO_CAPABILITIES = [
   {
@@ -44,25 +64,108 @@ const STUDIO_CAPABILITIES = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const { setFrameById, framesCatalog } = useStudio();
+  const { setFrameById, framesCatalog, paidFrames, markFramesPaid } = useStudio();
   const [weddingModalOpen, setWeddingModalOpen] = useState(false);
+  const [promoModalOpen, setPromoModalOpen] = useState(false);
+  const [promoOrder, setPromoOrder] = useState<PromoQrisOrderResponse | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [landingConfig, setLandingConfig] = useState<LandingConfigData>(DEFAULT_LANDING_CONFIG);
+  const [pricingConfig, setPricingConfig] = useState<PricingConfigData>(DEFAULT_PRICING_CONFIG);
   const [cmsStickers, setCmsStickers] = useState<CmsStickerAsset[]>([]);
+  const [testimonials, setTestimonials] = useState<TestimonialItem[]>(DEFAULT_TESTIMONIALS);
+  const [testimonialFilter, setTestimonialFilter] = useState<'ALL' | TestimonialCategory>('ALL');
+  const [activeTestimonialIdx, setActiveTestimonialIdx] = useState<number | null>(null);
   const [copiedPromo, setCopiedPromo] = useState(false);
 
   useEffect(() => {
     void fetchLandingConfig().then(setLandingConfig);
+    void fetchPricingConfig().then(setPricingConfig);
     void fetchCmsStickers().then(setCmsStickers);
+    void fetchTestimonials().then(setTestimonials);
   }, []);
 
+  const minEventPrice =
+    pricingConfig.eventPackages.length > 0
+      ? Math.min(...pricingConfig.eventPackages.map((p) => p.price))
+      : 240000;
+
+  const visibleTestimonials = testimonials.filter((item) =>
+    testimonialFilter === 'ALL' ? true : item.category === testimonialFilter
+  );
+
   useEffect(() => {
-    if (!weddingModalOpen) return;
+    if (!weddingModalOpen && !promoModalOpen && !mobileNavOpen && activeTestimonialIdx === null) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setWeddingModalOpen(false);
+      if (e.key === 'Escape') {
+        setWeddingModalOpen(false);
+        setPromoModalOpen(false);
+        setMobileNavOpen(false);
+        setActiveTestimonialIdx(null);
+      }
+      if (activeTestimonialIdx !== null && visibleTestimonials.length > 1) {
+        if (e.key === 'ArrowRight') {
+          setActiveTestimonialIdx((idx) =>
+            idx === null ? null : (idx + 1) % visibleTestimonials.length
+          );
+        }
+        if (e.key === 'ArrowLeft') {
+          setActiveTestimonialIdx((idx) =>
+            idx === null
+              ? null
+              : (idx - 1 + visibleTestimonials.length) % visibleTestimonials.length
+          );
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [weddingModalOpen]);
+  }, [weddingModalOpen, promoModalOpen, mobileNavOpen, activeTestimonialIdx, visibleTestimonials.length]);
+
+  const promoFrameIds = landingConfig.promoFrameIds ?? [];
+  const promoIncludedFrames = framesCatalog.filter((f) => promoFrameIds.includes(f.id));
+  const promoPrice = landingConfig.promoPrice ?? 0;
+  const promoAllUnlocked =
+    promoIncludedFrames.length > 0 &&
+    promoIncludedFrames.every((f) => !f.isPremium || Boolean(paidFrames[f.id]));
+
+  const handleOpenPromoBundle = async () => {
+    setPromoModalOpen(true);
+    setPromoOrder(null);
+  };
+
+  const handleClaimOrPayPromo = async () => {
+    if (promoBusy) return;
+    setPromoBusy(true);
+    try {
+      const res = await createPromoQrisCharge();
+      if (res.free || res.paymentStatus === 'SETTLEMENT') {
+        markFramesPaid(res.frameIds.length > 0 ? res.frameIds : promoFrameIds);
+        setPromoModalOpen(false);
+        setPromoOrder(null);
+        router.push('/select');
+        return;
+      }
+      setPromoOrder(res);
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
+  const handleConfirmPromoPayment = async () => {
+    if (!promoOrder || promoBusy) return;
+    setPromoBusy(true);
+    try {
+      const verified = await confirmDemoPromoPayment(promoOrder.orderId);
+      const unlockIds = verified.frameIds.length > 0 ? verified.frameIds : promoFrameIds;
+      markFramesPaid(unlockIds);
+      setPromoOrder(null);
+      setPromoModalOpen(false);
+      router.push('/select');
+    } finally {
+      setPromoBusy(false);
+    }
+  };
 
   const landingFrames = framesCatalog.filter((f) => f.showOnLanding);
   const displayShowcase =
@@ -96,15 +199,29 @@ export default function LandingPage() {
     <div className="min-h-screen flex flex-col bg-warm-cream text-caramel-brown">
       {/* Header Navbar (User-Facing Only - CMS Login is at /admin) */}
       <header className="w-full bg-warm-cream border-b-2 border-outline-variant/60 sticky top-0 z-30">
-        <div className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin py-gutter-sm md:py-gutter-md flex items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Buka menu navigasi"
+              aria-expanded={mobileNavOpen}
+              aria-controls="landing-mobile-drawer"
+              className="md:hidden cheezu-press w-10 h-10 inline-flex items-center justify-center rounded-xl bg-butter-white border-2 border-caramel-brown text-caramel-brown"
+            >
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                menu
+              </span>
+            </button>
             <Link
               href="/"
               className="font-display text-headline-md text-caramel-brown tracking-tight rounded-sm"
             >
               cheezu
             </Link>
-            <StudioStatusBadge variant="cheddar" label={landingConfig.announcementText} />
+            <span className="hidden sm:inline-flex">
+              <StudioStatusBadge variant="cheddar" label={landingConfig.announcementText} />
+            </span>
           </div>
 
           <nav aria-label="Navigasi utama" className="hidden md:flex items-center gap-gutter-lg">
@@ -139,6 +256,12 @@ export default function LandingPage() {
             >
               Paket Event
             </button>
+            <a
+              href="#testimoni"
+              className="font-label text-label-lg text-caramel-brown hover:text-muted-cocoa transition-colors"
+            >
+              Testimoni
+            </a>
           </nav>
 
           <Link
@@ -153,49 +276,213 @@ export default function LandingPage() {
         </div>
       </header>
 
+      {/* Mobile Navigation Drawer Sidebar */}
+      {mobileNavOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu navigasi Cheezu"
+          onClick={() => setMobileNavOpen(false)}
+          className="md:hidden cheezu-modal-backdrop fixed inset-0 z-50 bg-caramel-brown/50 flex justify-start"
+        >
+          <aside
+            id="landing-mobile-drawer"
+            onClick={(e) => e.stopPropagation()}
+            className="cheezu-drawer-left w-72 max-w-[85vw] h-full bg-butter-white border-r-2 border-caramel-brown shadow-[6px_0_0_#4A3B32] p-gutter-md flex flex-col justify-between overflow-y-auto"
+          >
+            <div className="flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between pb-3 border-b-2 border-outline-variant/60">
+                <div className="flex flex-col">
+                  <span className="font-display text-headline-sm text-caramel-brown">cheezu</span>
+                  <span className="font-label text-[11px] text-on-surface-variant">
+                    {landingConfig.announcementText}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Tutup menu navigasi"
+                  className="cheezu-press w-9 h-9 rounded-full bg-warm-cream border-2 border-caramel-brown flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    close
+                  </span>
+                </button>
+              </div>
+
+              <nav aria-label="Daftar menu mobile" className="flex flex-col gap-1.5">
+                <a
+                  href="#contoh-frame"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="cheezu-press flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-warm-cream/60 hover:bg-warm-cream border border-transparent hover:border-caramel-brown font-label text-label-md text-caramel-brown"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    grid_view
+                  </span>
+                  <span>Contoh Hasil</span>
+                </a>
+                <a
+                  href="#cara-kerja"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="cheezu-press flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-warm-cream/60 hover:bg-warm-cream border border-transparent hover:border-caramel-brown font-label text-label-md text-caramel-brown"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    auto_awesome
+                  </span>
+                  <span>Fitur Studio</span>
+                </a>
+                <a
+                  href="#paket-event"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="cheezu-press flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-warm-cream/60 hover:bg-warm-cream border border-transparent hover:border-caramel-brown font-label text-label-md text-caramel-brown"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    celebration
+                  </span>
+                  <span>Paket Event</span>
+                </a>
+                <a
+                  href="#testimoni"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="cheezu-press flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-warm-cream/60 hover:bg-warm-cream border border-transparent hover:border-caramel-brown font-label text-label-md text-caramel-brown"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    photo_album
+                  </span>
+                  <span>Testimoni &amp; Galeri</span>
+                </a>
+                <Link
+                  href="/select"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="cheezu-press flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-warm-cream/60 hover:bg-warm-cream border border-transparent hover:border-caramel-brown font-label text-label-md text-caramel-brown"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    filter_frames
+                  </span>
+                  <span>Pilih Frame</span>
+                </Link>
+                <Link
+                  href="/ldr"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="cheezu-press flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-warm-cream/60 hover:bg-warm-cream border border-transparent hover:border-caramel-brown font-label text-label-md text-caramel-brown"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    group
+                  </span>
+                  <span>LDR Room</span>
+                </Link>
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="cheezu-press flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-warm-cream/60 hover:bg-warm-cream border border-transparent hover:border-caramel-brown font-label text-label-md text-caramel-brown"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    admin_panel_settings
+                  </span>
+                  <span>Admin Portal</span>
+                </Link>
+              </nav>
+            </div>
+
+            <div className="pt-gutter-md border-t border-outline-variant/60 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setWeddingModalOpen(true);
+                }}
+                className="cheezu-press w-full px-4 py-2.5 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-md"
+              >
+                Lihat Ringkasan Paket
+              </button>
+              <Link
+                href="/select"
+                onClick={() => setMobileNavOpen(false)}
+                className="cheezu-press w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  photo_camera
+                </span>
+                <span>Mulai Foto Sekarang</span>
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
+
       <main className="flex-1">
-        {/* Promo Banner from CMS (flat ground card so it sits harmoniously under navbar) */}
+        {/* Promo Banner from CMS (compact on mobile, unlocks promoFrameIds on purchase) */}
         {landingConfig.promoEnabled && (
           <section
             aria-label="Promo aktif"
-            className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pt-gutter-lg"
+            className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pt-3 sm:pt-gutter-lg"
           >
-            <div className="bg-primary-container border-2 border-caramel-brown rounded-2xl p-gutter-md lg:px-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
-              <div className="flex items-start sm:items-center gap-gutter-md">
-                <span className="shrink-0 px-3 py-1 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown font-label text-label-sm">
-                  {landingConfig.promoBadge}
-                </span>
-                <div>
-                  <p className="font-title text-title-md text-caramel-brown">
+            <div className="bg-primary-container border-2 border-caramel-brown rounded-xl sm:rounded-2xl p-3 sm:p-gutter-md lg:px-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-gutter-md">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-gutter-md min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-strawberry-pink text-on-tertiary border border-caramel-brown sm:border-2 font-label text-[10px] sm:text-label-sm">
+                    {landingConfig.promoBadge}
+                  </span>
+                  {promoIncludedFrames.length > 0 && (
+                    <span className="sm:hidden px-2 py-0.5 rounded-full bg-butter-white border border-caramel-brown font-label text-[10px] text-caramel-brown tabular-nums">
+                      {promoIncludedFrames.length} Frame ·{' '}
+                      {promoPrice > 0 ? formatCurrencyIdr(promoPrice) : 'Gratis'}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="font-title text-label-lg sm:text-title-md text-caramel-brown leading-snug">
                     {landingConfig.promoTitle}
                   </p>
-                  <p className="font-body text-body-sm text-on-surface-variant">
+                  <p className="font-body text-[12px] sm:text-body-sm text-on-surface-variant line-clamp-2 sm:line-clamp-none">
                     {landingConfig.promoSubtitle}
                   </p>
+                  {promoIncludedFrames.length > 0 && (
+                    <p className="hidden sm:block font-label text-[11px] text-caramel-brown/90 mt-0.5">
+                      Frame termasuk: {promoIncludedFrames.map((f) => f.name).join(', ')} (
+                      {promoPrice > 0 ? formatCurrencyIdr(promoPrice) : 'Gratis'})
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
                 {landingConfig.promoCode && (
                   <button
                     type="button"
                     onClick={() => void handleCopyPromoCode()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-butter-white border-2 border-dashed border-caramel-brown font-label text-label-md hover:bg-warm-cream"
+                    className="cheezu-press inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-butter-white border-2 border-dashed border-caramel-brown font-label text-label-sm sm:text-label-md hover:bg-warm-cream"
                   >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    <span className="material-symbols-outlined text-[14px] sm:text-[16px]" aria-hidden="true">
                       confirmation_number
                     </span>
                     <span>
-                      {copiedPromo ? 'Kode Disalin' : `Kode: ${landingConfig.promoCode}`}
+                      {copiedPromo ? 'Disalin' : landingConfig.promoCode}
                     </span>
                   </button>
                 )}
-                <Link
-                  href="/select"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
-                >
-                  <span>Pakai di Studio</span>
-                </Link>
+                {promoIncludedFrames.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleOpenPromoBundle()}
+                    className="cheezu-press inline-flex items-center gap-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_2px_0_#4A3B32] sm:shadow-[0_3px_0_#4A3B32] font-label text-label-sm sm:text-label-md tabular-nums"
+                  >
+                    <span>
+                      {promoAllUnlocked
+                        ? 'Frame Terbuka - Ke Studio'
+                        : promoPrice > 0
+                          ? `Beli Promo ${formatCurrencyIdr(promoPrice)}`
+                          : 'Klaim Frame Gratis'}
+                    </span>
+                  </button>
+                ) : (
+                  <Link
+                    href="/select"
+                    className="cheezu-press inline-flex items-center gap-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_2px_0_#4A3B32] sm:shadow-[0_3px_0_#4A3B32] font-label text-label-sm sm:text-label-md"
+                  >
+                    <span>Pakai di Studio</span>
+                  </Link>
+                )}
               </div>
             </div>
           </section>
@@ -491,25 +778,203 @@ export default function LandingPage() {
                 Sewa Photobooth untuk Wedding, Wisuda, atau Event Kampus
               </h2>
               <p className="font-body text-body-md text-on-secondary-container">
-                Tersedia sewa kiosk fisik dengan cetak instan Polaroid 2x3 inci, frame custom acara, dan galeri digital 15 hari mulai Rp240.000.
+                Tersedia sewa kiosk fisik dengan cetak instan Polaroid 2x3 inci, frame custom acara, dan galeri digital 15 hari mulai {formatCurrencyIdr(minEventPrice)}.
               </p>
 
               <div className="flex flex-wrap gap-gutter-sm pt-2">
                 <button
                   type="button"
                   onClick={() => setWeddingModalOpen(true)}
-                  className="px-5 py-2.5 rounded-full bg-butter-white border-2 border-caramel-brown hover:bg-warm-cream font-label text-label-md"
+                  className="cheezu-press px-5 py-2.5 rounded-full bg-butter-white border-2 border-caramel-brown hover:bg-warm-cream font-label text-label-md"
                 >
                   Lihat Rincian Paket
                 </button>
                 <Link
                   href="/select"
-                  className="px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
+                  className="cheezu-press px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
                 >
                   Coba Studio Online
                 </Link>
               </div>
             </div>
+          </div>
+
+          {/* Paket Wedding & Event showcase driven by Admin CMS */}
+          <div id="paket-event" className="mt-gutter-xl pt-gutter-lg border-t-2 border-outline-variant/60 flex flex-col gap-gutter-md">
+            <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
+              <div className="flex flex-col gap-1">
+                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  Paket Sewa &amp; Acara
+                </span>
+                <h3 className="font-headline text-headline-md text-caramel-brown">
+                  Pilihan Paket Kiosk, Wedding &amp; Event
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWeddingModalOpen(true)}
+                className="cheezu-press px-4 py-2 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-sm"
+              >
+                Buka Ringkasan Paket
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+              {pricingConfig.eventPackages.map((pkg, idx) => {
+                const points = pkg.points && pkg.points.length > 0 ? pkg.points : [pkg.description];
+                return (
+                  <article
+                    key={pkg.id}
+                    className={`rounded-2xl border-2 border-caramel-brown overflow-hidden flex flex-col justify-between ${
+                      pkg.highlighted
+                        ? 'bg-primary-container shadow-[0_6px_0_#4A3B32]'
+                        : idx % 2 === 0
+                          ? 'bg-butter-white shadow-[0_6px_0_#E6D8C5]'
+                          : 'bg-tertiary-container/50 shadow-[0_6px_0_#E6D8C5]'
+                    }`}
+                  >
+                    <div>
+                      {pkg.imageUrl ? (
+                        <div className="w-full aspect-[3/2] bg-warm-cream border-b-2 border-caramel-brown overflow-hidden">
+                          <img
+                            src={pkg.imageUrl}
+                            alt={pkg.name}
+                            width={480}
+                            height={320}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full aspect-[3/2] bg-warm-cream border-b-2 border-caramel-brown flex flex-col items-center justify-center gap-1 px-4 text-center">
+                          <span className="material-symbols-outlined text-[32px] text-caramel-brown" aria-hidden="true">
+                            photo_camera
+                          </span>
+                          <span className="font-label text-label-sm text-caramel-brown">
+                            {pkg.name}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="p-gutter-md flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="font-title text-title-md text-caramel-brown">{pkg.name}</h4>
+                          {pkg.highlighted && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-cheddar-yellow border border-caramel-brown font-label text-[11px]">
+                              Unggulan
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-display text-headline-sm text-caramel-brown tabular-nums">
+                          {formatCurrencyIdr(pkg.price)}
+                        </p>
+                        <p className="font-body text-body-sm text-on-surface-variant">
+                          {pkg.description}
+                        </p>
+                        <ul className="mt-1 flex flex-col gap-1.5 border-t border-caramel-brown/20 pt-2">
+                          {points.map((point, ptIdx) => (
+                            <li key={ptIdx} className="flex items-start gap-2 font-body text-body-sm text-caramel-brown">
+                              <span
+                                className="material-symbols-outlined text-[16px] text-matcha-green shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              >
+                                check_circle
+                              </span>
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="px-gutter-md pb-gutter-md pt-2">
+                      <Link
+                        href={`/booking?package=${encodeURIComponent(pkg.id)}`}
+                        className="cheezu-press w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-md"
+                      >
+                        <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                          event_available
+                        </span>
+                        <span>Booking Paket Ini</span>
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Testimonials & User Moments Gallery Grid + Pop-up Lightbox */}
+        <section
+          id="testimoni"
+          className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin py-section border-t-2 border-outline-variant/60 flex flex-col gap-gutter-lg"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+                Dokumentasi &amp; Kata Mereka
+              </span>
+              <h2 className="font-headline text-headline-md text-caramel-brown">
+                Serunya Pakai Cheezu di Studio, Kiosk &amp; Wedding
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter galeri testimoni">
+              {TESTIMONIAL_FILTERS.map((f) => {
+                const active = testimonialFilter === f.id;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setTestimonialFilter(f.id);
+                      setActiveTestimonialIdx(null);
+                    }}
+                    className={`cheezu-press px-3.5 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-sm ${
+                      active
+                        ? 'bg-cheddar-yellow text-on-primary shadow-[0_2px_0_#4A3B32]'
+                        : 'bg-butter-white text-caramel-brown hover:bg-surface-container'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-gutter-md">
+            {visibleTestimonials.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTestimonialIdx(idx)}
+                className="cheezu-press cheezu-card-hover group text-left bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_5px_0_#E6D8C5] p-2.5 flex flex-col gap-2"
+              >
+                <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-caramel-brown bg-warm-cream">
+                  <img
+                    src={item.imageUrl}
+                    alt={`${item.name} - ${item.eventLabel}`}
+                    width={400}
+                    height={300}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-butter-white/95 border border-caramel-brown font-label text-[10px] text-caramel-brown">
+                    {item.category}
+                  </span>
+                </div>
+                <div className="px-1 flex flex-col gap-1">
+                  <span className="font-title text-title-sm text-caramel-brown truncate">
+                    {item.name}
+                  </span>
+                  <p className="font-body text-body-sm text-on-surface-variant line-clamp-2">
+                    &ldquo;{item.quote}&rdquo;
+                  </p>
+                </div>
+              </button>
+            ))}
           </div>
         </section>
       </main>
@@ -526,6 +991,9 @@ export default function LandingPage() {
             <Link href="/select" className="hover:text-caramel-brown">
               Studio
             </Link>
+            <Link href="/booking" className="hover:text-caramel-brown">
+              Booking Event
+            </Link>
             <Link href="/ldr" className="hover:text-caramel-brown">
               LDR Room
             </Link>
@@ -535,6 +1003,231 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Testimonial & Documentation Photo Pop-up Lightbox */}
+      {activeTestimonialIdx !== null && visibleTestimonials[activeTestimonialIdx] && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="testimonial-lightbox-title"
+          onClick={() => setActiveTestimonialIdx(null)}
+          className="cheezu-modal-backdrop fixed inset-0 z-50 bg-caramel-brown/60 flex items-center justify-center p-gutter-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="cheezu-modal-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_8px_0_#4A3B32] p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col gap-0.5">
+                <span className="self-start px-2.5 py-0.5 rounded-full bg-primary-container border border-caramel-brown font-label text-[11px]">
+                  {visibleTestimonials[activeTestimonialIdx].category} ·{' '}
+                  {visibleTestimonials[activeTestimonialIdx].eventLabel}
+                </span>
+                <h3
+                  id="testimonial-lightbox-title"
+                  className="font-headline text-headline-sm text-caramel-brown mt-1"
+                >
+                  {visibleTestimonials[activeTestimonialIdx].name}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTestimonialIdx(null)}
+                aria-label="Tutup pop up foto dokumentasi"
+                className="cheezu-press shrink-0 w-9 h-9 rounded-full bg-warm-cream border-2 border-caramel-brown flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+
+            <div className="w-full rounded-xl overflow-hidden border-2 border-caramel-brown bg-warm-cream max-h-[55vh] flex items-center justify-center">
+              <img
+                src={visibleTestimonials[activeTestimonialIdx].imageUrl}
+                alt={visibleTestimonials[activeTestimonialIdx].name}
+                width={900}
+                height={675}
+                className="w-full h-auto max-h-[55vh] object-contain"
+              />
+            </div>
+
+            <blockquote className="bg-warm-cream border-2 border-caramel-brown rounded-xl p-gutter-md font-body text-body-md text-caramel-brown">
+              &ldquo;{visibleTestimonials[activeTestimonialIdx].quote}&rdquo;
+            </blockquote>
+
+            {visibleTestimonials.length > 1 && (
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveTestimonialIdx((idx) =>
+                      idx === null
+                        ? null
+                        : (idx - 1 + visibleTestimonials.length) % visibleTestimonials.length
+                    )
+                  }
+                  className="cheezu-press inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-sm"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    arrow_back
+                  </span>
+                  <span>Sebelumnya</span>
+                </button>
+                <span className="font-label text-label-sm text-on-surface-variant tabular-nums">
+                  {activeTestimonialIdx + 1} / {visibleTestimonials.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveTestimonialIdx((idx) =>
+                      idx === null ? null : (idx + 1) % visibleTestimonials.length
+                    )
+                  }
+                  className="cheezu-press inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-sm"
+                >
+                  <span>Berikutnya</span>
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Promo Bundle Modal: shows unlockable frames & QRIS bundle checkout */}
+      {promoModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="promo-modal-title"
+          onClick={() => setPromoModalOpen(false)}
+          className="cheezu-modal-backdrop fixed inset-0 z-50 bg-caramel-brown/60 flex items-center justify-center p-gutter-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="cheezu-modal-panel w-full max-w-lg max-h-[90vh] overflow-y-auto bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_8px_0_#4A3B32] p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <span className="px-2.5 py-0.5 rounded-full bg-strawberry-pink text-on-tertiary border border-caramel-brown font-label text-[11px]">
+                  {landingConfig.promoBadge}
+                </span>
+                <h2 id="promo-modal-title" className="font-headline text-headline-sm text-caramel-brown mt-1">
+                  {landingConfig.promoTitle}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPromoModalOpen(false)}
+                aria-label="Tutup modal promo"
+                className="cheezu-press shrink-0 w-9 h-9 rounded-full bg-warm-cream border-2 border-caramel-brown flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+
+            <p className="font-body text-body-sm text-on-surface-variant">
+              {landingConfig.promoSubtitle}
+            </p>
+
+            <div className="flex flex-col gap-2">
+              <span className="font-label text-label-sm text-caramel-brown">
+                Frame yang Terbuka Otomatis ({promoIncludedFrames.length}):
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {promoIncludedFrames.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border-2 border-caramel-brown bg-warm-cream p-2 flex flex-col gap-1 items-center text-center"
+                  >
+                    <div className="w-16">
+                      <FramePreviewCard frame={item} compact />
+                    </div>
+                    <span className="font-title text-label-md text-caramel-brown truncate w-full">
+                      {item.name}
+                    </span>
+                    <span className="font-label text-[10px] text-on-surface-variant">
+                      {paidFrames[item.id] || !item.isPremium ? 'Sudah Terbuka' : 'Termasuk Promo'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {promoOrder && !promoOrder.free && (
+              <div className="bg-warm-cream border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col items-center text-center gap-2">
+                <p className="font-label text-label-sm text-caramel-brown tabular-nums">
+                  Order: {promoOrder.orderId} · {formatCurrencyIdr(promoOrder.amount)}
+                </p>
+                <div className="w-36 h-36 rounded-xl bg-butter-white border-2 border-caramel-brown p-2 flex items-center justify-center">
+                  {promoOrder.qrisImageUrl ? (
+                    <img
+                      src={promoOrder.qrisImageUrl}
+                      alt="Kode QRIS Paket Promo Cheezu"
+                      width={132}
+                      height={132}
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <QrisGraphic />
+                  )}
+                </div>
+                <p className="font-body text-[12px] text-on-surface-variant">
+                  {promoOrder.mode === 'midtrans'
+                    ? 'Pindai QRIS dengan GoPay, OVO, DANA, atau mobile banking.'
+                    : 'Mode demo lokal aktif. Klik konfirmasi untuk membuka semua frame promo di Studio.'}
+                </p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setPromoModalOpen(false)}
+                className="cheezu-press px-4 py-2 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-sm"
+              >
+                Tutup
+              </button>
+              {promoAllUnlocked ? (
+                <Link
+                  href="/select"
+                  onClick={() => setPromoModalOpen(false)}
+                  className="cheezu-press px-5 py-2 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown font-label text-label-md"
+                >
+                  Pakai Frame di Studio
+                </Link>
+              ) : promoOrder && !promoOrder.free ? (
+                <button
+                  type="button"
+                  disabled={promoBusy}
+                  onClick={() => void handleConfirmPromoPayment()}
+                  className="cheezu-press px-5 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md disabled:opacity-60"
+                >
+                  {promoBusy ? 'Membuka Frame...' : 'Konfirmasi & Buka Semua Frame'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={promoBusy}
+                  onClick={() => void handleClaimOrPayPromo()}
+                  className="cheezu-press px-5 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md tabular-nums disabled:opacity-60"
+                >
+                  {promoBusy
+                    ? 'Memproses...'
+                    : promoPrice > 0
+                      ? `Bayar QRIS ${formatCurrencyIdr(promoPrice)} & Buka Semua`
+                      : 'Klaim Gratis & Buka Semua Frame'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Wedding / Event Packages Modal (closable via Escape or backdrop click) */}
       {weddingModalOpen && (
@@ -547,7 +1240,7 @@ export default function LandingPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="cheezu-modal-panel w-full max-w-xl bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_6px_0_#4A3B32] p-gutter-lg flex flex-col gap-gutter-md"
+            className="cheezu-modal-panel w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_6px_0_#4A3B32] p-gutter-lg flex flex-col gap-gutter-md"
           >
             <div className="flex items-center justify-between">
               <h2 id="wedding-modal-title" className="font-headline text-headline-md text-caramel-brown">
@@ -568,46 +1261,82 @@ export default function LandingPage() {
               Bawa kiosk fisik Cheezu + galeri QR instan ke acara kampus, ulang tahun, atau pernikahanmu.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
-              <div className="bg-warm-cream border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-1">
-                <span className="font-title text-title-sm">Kiosk Saja</span>
-                <span className="font-display text-title-lg text-cheddar-yellow">Rp240.000</span>
-                <span className="font-body text-body-sm text-on-surface-variant">
-                  3 jam sewa kiosk, bingkai standar, galeri digital 15 hari.
-                </span>
-              </div>
-              <div className="bg-primary-container border-2 border-cheddar-yellow rounded-xl p-gutter-md flex flex-col gap-1">
-                <span className="font-title text-title-sm">Paket Standar</span>
-                <span className="font-display text-title-lg text-on-primary-container">Rp480.000</span>
-                <span className="font-body text-body-sm text-on-primary-container">
-                  4 jam, operator, bingkai custom, 20 cetak Polaroid.
-                </span>
-              </div>
-              <div className="bg-tertiary-container border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-1">
-                <span className="font-title text-title-sm">Paket Lengkap</span>
-                <span className="font-display text-title-lg text-on-tertiary-container">Rp800.000</span>
-                <span className="font-body text-body-sm text-on-tertiary-container">
-                  5 jam, operator, 40 cetak, galeri privat ZIP, &amp; custom frame.
-                </span>
-              </div>
+              {pricingConfig.eventPackages.map((pkg, idx) => {
+                const points = pkg.points && pkg.points.length > 0 ? pkg.points : [pkg.description];
+                return (
+                  <div
+                    key={pkg.id}
+                    className={
+                      pkg.highlighted
+                        ? 'bg-primary-container border-2 border-cheddar-yellow rounded-xl p-gutter-md flex flex-col gap-1.5'
+                        : idx % 2 === 0
+                          ? 'bg-warm-cream border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-1.5'
+                          : 'bg-tertiary-container border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-1.5'
+                    }
+                  >
+                    {pkg.imageUrl && (
+                      <div className="w-full aspect-[3/2] rounded-lg overflow-hidden border border-caramel-brown bg-butter-white mb-1">
+                        <img
+                          src={pkg.imageUrl}
+                          alt={pkg.name}
+                          width={320}
+                          height={213}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <span className="font-title text-title-sm">{pkg.name}</span>
+                    <span
+                      className={`font-display text-title-lg tabular-nums ${
+                        pkg.highlighted ? 'text-on-primary-container' : 'text-caramel-brown'
+                      }`}
+                    >
+                      {formatCurrencyIdr(pkg.price)}
+                    </span>
+                    <ul className="flex flex-col gap-1 border-t border-caramel-brown/20 pt-1.5">
+                      {points.map((pt, i) => (
+                        <li
+                          key={i}
+                          className={`flex items-start gap-1.5 font-body text-body-sm ${
+                            pkg.highlighted ? 'text-on-primary-container' : 'text-on-surface-variant'
+                          }`}
+                        >
+                          <span aria-hidden="true">-</span>
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
-            <div className="flex justify-end gap-gutter-sm pt-gutter-xs">
-              <button
-                type="button"
-                onClick={() => setWeddingModalOpen(false)}
-                className="px-5 py-2 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-md"
-              >
-                Tutup
-              </button>
+            <div className="flex flex-wrap justify-between items-center gap-gutter-sm pt-gutter-xs">
               <Link
                 href="/select"
                 onClick={() => {
                   setFrameById('wedding');
                   setWeddingModalOpen(false);
                 }}
-                className="px-5 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
+                className="font-label text-label-sm text-caramel-brown underline"
               >
-                Coba Frame Wedding
+                Simulasi Frame Wedding
               </Link>
+              <div className="flex gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={() => setWeddingModalOpen(false)}
+                  className="cheezu-press px-5 py-2 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-md"
+                >
+                  Tutup
+                </button>
+                <Link
+                  href="/booking"
+                  onClick={() => setWeddingModalOpen(false)}
+                  className="cheezu-press px-5 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
+                >
+                  Booking Paket Event
+                </Link>
+              </div>
             </div>
           </div>
         </div>

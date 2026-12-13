@@ -24,14 +24,17 @@ import {
 } from '@/components/StickerEditor';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import {
+  confirmDemoPromoPayment,
   confirmDemoQrisPayment,
   createBackendSession,
+  createPromoQrisCharge,
   createQrisCharge,
   DEFAULT_LANDING_CONFIG,
   fetchCmsStickers,
   fetchLandingConfig,
   type CmsStickerAsset,
   type LandingConfigData,
+  type PromoQrisOrderResponse,
   type QrisTransactionResponse,
 } from '@/lib/api';
 
@@ -123,6 +126,7 @@ export default function SelectLayoutFramePage() {
     clearStickers,
     paidFrames,
     markFramePaid,
+    markFramesPaid,
   } = useStudio();
 
   const previewStripRef = useRef<HTMLDivElement | null>(null);
@@ -135,6 +139,7 @@ export default function SelectLayoutFramePage() {
   const [stickerDropHover, setStickerDropHover] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [pendingTx, setPendingTx] = useState<QrisTransactionResponse | null>(null);
+  const [pendingPromoOrder, setPendingPromoOrder] = useState<PromoQrisOrderResponse | null>(null);
   const [ldrRoomCode, setLdrRoomCode] = useState<string | null>(null);
 
   useEffect(() => {
@@ -244,6 +249,39 @@ export default function SelectLayoutFramePage() {
       router.push(
         ldrRoomCode ? `/ldr/${encodeURIComponent(ldrRoomCode)}?styled=1` : '/booth'
       );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const promoFrameIds = landingConfig.promoFrameIds ?? [];
+  const promoFrames = framesCatalog.filter((f) => promoFrameIds.includes(f.id));
+  const promoAllUnlocked =
+    promoFrames.length > 0 && promoFrames.every((f) => !f.isPremium || Boolean(paidFrames[f.id]));
+
+  const handleStartPromoBundle = async () => {
+    if (submitting || promoFrames.length === 0) return;
+    setSubmitting(true);
+    try {
+      const order = await createPromoQrisCharge();
+      const targetIds = order.frameIds.length > 0 ? order.frameIds : promoFrameIds;
+      if (order.free || order.paymentStatus === 'SETTLEMENT') {
+        markFramesPaid(targetIds);
+        return;
+      }
+      setPendingPromoOrder(order);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConfirmPromoBundle = async () => {
+    if (!pendingPromoOrder || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await confirmDemoPromoPayment(pendingPromoOrder.orderId);
+      markFramesPaid(res.frameIds.length > 0 ? res.frameIds : promoFrameIds);
+      setPendingPromoOrder(null);
     } finally {
       setSubmitting(false);
     }
@@ -624,6 +662,35 @@ export default function SelectLayoutFramePage() {
                 </div>
               )}
 
+              {/* Active Promo Bundle Bar when enabled with unlockable frames */}
+              {landingConfig.promoEnabled && promoFrames.length > 0 && !promoAllUnlocked && (
+                <div className="rounded-xl border-2 border-caramel-brown bg-primary-container px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-strawberry-pink text-on-tertiary border border-caramel-brown font-label text-[10px]">
+                        {landingConfig.promoBadge}
+                      </span>
+                      <span className="font-title text-label-md sm:text-title-sm text-caramel-brown truncate">
+                        {landingConfig.promoTitle}
+                      </span>
+                    </div>
+                    <span className="font-body text-[11px] sm:text-body-sm text-on-surface-variant">
+                      Unlock sekaligus: {promoFrames.map((f) => f.name).join(', ')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => void handleStartPromoBundle()}
+                    className="cheezu-press px-3.5 py-1.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm tabular-nums"
+                  >
+                    {(landingConfig.promoPrice ?? 0) > 0
+                      ? `Buka Semua (${formatRupiah(landingConfig.promoPrice ?? 0)})`
+                      : 'Klaim Gratis Semua'}
+                  </button>
+                </div>
+              )}
+
               {/* Active Seasonal Campaign Notice (when enabled in CMS) */}
               {landingConfig.campaignEnabled && (
                 <div
@@ -733,6 +800,13 @@ export default function SelectLayoutFramePage() {
                             Lunas
                           </span>
                         )}
+                        {landingConfig.promoEnabled &&
+                          promoFrameIds.includes(item.id) &&
+                          !unlocked && (
+                            <span className="px-2 py-0.5 rounded-full bg-strawberry-pink/30 text-caramel-brown border border-caramel-brown font-label text-[10px]">
+                              Paket Promo
+                            </span>
+                          )}
                       </div>
                     </div>
                   </button>
@@ -869,6 +943,36 @@ export default function SelectLayoutFramePage() {
         confirmLabel="Konfirmasi & Mulai Foto"
         onClose={() => setPendingTx(null)}
         onConfirm={handleConfirmQris}
+      />
+
+      <QrisModal
+        tx={
+          pendingPromoOrder
+            ? {
+                id: pendingPromoOrder.orderId,
+                sessionId: 'promo-bundle',
+                orderId: pendingPromoOrder.orderId,
+                amount: pendingPromoOrder.amount,
+                purpose: 'FRAME_PREMIUM',
+                paymentStatus: pendingPromoOrder.paymentStatus,
+                qrisPayload: pendingPromoOrder.qrisPayload,
+                qrisImageUrl: pendingPromoOrder.qrisImageUrl,
+                mode: pendingPromoOrder.mode,
+              }
+            : null
+        }
+        title={
+          pendingPromoOrder
+            ? `Buka ${promoFrames.length} Frame Promo: ${formatRupiah(pendingPromoOrder.amount)}`
+            : ''
+        }
+        titleId="select-promo-qris-title"
+        midtransHint="Scan QRIS untuk membuka semua frame yang termasuk dalam promo ini."
+        demoHint="Mode demo lokal aktif (konfirmasi instan untuk unlock semua frame promo)."
+        loading={submitting}
+        confirmLabel="Konfirmasi & Buka Semua Frame"
+        onClose={() => setPendingPromoOrder(null)}
+        onConfirm={() => void handleConfirmPromoBundle()}
       />
     </div>
   );

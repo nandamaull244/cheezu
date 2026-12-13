@@ -70,7 +70,10 @@ interface StudioContextValue {
   setWatermarkRemoved: (removed: boolean) => void;
   paidFrames: Record<string, boolean>;
   markFramePaid: (frameId: string) => void;
+  markFramesPaid: (frameIds: string[]) => void;
 }
+
+const PAID_FRAMES_STORAGE_KEY = 'cheezu.paidFrames.v1';
 
 const StudioContext = createContext<StudioContextValue | null>(null);
 
@@ -94,6 +97,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   ]);
   const [watermarkRemoved, setWatermarkRemoved] = useState<boolean>(false);
   const [paidFrames, setPaidFrames] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(PAID_FRAMES_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as Record<string, boolean>;
+        if (parsed && typeof parsed === 'object') setPaidFrames(parsed);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
 
   const refreshFrames = useCallback(async () => {
     const list = await fetchFrames(false);
@@ -246,7 +261,31 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   };
 
   const markFramePaid = (id: string) => {
-    setPaidFrames((prev) => ({ ...prev, [id]: true }));
+    setPaidFrames((prev) => {
+      const next = { ...prev, [id]: true };
+      try {
+        window.localStorage.setItem(PAID_FRAMES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const markFramesPaid = (ids: string[]) => {
+    if (!ids.length) return;
+    setPaidFrames((prev) => {
+      const next = { ...prev };
+      for (const id of ids) {
+        if (id) next[id] = true;
+      }
+      try {
+        window.localStorage.setItem(PAID_FRAMES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
   };
 
   return (
@@ -292,6 +331,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setWatermarkRemoved,
         paidFrames,
         markFramePaid,
+        markFramesPaid,
       }}
     >
       {children}

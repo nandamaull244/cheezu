@@ -122,16 +122,16 @@ export class LdrService {
     return () => {
       clearInterval(keepAlive);
       const currentPeers = this.roomSubscribers.get(normalized);
-      if (currentPeers) {
+      if (currentPeers && currentPeers.get(peerId) === res) {
         currentPeers.delete(peerId);
         if (currentPeers.size === 0) {
           this.roomSubscribers.delete(normalized);
         }
+        this.broadcastSignal(normalized, peerId, {
+          type: 'LEAVE',
+          participantId: peerId,
+        });
       }
-      this.broadcastSignal(normalized, peerId, {
-        type: 'LEAVE',
-        participantId: peerId,
-      });
     };
   }
 

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdminAuthController } from './auth/admin-auth.controller';
 import { AdminGuard } from './auth/admin-auth.guard';
 import { AdminAuthService } from './auth/admin-auth.service';
+import { BookingsController } from './bookings/bookings.controller';
 import { CmsController } from './cms/cms.controller';
 import { CmsService } from './cms/cms.service';
 import { FramesController } from './frames/frames.controller';
@@ -24,6 +25,7 @@ import { StorageService } from './storage/storage.service';
     AdminAuthController,
     FramesController,
     CmsController,
+    BookingsController,
     SessionsController,
     PaymentsController,
     LdrController,

@@ -99,6 +99,9 @@ export default function LdrRoomPage({
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const channelRef = useRef<ReturnType<typeof createLdrChannel> | null>(null);
   const peerIdRef = useRef<string>(`chz-${Math.random().toString(36).slice(2, 9)}`);
+  const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
+  const remotePeerIdRef = useRef<string | null>(null);
+  const makingOfferRef = useRef(false);
 
   const [cameraReady, setCameraReady] = useState(false);
   const [remoteStreamReady, setRemoteStreamReady] = useState(false);
@@ -172,6 +175,13 @@ export default function LdrRoomPage({
       void el.play().catch(() => {});
     }
   }, []);
+
+  useEffect(() => {
+    if (remoteStreamReady && remoteVideoRef.current && remoteStreamRef.current) {
+      remoteVideoRef.current.srcObject = remoteStreamRef.current;
+      void remoteVideoRef.current.play().catch(() => {});
+    }
+  }, [remoteStreamReady]);
 
   const activeFilter = COLOR_FILTERS.find((f) => f.id === filterId) ?? COLOR_FILTERS[0];
   const activeLighting =
@@ -276,7 +286,24 @@ export default function LdrRoomPage({
     let cancelled = false;
     const myPeerId = peerIdRef.current;
 
-    const ensurePeerConnection = () => {
+    const flushPendingIce = async (pc: RTCPeerConnection) => {
+      if (!pc.remoteDescription) return;
+      const queued = pendingIceRef.current.splice(0, pendingIceRef.current.length);
+      for (const cand of queued) {
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } catch {
+          // Ignore malformed/stale candidate
+        }
+      }
+    };
+
+    const ensurePeerConnection = (forceRecreate = false) => {
+      if (forceRecreate && pcRef.current) {
+        pcRef.current.close();
+        pcRef.current = null;
+        pendingIceRef.current = [];
+      }
       if (pcRef.current) return pcRef.current;
       const pc = createLdrPeerConnection({
         localStream: localStreamRef.current,
@@ -299,13 +326,202 @@ export default function LdrRoomPage({
         onConnectionStateChange: (state) => {
           setWebrtcState(state);
           if (state === 'connected') setPeerConnected(true);
+          if (state === 'failed') {
+            setRemoteStreamReady(false);
+          }
         },
       });
       pcRef.current = pc;
       return pc;
     };
 
-    async function boot() {
+    const attachLocalTrackToPeer = (stream: MediaStream) => {
+      const pc = pcRef.current;
+      const videoTrack = stream.getVideoTracks()[0];
+      if (!pc || !videoTrack) return;
+      const videoTransceiver = pc
+        .getTransceivers()
+        .find((t) => t.receiver.track?.kind === 'video' || t.sender.track?.kind === 'video');
+      if (videoTransceiver) {
+        videoTransceiver.direction = 'sendrecv';
+        void videoTransceiver.sender.replaceTrack(videoTrack).catch(() => {});
+        return;
+      }
+      const existingSenders = pc.getSenders();
+      if (!existingSenders.some((s) => s.track?.id === videoTrack.id)) {
+        pc.addTrack(videoTrack, stream);
+      }
+    };
+
+    const sendJoinAndStyle = () => {
+      channelRef.current?.send({
+        type: 'JOIN',
+        participant: {
+          id: myPeerId,
+          label: localLabelRef.current,
+          cameraActive: Boolean(localStreamRef.current),
+          resolution: 'HD',
+        },
+      });
+      if (shouldBroadcastStyleRef.current) {
+        channelRef.current?.send({
+          type: 'ROOM_STYLE',
+          senderId: myPeerId,
+          style: roomStyleRef.current,
+        });
+      }
+    };
+
+    const sendOfferIfEligible = async (remoteId: string) => {
+      const pc = ensurePeerConnection();
+      if (!pc) return;
+      if (localStreamRef.current) {
+        attachLocalTrackToPeer(localStreamRef.current);
+      }
+      // Deterministic offerer (larger peerId) initiates WebRTC offer; avoid redundant re-offers if already connecting/connected
+      const alreadyNegotiated =
+        remotePeerIdRef.current === remoteId &&
+        (pc.connectionState === 'connected' ||
+          pc.connectionState === 'connecting' ||
+          pc.signalingState !== 'stable');
+      if (alreadyNegotiated || makingOfferRef.current) return;
+
+      remotePeerIdRef.current = remoteId;
+      if (myPeerId > remoteId) {
+        try {
+          makingOfferRef.current = true;
+          const offer = await pc.createOffer();
+          if (pc.signalingState !== 'stable') return;
+          await pc.setLocalDescription(offer);
+          channelRef.current?.send({ type: 'RTC_OFFER', senderId: myPeerId, sdp: offer });
+        } catch {
+          // Ignore glare / aborted offer
+        } finally {
+          makingOfferRef.current = false;
+        }
+      }
+    };
+
+    const ch = createLdrChannel(
+      normalizedCode,
+      async (event) => {
+        if (event.type === 'JOIN') {
+          if (event.participant.id === myPeerId) return;
+          const isNewPeer = remotePeerIdRef.current !== event.participant.id;
+          setPeerConnected(true);
+          setRemoteLabel(event.participant.label || 'Temanmu');
+
+          if (isNewPeer && pcRef.current && pcRef.current.connectionState === 'failed') {
+            ensurePeerConnection(true);
+          }
+
+          if (shouldBroadcastStyleRef.current) {
+            ch.send({
+              type: 'ROOM_STYLE',
+              senderId: myPeerId,
+              style: roomStyleRef.current,
+            });
+          }
+
+          if (myPeerId > event.participant.id) {
+            await sendOfferIfEligible(event.participant.id);
+          } else {
+            // Reply with JOIN only once per peer discovery so the offerer starts cleanly
+            if (isNewPeer || !pcRef.current?.remoteDescription) {
+              remotePeerIdRef.current = event.participant.id;
+              ch.send({
+                type: 'JOIN',
+                participant: {
+                  id: myPeerId,
+                  label: localLabelRef.current,
+                  cameraActive: Boolean(localStreamRef.current),
+                  resolution: 'HD',
+                },
+              });
+            }
+          }
+        } else if (event.type === 'PARTICIPANT_UPDATE') {
+          if (event.participant.id === myPeerId) return;
+          setPeerConnected(true);
+          setRemoteLabel(event.participant.label || 'Temanmu');
+        } else if (event.type === 'ROOM_STYLE' && event.senderId !== myPeerId) {
+          applyIncomingStyleRef.current(event.style);
+        } else if (event.type === 'RTC_OFFER' && event.senderId !== myPeerId) {
+          const pc = ensurePeerConnection(
+            pcRef.current?.connectionState === 'failed' || pcRef.current?.connectionState === 'closed'
+          );
+          if (!pc) return;
+          if (localStreamRef.current) {
+            attachLocalTrackToPeer(localStreamRef.current);
+          }
+          remotePeerIdRef.current = event.senderId;
+          const polite = myPeerId < event.senderId;
+          const offerCollision = makingOfferRef.current || pc.signalingState !== 'stable';
+          if (offerCollision && !polite) {
+            return;
+          }
+          try {
+            if (offerCollision && polite) {
+              await pc.setLocalDescription({ type: 'rollback' });
+            }
+            await pc.setRemoteDescription(new RTCSessionDescription(event.sdp));
+            await flushPendingIce(pc);
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            ch.send({ type: 'RTC_ANSWER', senderId: myPeerId, sdp: answer });
+          } catch {
+            // Ignore transient signaling race
+          }
+        } else if (event.type === 'RTC_ANSWER' && event.senderId !== myPeerId) {
+          const pc = pcRef.current;
+          if (!pc) return;
+          try {
+            if (pc.signalingState === 'have-local-offer') {
+              await pc.setRemoteDescription(new RTCSessionDescription(event.sdp));
+              await flushPendingIce(pc);
+            }
+          } catch {
+            // Ignore late/duplicate answer
+          }
+        } else if (event.type === 'RTC_ICE' && event.senderId !== myPeerId) {
+          const pc = pcRef.current;
+          if (!pc || !pc.remoteDescription) {
+            pendingIceRef.current.push(event.candidate);
+          } else {
+            try {
+              await pc.addIceCandidate(new RTCIceCandidate(event.candidate));
+            } catch {
+              // Ignore late ICE
+            }
+          }
+        } else if (event.type === 'START_COUNTDOWN') {
+          runSyncedCountdownRef.current(event.seconds, false);
+        } else if (event.type === 'CAPTURED_FRAME' && event.participantId !== myPeerId) {
+          setPeerConnected(true);
+          setRemoteCapture(event.dataUrl);
+          if (event.label) setRemoteLabel(event.label);
+        } else if (event.type === 'LEAVE' && event.participantId !== myPeerId) {
+          if (remotePeerIdRef.current === event.participantId) {
+            remotePeerIdRef.current = null;
+          }
+          setRemoteStreamReady(false);
+          setPeerConnected(false);
+        }
+      },
+      { apiBase: API_BASE, peerId: myPeerId, onReady: sendJoinAndStyle }
+    );
+
+    channelRef.current = ch;
+    ensurePeerConnection();
+    sendJoinAndStyle();
+
+    // Retry discovery every 2.5s until WebRTC peer stream is established (self-heals regardless of join order)
+    const discoveryTimer = window.setInterval(() => {
+      if (cancelled || remoteStreamRef.current) return;
+      sendJoinAndStyle();
+    }, 2500);
+
+    async function bootCamera() {
       try {
         if (navigator.mediaDevices?.getUserMedia) {
           const stream = await navigator.mediaDevices.getUserMedia({
@@ -322,137 +538,35 @@ export default function LdrRoomPage({
             void localVideoRef.current.play().catch(() => {});
           }
           setCameraReady(true);
-
-          if (pcRef.current) {
-            const existingSenders = pcRef.current.getSenders();
-            for (const track of stream.getTracks()) {
-              if (!existingSenders.some((s) => s.track?.id === track.id)) {
-                pcRef.current.addTrack(track, stream);
-              }
-            }
-          }
+          attachLocalTrackToPeer(stream);
+          ch.send({
+            type: 'PARTICIPANT_UPDATE',
+            participant: {
+              id: myPeerId,
+              label: localLabelRef.current,
+              cameraActive: true,
+              resolution: 'HD',
+            },
+          });
         }
       } catch {
         setCameraReady(false);
       }
-
-      if (cancelled) return;
-
-      const sendJoinAndStyle = () => {
-        channelRef.current?.send({
-          type: 'JOIN',
-          participant: {
-            id: myPeerId,
-            label: localLabelRef.current,
-            cameraActive: Boolean(localStreamRef.current),
-            resolution: 'HD',
-          },
-        });
-        if (shouldBroadcastStyleRef.current) {
-          channelRef.current?.send({
-            type: 'ROOM_STYLE',
-            senderId: myPeerId,
-            style: roomStyleRef.current,
-          });
-        }
-      };
-
-      const ch = createLdrChannel(
-        normalizedCode,
-        async (event) => {
-          if (event.type === 'JOIN') {
-            if (event.participant.id === myPeerId) return;
-            setPeerConnected(true);
-            setRemoteLabel(event.participant.label || 'Temanmu');
-
-            if (shouldBroadcastStyleRef.current) {
-              ch.send({
-                type: 'ROOM_STYLE',
-                senderId: myPeerId,
-                style: roomStyleRef.current,
-              });
-            }
-
-            const pc = ensurePeerConnection();
-            if (pc && myPeerId > event.participant.id) {
-              try {
-                const offer = await pc.createOffer();
-                await pc.setLocalDescription(offer);
-                ch.send({ type: 'RTC_OFFER', senderId: myPeerId, sdp: offer });
-              } catch {
-                // Ignore glare
-              }
-            } else {
-              ch.send({
-                type: 'JOIN',
-                participant: {
-                  id: myPeerId,
-                  label: localLabelRef.current,
-                  cameraActive: Boolean(localStreamRef.current),
-                  resolution: 'HD',
-                },
-              });
-            }
-          } else if (event.type === 'ROOM_STYLE' && event.senderId !== myPeerId) {
-            applyIncomingStyleRef.current(event.style);
-          } else if (event.type === 'RTC_OFFER' && event.senderId !== myPeerId) {
-            const pc = ensurePeerConnection();
-            if (!pc) return;
-            try {
-              await pc.setRemoteDescription(new RTCSessionDescription(event.sdp));
-              const answer = await pc.createAnswer();
-              await pc.setLocalDescription(answer);
-              ch.send({ type: 'RTC_ANSWER', senderId: myPeerId, sdp: answer });
-            } catch {
-              // Ignore signaling race
-            }
-          } else if (event.type === 'RTC_ANSWER' && event.senderId !== myPeerId) {
-            const pc = pcRef.current;
-            if (!pc) return;
-            try {
-              if (pc.signalingState !== 'stable') {
-                await pc.setRemoteDescription(new RTCSessionDescription(event.sdp));
-              }
-            } catch {
-              // Ignore
-            }
-          } else if (event.type === 'RTC_ICE' && event.senderId !== myPeerId) {
-            const pc = pcRef.current;
-            if (pc) {
-              try {
-                await pc.addIceCandidate(new RTCIceCandidate(event.candidate));
-              } catch {
-                // Ignore late ICE
-              }
-            }
-          } else if (event.type === 'START_COUNTDOWN') {
-            runSyncedCountdownRef.current(event.seconds, false);
-          } else if (event.type === 'CAPTURED_FRAME' && event.participantId !== myPeerId) {
-            setPeerConnected(true);
-            setRemoteCapture(event.dataUrl);
-            if (event.label) setRemoteLabel(event.label);
-          } else if (event.type === 'LEAVE' && event.participantId !== myPeerId) {
-            setRemoteStreamReady(false);
-            setPeerConnected(false);
-          }
-        },
-        { apiBase: API_BASE, peerId: myPeerId, onReady: sendJoinAndStyle }
-      );
-
-      channelRef.current = ch;
-      sendJoinAndStyle();
     }
 
-    void boot();
+    void bootCamera();
 
     return () => {
       cancelled = true;
+      window.clearInterval(discoveryTimer);
       if (countdownIntervalRef.current) {
         window.clearInterval(countdownIntervalRef.current);
       }
       channelRef.current?.close();
       pcRef.current?.close();
       pcRef.current = null;
+      remotePeerIdRef.current = null;
+      pendingIceRef.current = [];
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, [normalizedCode]);
@@ -463,7 +577,7 @@ export default function LdrRoomPage({
       window.localStorage.setItem(LDR_LABEL_KEY, nextVal);
     }
     channelRef.current?.send({
-      type: 'JOIN',
+      type: 'PARTICIPANT_UPDATE',
       participant: {
         id: peerIdRef.current,
         label: nextVal.trim() || 'Kamu',
@@ -665,7 +779,7 @@ export default function LdrRoomPage({
           aria-label="Panggung Kamera Ganda LDR"
           className="grid grid-cols-1 lg:grid-cols-11 gap-gutter-md items-center"
         >
-          {/* Left Card (Local User — same controls for Host and Guest) */}
+          {/* Left Card (Local User: same controls for Host and Guest) */}
           <article className="lg:col-span-4 bg-butter-white border-2 border-strawberry-pink ring-2 ring-strawberry-pink rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between gap-2">
               <input

@@ -489,9 +489,14 @@ export function getDefaultSlotsForLayout(layout: LayoutType): FrameSlotCoord[] {
   ];
 }
 
+export function formatCurrencyIdr(amount: number): string {
+  const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
+  return `Rp${safe.toLocaleString('id-ID')}`;
+}
+
 export function formatRupiah(amount: number): string {
   if (amount <= 0) return 'FREE';
-  return `Rp${amount.toLocaleString('id-ID')}`;
+  return formatCurrencyIdr(amount);
 }
 
 /** Returns legible foreground text hex (#4A3B32 or #FFFDF9) for any custom frame color. */

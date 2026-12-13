@@ -1,11 +1,12 @@
 import {
   DeleteObjectsCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export const RETENTION_DAYS = 15;
@@ -22,6 +23,13 @@ export interface UploadResult {
   url: string;
   provider: 'supabase' | 'r2' | 'local';
   expiresAt: Date;
+}
+
+export interface StorageObjectItem {
+  key: string;
+  sizeBytes: number;
+  updatedAt: string;
+  url: string;
 }
 
 export interface StorageConfig {
@@ -159,6 +167,129 @@ export class CheezuStorageClient {
       provider: 'local',
       expiresAt,
     };
+  }
+
+  /** Reads a UTF-8 text/JSON object (used for persisted CMS pricing/settings). */
+  async readText(key: string): Promise<string | null> {
+    const safeKey = key.replace(/^\/+/, '').replace(/\.\./g, '');
+    if (this.supabaseUrl && this.supabaseServiceKey) {
+      try {
+        const res = await fetch(
+          `${this.supabaseUrl}/storage/v1/object/authenticated/${encodeURIComponent(this.supabaseBucket)}/${safeKey}`,
+          {
+            headers: {
+              Authorization: `Bearer ${this.supabaseServiceKey}`,
+              apikey: this.supabaseServiceKey,
+            },
+          }
+        );
+        if (!res.ok) return null;
+        return await res.text();
+      } catch {
+        return null;
+      }
+    }
+
+    if (this.s3) {
+      try {
+        const out = await this.s3.send(
+          new GetObjectCommand({ Bucket: this.bucket, Key: safeKey })
+        );
+        return out.Body ? await out.Body.transformToString() : null;
+      } catch {
+        return null;
+      }
+    }
+
+    const buf = await this.readLocalFile(safeKey);
+    return buf ? buf.toString('utf8') : null;
+  }
+
+  /** Lists stored objects across Supabase Storage, Cloudflare R2, or local fallback. */
+  async listObjects(): Promise<StorageObjectItem[]> {
+    if (this.supabaseUrl && this.supabaseServiceKey) {
+      const results: StorageObjectItem[] = [];
+      const prefixes = ['', 'sessions', 'frames', 'stickers', 'config'];
+      for (const prefix of prefixes) {
+        try {
+          const res = await fetch(
+            `${this.supabaseUrl}/storage/v1/object/list/${encodeURIComponent(this.supabaseBucket)}`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${this.supabaseServiceKey}`,
+                apikey: this.supabaseServiceKey,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ prefix, limit: 200, offset: 0 }),
+            }
+          );
+          if (!res.ok) continue;
+          const entries = (await res.json()) as Array<{
+            id: string | null;
+            name: string;
+            updated_at?: string;
+            metadata?: { size?: number };
+          }>;
+          for (const entry of entries) {
+            if (!entry.id || !entry.name) continue;
+            const fullKey = prefix ? `${prefix}/${entry.name}` : entry.name;
+            if (prefix === '' && prefixes.includes(entry.name)) continue;
+            results.push({
+              key: fullKey,
+              sizeBytes: Number(entry.metadata?.size ?? 0),
+              updatedAt: entry.updated_at ?? new Date().toISOString(),
+              url: `${this.supabaseUrl}/storage/v1/object/public/${encodeURIComponent(this.supabaseBucket)}/${fullKey}`,
+            });
+          }
+        } catch {
+          // Continue listing remaining prefixes
+        }
+      }
+      return results;
+    }
+
+    if (this.s3) {
+      const out = await this.s3.send(
+        new ListObjectsV2Command({ Bucket: this.bucket, MaxKeys: 300 })
+      );
+      return (out.Contents ?? [])
+        .filter((obj) => obj.Key)
+        .map((obj) => ({
+          key: obj.Key!,
+          sizeBytes: Number(obj.Size ?? 0),
+          updatedAt: obj.LastModified?.toISOString() ?? new Date().toISOString(),
+          url: this.publicBaseUrl
+            ? `${this.publicBaseUrl.replace(/\/+$/, '')}/${obj.Key!}`
+            : obj.Key!,
+        }));
+    }
+
+    const items: StorageObjectItem[] = [];
+    const walk = async (dir: string, relBase = '') => {
+      try {
+        const entries = await readdir(dir, { withFileTypes: true });
+        for (const entry of entries) {
+          const full = path.join(dir, entry.name);
+          const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) {
+            await walk(full, rel);
+          } else {
+            const st = await stat(full);
+            items.push({
+              key: rel,
+              sizeBytes: st.size,
+              updatedAt: st.mtime.toISOString(),
+              url: `${this.localPublicPrefix}/${encodeURIComponent(rel)}`,
+            });
+          }
+        }
+      } catch {
+        // Ignore missing directory before first upload
+      }
+    };
+    await walk(this.localDir);
+    return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   /** Reads a file from local fallback storage (used by the dev storage route). */

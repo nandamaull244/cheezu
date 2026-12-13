@@ -7,6 +7,7 @@ import {
   COLOR_FILTERS,
   composePhotoStrip,
   exportInstagramStory,
+  formatRupiah,
   getDefaultSlotsForLayout,
   getFramePatternCss,
   getReadableTextColor,
@@ -24,7 +25,9 @@ import {
   confirmDemoQrisPayment,
   createBackendSession,
   createQrisCharge,
+  DEFAULT_PRICING_CONFIG,
   fetchCmsStickers,
+  fetchPricingConfig,
   uploadComposedPhoto,
   type CmsStickerAsset,
   type QrisTransactionResponse,
@@ -73,10 +76,14 @@ export default function ResultEditPage() {
   const [exporting, setExporting] = useState<'download' | 'story' | null>(null);
   const [qrisTx, setQrisTx] = useState<QrisTransactionResponse | null>(null);
   const [qrisLoading, setQrisLoading] = useState(false);
+  const [watermarkPrice, setWatermarkPrice] = useState<number>(
+    DEFAULT_PRICING_CONFIG.watermarkRemovalPrice
+  );
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchCmsStickers().then(setCmsStickers);
+    void fetchPricingConfig().then((cfg) => setWatermarkPrice(cfg.watermarkRemovalPrice));
   }, []);
 
   const showToast = (message: string) => {
@@ -610,7 +617,11 @@ export default function ResultEditPage() {
                       workspace_premium
                     </span>
                     <span className="font-label text-label-md">
-                      {qrisLoading ? 'Membuat QRIS...' : 'Hapus Watermark - Rp5.000'}
+                      {qrisLoading
+                        ? 'Membuat QRIS...'
+                        : watermarkPrice > 0
+                          ? `Hapus Watermark - ${formatRupiah(watermarkPrice)}`
+                          : 'Hapus Watermark Gratis'}
                     </span>
                   </button>
                 )}
@@ -650,7 +661,7 @@ export default function ResultEditPage() {
 
       <QrisModal
         tx={qrisTx}
-        title="Hapus Watermark: Rp5.000"
+        title={`Hapus Watermark: ${formatRupiah(qrisTx?.amount ?? watermarkPrice)}`}
         titleId="qris-modal-title"
         midtransHint="Scan QRIS untuk menghapus watermark Cheezu secara otomatis."
         demoHint="Mode demo lokal aktif (konfirmasi untuk hapus watermark)."

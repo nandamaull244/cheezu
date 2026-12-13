@@ -8,6 +8,7 @@ export {
   getDefaultSlotsForLayout,
   getFramePatternCss,
   getReadableTextColor,
+  formatCurrencyIdr,
   formatRupiah,
   type LayoutType,
   type FramePatternId,

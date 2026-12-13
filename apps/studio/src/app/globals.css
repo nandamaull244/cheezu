@@ -103,6 +103,20 @@
   }
 }
 
+/* Mobile navigation drawer sliding from left */
+.cheezu-drawer-left {
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 200ms var(--ease-out), transform 240ms var(--ease-drawer);
+}
+
+@starting-style {
+  .cheezu-drawer-left {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}
+
 /* Toast notification */
 .cheezu-toast {
   opacity: 1;
@@ -197,6 +211,7 @@
   .cheezu-modal-backdrop,
   .cheezu-modal-panel,
   .cheezu-drawer-up,
+  .cheezu-drawer-left,
   .cheezu-toast {
     transition-property: opacity, background-color, border-color;
     transition-duration: 160ms;
