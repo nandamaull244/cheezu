@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   COLOR_FILTERS,
   composePhotoStrip,
@@ -26,9 +26,11 @@ import {
   createBackendSession,
   createQrisCharge,
   DEFAULT_PRICING_CONFIG,
+  fetchBackendSession,
   fetchCmsStickers,
   fetchPricingConfig,
   uploadComposedPhoto,
+  type BackendSession,
   type CmsStickerAsset,
   type QrisTransactionResponse,
 } from '@/lib/api';
@@ -40,8 +42,10 @@ const FILTER_CATEGORIES = [
   'Vintage & Mono',
 ] as const;
 
-export default function ResultEditPage() {
+function ResultEditInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const querySessionId = searchParams.get('session') ?? '';
   const {
     sessionId,
     setSessionId,
@@ -79,12 +83,37 @@ export default function ResultEditPage() {
   const [watermarkPrice, setWatermarkPrice] = useState<number>(
     DEFAULT_PRICING_CONFIG.watermarkRemovalPrice
   );
+  const [savedGallerySession, setSavedGallerySession] = useState<BackendSession | null>(null);
+  const [savedStripUrl, setSavedStripUrl] = useState<string | null>(null);
+  const [sharingLink, setSharingLink] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const hasCapturedSlots = slots.some(Boolean);
+  const activeSessionId = querySessionId || sessionId || '';
 
   useEffect(() => {
     void fetchCmsStickers().then(setCmsStickers);
     void fetchPricingConfig().then((cfg) => setWatermarkPrice(cfg.watermarkRemovalPrice));
   }, []);
+
+  // Restore saved digital gallery when visitor returns via /result?session=<id> or browser history
+  useEffect(() => {
+    const targetId = querySessionId || (!hasCapturedSlots ? sessionId : null);
+    if (!targetId || targetId.startsWith('local-')) return;
+    void fetchBackendSession(targetId).then((fetched) => {
+      if (!fetched) return;
+      setSavedGallerySession(fetched);
+      if (fetched.watermarkFree) setWatermarkRemoved(true);
+      const composed = fetched.photoAssets?.find((a) => a.composedUrl)?.composedUrl ??
+        fetched.photoAssets?.[0]?.rawUrl ??
+        null;
+      if (composed) setSavedStripUrl(composed);
+      if (querySessionId && querySessionId !== sessionId) {
+        setSessionId(querySessionId);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [querySessionId, hasCapturedSlots]);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -144,16 +173,35 @@ export default function ResultEditPage() {
       customFooterText: customFooterText || undefined,
     });
 
+  const ensureSavedGalleryUrl = async (dataUrl?: string): Promise<string | null> => {
+    let targetId = activeSessionId;
+    if (!targetId || targetId.startsWith('local-')) {
+      const created = await createBackendSession(layout, frame.id);
+      targetId = created.id;
+      setSessionId(created.id);
+    }
+    if (dataUrl && !targetId.startsWith('local-')) {
+      const up = await uploadComposedPhoto(targetId, dataUrl);
+      if (up?.composedUrl) setSavedStripUrl(up.composedUrl);
+    }
+    if (typeof window !== 'undefined' && targetId && !targetId.startsWith('local-')) {
+      window.history.replaceState(null, '', `/result?session=${encodeURIComponent(targetId)}`);
+    }
+    return targetId && !targetId.startsWith('local-')
+      ? `${window.location.origin}/result?session=${encodeURIComponent(targetId)}`
+      : null;
+  };
+
   const handleDownload = async () => {
     setExporting('download');
     try {
-      const dataUrl = await buildComposedUrl();
+      const dataUrl = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
       const link = document.createElement('a');
       link.href = dataUrl;
       link.download = `cheezu-${frame.id}-${layout}.png`;
       link.click();
-      if (sessionId) {
-        void uploadComposedPhoto(sessionId, dataUrl);
+      if (hasCapturedSlots) {
+        await ensureSavedGalleryUrl(dataUrl);
       }
       showToast('Foto resolusi tinggi berhasil diunduh!');
     } finally {
@@ -161,10 +209,31 @@ export default function ResultEditPage() {
     }
   };
 
+  const handleCopyGalleryLink = async () => {
+    setSharingLink(true);
+    try {
+      const dataUrl = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
+      const shareUrl = await ensureSavedGalleryUrl(hasCapturedSlots ? dataUrl : undefined);
+      if (!shareUrl) {
+        showToast('Link sesi lokal belum tersedia di mode offline.');
+        return;
+      }
+      await navigator.clipboard?.writeText(shareUrl);
+      showToast('Link galeri 15 hari disalin! Bisa dibuka ulang kapan saja.');
+    } catch {
+      showToast('Link galeri siap di address bar browser.');
+    } finally {
+      setSharingLink(false);
+    }
+  };
+
   const handleShareStory = async () => {
     setExporting('story');
     try {
-      const stripDataUrl = await buildComposedUrl();
+      const stripDataUrl = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
+      if (hasCapturedSlots) {
+        await ensureSavedGalleryUrl(stripDataUrl);
+      }
       const storyDataUrl = await exportInstagramStory(stripDataUrl);
 
       if (typeof navigator !== 'undefined' && navigator.canShare) {
@@ -227,6 +296,7 @@ export default function ResultEditPage() {
 
   const handleStartNew = () => {
     resetSlots();
+    setSessionId(null);
     router.push('/select');
   };
 
@@ -276,7 +346,23 @@ export default function ResultEditPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           {/* Left Column (5 of 12 cols): Live Interactive Strip Preview */}
           <section aria-label="Pratinjau Strip Foto" className="lg:col-span-5 flex flex-col items-center gap-gutter-md">
-            {frame.overlayUrl ? (
+            {!hasCapturedSlots && savedStripUrl ? (
+              <div className="w-72 border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white p-2 flex flex-col gap-2">
+                <img
+                  src={savedStripUrl}
+                  alt="Hasil foto sesi tersimpan"
+                  width={480}
+                  height={1200}
+                  className="w-full h-auto rounded-lg object-contain"
+                />
+                {savedGallerySession?.expiresAt && (
+                  <p className="font-label text-[11px] text-center text-on-surface-variant tabular-nums">
+                    Galeri sesi aktif sampai{' '}
+                    {new Date(savedGallerySession.expiresAt).toLocaleDateString('id-ID')}
+                  </p>
+                )}
+              </div>
+            ) : frame.overlayUrl ? (
               <div
                 ref={stripRef}
                 onPointerMove={handlePointerMove}
@@ -584,6 +670,22 @@ export default function ResultEditPage() {
                 </span>
               </button>
 
+              <button
+                type="button"
+                disabled={sharingLink}
+                onClick={() => void handleCopyGalleryLink()}
+                className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  link
+                </span>
+                <span className="font-label text-label-md">
+                  {sharingLink
+                    ? 'Menyimpan ke Galeri 15 Hari...'
+                    : 'Simpan & Salin Link Galeri (15 Hari)'}
+                </span>
+              </button>
+
               <div className="flex flex-col sm:flex-row items-center gap-gutter-sm">
                 <Link
                   href="/booth"
@@ -672,5 +774,19 @@ export default function ResultEditPage() {
         onConfirm={handleConfirmWatermarkQris}
       />
     </div>
+  );
+}
+
+export default function ResultEditPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-warm-cream flex items-center justify-center font-label text-label-lg text-caramel-brown">
+          Memuat hasil sesi Cheezu...
+        </div>
+      }
+    >
+      <ResultEditInner />
+    </Suspense>
   );
 }

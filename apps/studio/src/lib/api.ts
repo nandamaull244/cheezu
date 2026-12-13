@@ -115,6 +115,16 @@ export interface AdminDashboardStats {
   recentTransactions?: AdminTransactionItem[];
 }
 
+export interface SessionDeviceInfo {
+  deviceType: 'Mobile' | 'Tablet' | 'Desktop';
+  os: string;
+  browser: string;
+  screen: string | null;
+  label: string;
+  userAgent: string;
+  createdAt: string;
+}
+
 export interface AdminSessionItem {
   id: string;
   sessionType?: 'STUDIO_ONLINE' | 'KIOSK' | 'WEDDING';
@@ -124,6 +134,7 @@ export interface AdminSessionItem {
   watermarkFree: boolean;
   expiresAt: string;
   createdAt: string;
+  deviceInfo?: SessionDeviceInfo | null;
   photoAssets: {
     id: string;
     slotIndex: number;
@@ -262,6 +273,15 @@ export interface BackendSession {
   layoutType: string;
   frameId: string | null;
   watermarkFree: boolean;
+  expiresAt?: string;
+  deviceInfo?: SessionDeviceInfo | null;
+  photoAssets?: {
+    id: string;
+    slotIndex: number;
+    rawUrl: string;
+    composedUrl: string | null;
+    hasWatermark: boolean;
+  }[];
 }
 
 export interface QrisTransactionResponse {
@@ -565,10 +585,14 @@ export async function createBackendSession(
   frameId: string
 ): Promise<BackendSession> {
   try {
+    const screen =
+      typeof window !== 'undefined' && window.screen
+        ? `${window.screen.width}x${window.screen.height}`
+        : undefined;
     const res = await fetch(`${API_BASE}/api/v1/sessions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ layoutType, frameId }),
+      body: JSON.stringify({ layoutType, frameId, screen }),
     });
     if (!res.ok) throw new Error('Failed to create session');
     return (await res.json()) as BackendSession;
@@ -579,6 +603,19 @@ export async function createBackendSession(
       frameId,
       watermarkFree: false,
     };
+  }
+}
+
+export async function fetchBackendSession(sessionId: string): Promise<BackendSession | null> {
+  if (!sessionId || sessionId.startsWith('local-')) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/sessions/${encodeURIComponent(sessionId)}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as BackendSession;
+  } catch {
+    return null;
   }
 }
 
@@ -634,16 +671,28 @@ export async function confirmDemoQrisPayment(
 export async function uploadComposedPhoto(
   sessionId: string,
   dataUrl: string
-): Promise<void> {
-  if (sessionId.startsWith('local-')) return;
+): Promise<{ composedUrl: string | null } | null> {
+  if (sessionId.startsWith('local-')) return null;
   try {
-    await fetch(`${API_BASE}/api/v1/sessions/${encodeURIComponent(sessionId)}/photos`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slotIndex: 0, dataUrl, isComposed: true }),
-    });
+    const res = await fetch(
+      `${API_BASE}/api/v1/sessions/${encodeURIComponent(sessionId)}/photos`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slotIndex: 0, dataUrl, isComposed: true }),
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      asset?: { composedUrl?: string | null; rawUrl?: string | null };
+      upload?: { url?: string };
+    };
+    return {
+      composedUrl: data.asset?.composedUrl ?? data.upload?.url ?? data.asset?.rawUrl ?? null,
+    };
   } catch {
     // Non-blocking upload for offline/demo resilience
+    return null;
   }
 }
 

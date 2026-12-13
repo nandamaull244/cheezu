@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import {
   SessionsService,
   type CreateSessionInput,
@@ -10,8 +11,12 @@ export class SessionsController {
   constructor(private readonly sessionsService: SessionsService) {}
 
   @Post()
-  create(@Body() body: CreateSessionInput) {
-    return this.sessionsService.create(body ?? {});
+  create(@Body() body: CreateSessionInput, @Req() req: Request) {
+    const ua = req.headers['user-agent'];
+    return this.sessionsService.create({
+      ...(body ?? {}),
+      userAgent: typeof ua === 'string' ? ua : undefined,
+    });
   }
 
   @Get(':id')

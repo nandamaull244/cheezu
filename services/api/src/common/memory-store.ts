@@ -109,6 +109,16 @@ export interface MemoryEventBooking {
   updatedAt: string;
 }
 
+export interface SessionDeviceInfo {
+  deviceType: 'Mobile' | 'Tablet' | 'Desktop';
+  os: string;
+  browser: string;
+  screen: string | null;
+  label: string;
+  userAgent: string;
+  createdAt: string;
+}
+
 export interface MemorySession {
   id: string;
   layoutType: string;
@@ -187,6 +197,7 @@ export const memoryStore = {
   bookings: new Map<string, MemoryEventBooking>(),
   testimonials: new Map<string, MemoryTestimonial>(),
   promoOrders: new Map<string, MemoryPromoOrder>(),
+  sessionDevices: new Map<string, SessionDeviceInfo>(),
   landingConfig: {
     id: 'default',
     heroTitle: 'Say Cheezu, Jepret, dan Hidupkan Momenmu!',

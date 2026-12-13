@@ -15,6 +15,7 @@ import { memoryStore } from '../common/memory-store';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CleanupService } from '../sessions/cleanup.service';
+import { SessionsService } from '../sessions/sessions.service';
 import { StorageService } from '../storage/storage.service';
 import { AdminGuard, type AdminRequest } from './admin-auth.guard';
 import { AdminAuthService } from './admin-auth.service';
@@ -26,7 +27,8 @@ export class AdminAuthController {
     private readonly storage: StorageService,
     private readonly prisma: PrismaService,
     private readonly cleanup: CleanupService,
-    private readonly payments: PaymentsService
+    private readonly payments: PaymentsService,
+    private readonly sessionsService: SessionsService
   ) {}
 
   @Post('login')
@@ -129,6 +131,7 @@ export class AdminAuthController {
   @UseGuards(AdminGuard)
   @Get('sessions')
   async listSessions() {
+    const deviceMap = await this.sessionsService.getDeviceMap();
     if (this.prisma.isConnected) {
       const [sessions, ldrRooms] = await Promise.all([
         this.prisma.client.session.findMany({
@@ -144,7 +147,10 @@ export class AdminAuthController {
           take: 50,
         }),
       ]);
-      return { sessions, ldrRooms };
+      return {
+        sessions: sessions.map((s) => ({ ...s, deviceInfo: deviceMap.get(s.id) ?? null })),
+        ldrRooms,
+      };
     }
 
     const sessions = Array.from(memoryStore.sessions.values())
@@ -152,6 +158,7 @@ export class AdminAuthController {
       .map((s) => ({
         ...s,
         sessionType: 'STUDIO_ONLINE' as const,
+        deviceInfo: deviceMap.get(s.id) ?? null,
         transactions: Array.from(memoryStore.transactions.values()).filter(
           (t) => t.sessionId === s.id
         ),
@@ -181,7 +188,10 @@ export class AdminAuthController {
         }
       }
       await this.prisma.client.session.delete({ where: { id } });
-      await this.storage.deleteKeys(keys);
+      await Promise.all([
+        this.storage.deleteKeys(keys),
+        this.sessionsService.removeDeviceInfo(id),
+      ]);
       return { deleted: true, id };
     }
 
@@ -196,7 +206,10 @@ export class AdminAuthController {
       }
     }
     memoryStore.sessions.delete(id);
-    await this.storage.deleteKeys(keys);
+    await Promise.all([
+      this.storage.deleteKeys(keys),
+      this.sessionsService.removeDeviceInfo(id),
+    ]);
     return { deleted: true, id };
   }
 

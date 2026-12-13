@@ -77,7 +77,8 @@ export function AdminSessionsPanel({
         (s) =>
           s.id.toLowerCase().includes(q) ||
           (s.frameId ?? '').toLowerCase().includes(q) ||
-          s.layoutType.toLowerCase().includes(q)
+          s.layoutType.toLowerCase().includes(q) ||
+          (s.deviceInfo?.label ?? '').toLowerCase().includes(q)
       )
     : sessions;
 
@@ -127,6 +128,7 @@ export function AdminSessionsPanel({
               <thead>
                 <tr className="border-b-2 border-outline-variant font-label text-label-sm text-on-surface-variant">
                   <th className="py-2 pr-3">ID Sesi</th>
+                  <th className="py-2 pr-3">Perangkat</th>
                   <th className="py-2 pr-3">Frame / Layout</th>
                   <th className="py-2 pr-3">Foto</th>
                   <th className="py-2 pr-3">Watermark</th>
@@ -137,8 +139,38 @@ export function AdminSessionsPanel({
               <tbody className="divide-y divide-outline-variant">
                 {filteredSessions.map((s) => (
                   <tr key={s.id}>
-                    <td className="py-2.5 pr-3 font-label text-label-sm">
+                    <td className="py-2.5 pr-3 font-label text-label-sm tabular-nums">
                       {s.id.slice(0, 12)}...
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      {s.deviceInfo ? (
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="material-symbols-outlined text-[16px] text-caramel-brown shrink-0"
+                            aria-hidden="true"
+                          >
+                            {s.deviceInfo.deviceType === 'Mobile'
+                              ? 'smartphone'
+                              : s.deviceInfo.deviceType === 'Tablet'
+                                ? 'tablet'
+                                : 'computer'}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="font-label text-[11px] text-caramel-brown block truncate max-w-[180px]">
+                              {s.deviceInfo.label}
+                            </span>
+                            {s.deviceInfo.screen && (
+                              <span className="font-body text-[10px] text-on-surface-variant tabular-nums">
+                                {s.deviceInfo.screen}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="font-body text-[11px] text-on-surface-variant">
+                          Belum tercatat
+                        </span>
+                      )}
                     </td>
                     <td className="py-2.5 pr-3">
                       {s.frameId ?? '-'} ({s.layoutType})
@@ -160,13 +192,23 @@ export function AdminSessionsPanel({
                     </td>
                     <td className="py-2.5 text-right space-x-1.5 whitespace-nowrap">
                       {s.photoAssets.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewSession(s)}
-                          className="cheezu-press px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container border border-caramel-brown font-label text-[11px]"
-                        >
-                          Lihat Foto
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewSession(s)}
+                            className="cheezu-press px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container border border-caramel-brown font-label text-[11px]"
+                          >
+                            Lihat Foto
+                          </button>
+                          <a
+                            href={`/result?session=${encodeURIComponent(s.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="cheezu-press inline-block px-2.5 py-1 rounded-full bg-butter-white text-caramel-brown border border-caramel-brown font-label text-[11px]"
+                          >
+                            Link Galeri
+                          </a>
+                        </>
                       )}
                       <button
                         type="button"

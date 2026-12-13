@@ -74,11 +74,12 @@ interface StudioContextValue {
 }
 
 const PAID_FRAMES_STORAGE_KEY = 'cheezu.paidFrames.v1';
+const LAST_SESSION_STORAGE_KEY = 'cheezu.lastSessionId.v1';
 
 const StudioContext = createContext<StudioContextValue | null>(null);
 
 export function StudioProvider({ children }: { children: React.ReactNode }) {
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [sessionId, setSessionIdState] = useState<string | null>(null);
   const [framesCatalog, setFramesCatalog] = useState<FrameTheme[]>(FRAME_THEMES);
   const [layout, setLayoutState] = useState<LayoutType>('strip-1x4');
   const [activeFrame, setActiveFrame] = useState<FrameTheme>(FRAME_THEMES[0]);
@@ -105,10 +106,27 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(saved) as Record<string, boolean>;
         if (parsed && typeof parsed === 'object') setPaidFrames(parsed);
       }
+      const lastSid = window.localStorage.getItem(LAST_SESSION_STORAGE_KEY);
+      if (lastSid && !lastSid.startsWith('local-')) {
+        setSessionIdState(lastSid);
+      }
     } catch {
       // Ignore storage access errors
     }
   }, []);
+
+  const setSessionId = (id: string | null) => {
+    setSessionIdState(id);
+    try {
+      if (id && !id.startsWith('local-')) {
+        window.localStorage.setItem(LAST_SESSION_STORAGE_KEY, id);
+      } else if (!id) {
+        window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   const refreshFrames = useCallback(async () => {
     const list = await fetchFrames(false);
