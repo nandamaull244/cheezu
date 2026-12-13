@@ -249,9 +249,16 @@ export default function LandingPage() {
             </button>
             <Link
               href="/"
-              className="font-display text-headline-md text-caramel-brown tracking-tight rounded-sm"
+              className="inline-flex items-center rounded-sm shrink-0"
+              aria-label="Beranda Cheezu"
             >
-              cheezu
+              <img
+                src="/brand/cheezu-logo.png"
+                alt="cheezu"
+                width={150}
+                height={40}
+                className="h-8 sm:h-10 w-auto object-contain"
+              />
             </Link>
             <span className="hidden sm:inline-flex">
               <StudioStatusBadge variant="cheddar" label={landingConfig.announcementText} />
@@ -327,8 +334,14 @@ export default function LandingPage() {
             <div className="flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between pb-3 border-b-2 border-outline-variant/60">
                 <div className="flex flex-col">
-                  <span className="font-display text-headline-sm text-caramel-brown">cheezu</span>
-                  <span className="font-label text-[11px] text-on-surface-variant">
+                  <img
+                    src="/brand/cheezu-logo.png"
+                    alt="cheezu"
+                    width={130}
+                    height={35}
+                    className="h-8 w-auto object-contain self-start"
+                  />
+                  <span className="font-label text-[11px] text-on-surface-variant mt-0.5">
                     {landingConfig.announcementText}
                   </span>
                 </div>

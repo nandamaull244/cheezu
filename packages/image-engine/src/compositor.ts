@@ -1,4 +1,3 @@
-import type { StickerId } from '@cheezu/ui-kit';
 import {
   COLOR_FILTERS,
   DEFAULT_PRO_EFFECTS,
@@ -96,62 +95,27 @@ function drawCoverImage(
   }
 }
 
-function stickerSvgMarkup(id: StickerId): string {
-  switch (id) {
-    case 'cheese':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><path d="M6 25L18 7L31 21L28 28H8L6 25Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="20" r="1.5" fill="#4A3B32"/><circle cx="21" cy="20" r="1.5" fill="#4A3B32"/><path d="M16.5 23C17.5 24 18.5 24 19.5 23" stroke="#4A3B32" stroke-width="1.6" stroke-linecap="round"/><circle cx="24" cy="16" r="1.8" fill="#FFDDB8"/></svg>`;
-    case 'daisy':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="9" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"/><circle cx="26.5" cy="15" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"/><circle cx="23.5" cy="24.5" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"/><circle cx="12.5" cy="24.5" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"/><circle cx="9.5" cy="15" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"/><circle cx="18" cy="18" r="4.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="1.8"/></svg>`;
-    case 'sparkle':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><path d="M18 5L21 15L31 18L21 21L18 31L15 21L5 18L15 15L18 5Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/></svg>`;
-    case 'heart':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><path d="M18 28.5C18 28.5 7 21.5 7 14C7 10.6 9.6 8 13 8C15.1 8 17 9.1 18 10.8C19 9.1 20.9 8 23 8C26.4 8 29 10.6 29 14C29 21.5 18 28.5 18 28.5Z" fill="#F28482" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/></svg>`;
-    case 'cat-ears':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><path d="M7 24L10 10L16 16H20L26 10L29 24C29 27 24 29 18 29C12 29 7 27 7 24Z" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/><circle cx="14.5" cy="21.5" r="1.5" fill="#4A3B32"/><circle cx="21.5" cy="21.5" r="1.5" fill="#4A3B32"/></svg>`;
-    case 'ribbon':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><path d="M18 18C14 12 7 11 7 16C7 21 14 20 18 18ZM18 18C22 12 29 11 29 16C29 21 22 20 18 18Z" fill="#F28482" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/><circle cx="18" cy="18" r="3" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/></svg>`;
-    case 'matcha':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><path d="M11 14H25L23 29H13L11 14Z" fill="#84A98C" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"/><path d="M18 6V14" stroke="#4A3B32" stroke-width="2" stroke-linecap="round"/><rect x="10" y="12" width="16" height="3" rx="1.5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/></svg>`;
-    case 'star':
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="11" fill="#FFDDB8" stroke="#4A3B32" stroke-width="2"/><circle cx="14.5" cy="16" r="1.5" fill="#4A3B32"/><circle cx="21.5" cy="16" r="1.5" fill="#4A3B32"/><path d="M14.5 21C16 23 20 23 21.5 21" stroke="#4A3B32" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-  }
-}
-
 async function drawStickerOnCanvas(
   ctx: CanvasRenderingContext2D,
   sticker: PlacedSticker,
   canvasWidth: number,
   canvasHeight: number
 ) {
+  const src =
+    sticker.imageUrl ?? (sticker.stickerId ? `/stickers/${sticker.stickerId}.svg` : null);
+  if (!src) return;
+
   const scale = sticker.scale ?? 1;
   const size = Math.min(canvasWidth, canvasHeight) * 0.14 * scale;
   const cx = sticker.x * canvasWidth;
   const cy = sticker.y * canvasHeight;
 
-  if (sticker.imageUrl) {
-    const img = await loadImage(sticker.imageUrl);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate((sticker.rotationDeg * Math.PI) / 180);
-    ctx.drawImage(img, -size / 2, -size / 2, size, size);
-    ctx.restore();
-    return;
-  }
-
-  if (!sticker.stickerId) return;
-  const svg = stickerSvgMarkup(sticker.stickerId);
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  try {
-    const img = await loadImage(url);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate((sticker.rotationDeg * Math.PI) / 180);
-    ctx.drawImage(img, -size / 2, -size / 2, size, size);
-    ctx.restore();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const img = await loadImage(src);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((sticker.rotationDeg * Math.PI) / 180);
+  ctx.drawImage(img, -size / 2, -size / 2, size, size);
+  ctx.restore();
 }
 
 function applyProPostEffects(
