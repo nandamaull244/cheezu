@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 import './env';
 import { NestFactory } from '@nestjs/core';
-import { json } from 'express';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   // Allow up to 15 MB base64 image payloads for photo strip uploads
-  app.use(json({ limit: '15mb' }));
+  app.useBodyParser('json', { limit: '15mb' });
 
   const origin = process.env.CORS_ORIGIN ?? 'http://localhost:3000,http://localhost:3001';
   const allowedOrigins = origin
