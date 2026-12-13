@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#FAF6F0"/>
+  <rect x="240" y="28" width="126" height="106" rx="12" fill="#FFFDF9" stroke="#4A3B32" stroke-width="3"/>
+  <circle cx="303" cy="81" r="28" fill="#FFDDB8" stroke="#4A3B32" stroke-width="2.5"/>
+  <!-- Iced Matcha on Cafe Table -->
+  <path d="M286 196H332L325 256H293L286 196Z" fill="#84A98C" stroke="#4A3B32" stroke-width="3"/>
+  <rect x="282" y="190" width="54" height="10" rx="5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="3"/>
+  <!-- Portrait -->
+  <circle cx="164" cy="126" r="38" fill="#4A3B32"/>
+  <path d="M100 290C104 214 128 184 164 184C200 184 224 214 228 290H100Z" fill="#FFDDB8" stroke="#4A3B32" stroke-width="3"/>
+  <circle cx="164" cy="134" r="30" fill="#FDE4CF" stroke="#4A3B32" stroke-width="3"/>
+  <path d="M150 132C152 128 156 128 158 132M170 132C172 128 176 128 178 132" stroke="#4A3B32" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M155 147C160 153 168 153 173 147" stroke="#4A3B32" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Heart accent -->
+  <path d="M74 96C74 96 54 84 54 70C54 64 59 59 65 59C69 59 72 61 74 64C76 61 79 59 83 59C89 59 94 64 94 70C94 84 74 96 74 96Z" fill="#F28482" stroke="#4A3B32" stroke-width="2.5"/>
+</svg>

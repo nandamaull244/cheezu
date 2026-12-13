@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" fill="none">
+  <!-- Soft warm morning cafe sky -->
+  <rect width="480" height="480" fill="#FFEEDE"/>
+  <path d="M0 0H480V310H0V0Z" fill="#DCEEF8"/>
+  <!-- Soft clouds -->
+  <path d="M52 96C52 80 65 68 82 68C91 68 99 72 104 78C110 74 118 72 126 74C139 77 148 88 148 102C148 117 136 128 121 128H74C61 128 52 117 52 104Z" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2.5"/>
+  <path d="M332 76C332 63 343 52 357 52C365 52 372 56 377 62C382 59 389 58 396 60C407 63 414 72 414 84C414 96 404 106 391 106H350C339 106 332 96 332 85Z" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2.5"/>
+
+  <!-- Warm sun sparkle -->
+  <circle cx="88" cy="184" r="24" fill="#FFDDB8" stroke="#4A3B32" stroke-width="2.5"/>
+  <path d="M88 146V154M88 214V222M50 184H58M118 184H126" stroke="#4A3B32" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Ground patio -->
+  <rect y="330" width="480" height="150" fill="#FAF6F0"/>
+  <line x1="0" y1="330" x2="480" y2="330" stroke="#4A3B32" stroke-width="3"/>
+
+  <!-- Booth Shadow -->
+  <ellipse cx="240" cy="396" rx="145" ry="18" fill="#E6D8C5"/>
+
+  <!-- Wooden Cream Photo Booth Body -->
+  <rect x="116" y="102" width="248" height="284" rx="28" fill="#FFFDF9" stroke="#4A3B32" stroke-width="4"/>
+  <!-- Booth Striped Awning / Roof -->
+  <path d="M106 116C106 94 124 76 146 76H334C356 76 374 94 374 116V132H106V116Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="4"/>
+  <!-- Top Signboard -->
+  <rect x="164" y="48" width="152" height="40" rx="20" fill="#FFFDF9" stroke="#4A3B32" stroke-width="3.5"/>
+  <text x="240" y="75" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="22" fill="#4A3B32">cheezu</text>
+
+  <!-- Left Photo Sample Strip Display on Booth -->
+  <rect x="134" y="156" width="54" height="152" rx="10" fill="#FFDAD8" stroke="#4A3B32" stroke-width="3"/>
+  <rect x="142" y="166" width="38" height="28" rx="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+  <rect x="142" y="200" width="38" height="28" rx="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+  <rect x="142" y="234" width="38" height="28" rx="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+  <rect x="142" y="268" width="38" height="28" rx="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+
+  <!-- Booth Curtain Doorway (Sky Blue Curtains) -->
+  <rect x="206" y="152" width="136" height="222" rx="14" fill="#4A3B32"/>
+  <!-- Warm Ring Light inside booth -->
+  <circle cx="274" cy="212" r="24" fill="#FFEEDE" stroke="#F59E0B" stroke-width="4"/>
+  <circle cx="274" cy="212" r="10" fill="#4A3B32"/>
+  <!-- Sky Blue Curtains -->
+  <path d="M206 152H260C256 226 244 298 228 374H206V152Z" fill="#93C5FD" stroke="#4A3B32" stroke-width="3"/>
+  <path d="M288 152H342V374H320C304 298 292 226 288 152Z" fill="#93C5FD" stroke="#4A3B32" stroke-width="3"/>
+  <path d="M225 154V372M323 154V372" stroke="#4A3B32" stroke-width="2" stroke-dasharray="6 6"/>
+
+  <!-- Cozy Potted Plants Left & Right -->
+  <g transform="translate(36, 266)">
+    <path d="M12 68H60L53 108H19L12 68Z" fill="#F28482" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="36" cy="46" rx="14" ry="26" fill="#84A98C" stroke="#4A3B32" stroke-width="3"/>
+    <ellipse cx="19" cy="54" rx="11" ry="20" transform="rotate(-24 19 54)" fill="#84A98C" stroke="#4A3B32" stroke-width="3"/>
+    <ellipse cx="53" cy="54" rx="11" ry="20" transform="rotate(24 53 54)" fill="#84A98C" stroke="#4A3B32" stroke-width="3"/>
+  </g>
+  <g transform="translate(372, 276)">
+    <path d="M12 60H58L51 98H19L12 60Z" fill="#FFDDB8" stroke="#4A3B32" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="35" cy="40" rx="13" ry="24" fill="#84A98C" stroke="#4A3B32" stroke-width="3"/>
+    <ellipse cx="20" cy="46" rx="10" ry="18" transform="rotate(-22 20 46)" fill="#84A98C" stroke="#4A3B32" stroke-width="3"/>
+    <ellipse cx="50" cy="46" rx="10" ry="18" transform="rotate(22 50 46)" fill="#84A98C" stroke="#4A3B32" stroke-width="3"/>
+  </g>
+
+  <!-- Bottom Edge Daisies -->
+  <g transform="translate(108, 392)">
+    <circle cx="24" cy="11" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="36" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="32" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="16" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="12" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="24" cy="23" r="6.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"/>
+  </g>
+  <g transform="translate(324, 396)">
+    <circle cx="20" cy="9" r="5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="30" cy="15" r="5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="26" cy="26" r="5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="14" cy="26" r="5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="10" cy="15" r="5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="20" cy="19" r="5.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"/>
+  </g>
+</svg>

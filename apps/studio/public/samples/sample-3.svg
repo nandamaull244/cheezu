@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#FFDAD8"/>
+  <circle cx="96" cy="74" r="46" fill="#FFFDF9" opacity="0.6"/>
+  <!-- Cute Peace Sign Pose -->
+  <circle cx="200" cy="124" r="40" fill="#4A3B32"/>
+  <path d="M134 290C138 214 164 184 200 184C236 184 262 214 266 290H134Z" fill="#FFFDF9" stroke="#4A3B32" stroke-width="3"/>
+  <circle cx="200" cy="134" r="30" fill="#FDE4CF" stroke="#4A3B32" stroke-width="3"/>
+  <circle cx="189" cy="132" r="3.2" fill="#4A3B32"/>
+  <circle cx="211" cy="132" r="3.2" fill="#4A3B32"/>
+  <circle cx="182" cy="142" r="4" fill="#F28482" opacity="0.6"/>
+  <circle cx="218" cy="142" r="4" fill="#F28482" opacity="0.6"/>
+  <path d="M192 146C197 152 203 152 208 146" stroke="#4A3B32" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Daisy Sticker -->
+  <g transform="translate(292, 46)">
+    <circle cx="24" cy="11" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="36" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="32" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="16" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="12" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"/>
+    <circle cx="24" cy="23" r="6.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"/>
+  </g>
+</svg>
