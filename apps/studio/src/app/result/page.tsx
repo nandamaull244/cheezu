@@ -10,9 +10,15 @@ import {
   getDefaultSlotsForLayout,
   getFramePatternCss,
   getReadableTextColor,
-  type PlacedSticker,
 } from '@cheezu/image-engine';
-import { QrisGraphic, STICKER_DEFINITIONS, StickerSvg } from '@cheezu/ui-kit';
+import { StickerSvg } from '@cheezu/ui-kit';
+import { QrisModal } from '@/components/QrisModal';
+import {
+  parseDroppedSticker,
+  StickerInspector,
+  StickerPaletteGrid,
+  StickerStageLayer,
+} from '@/components/StickerEditor';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import {
   confirmDemoQrisPayment,
@@ -217,70 +223,22 @@ export default function ResultEditPage() {
     router.push('/select');
   };
 
-  const renderStickersLayer = () =>
-    stickers.map((sticker) => {
-      const isSelected = sticker.uid === selectedStickerUid;
-      const scale = sticker.scale ?? 1;
-      return (
-        <div
-          key={sticker.uid}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            setSelectedStickerUid(sticker.uid);
-            setDraggingUid(sticker.uid);
-          }}
-          onDoubleClick={() => removeSticker(sticker.uid)}
-          title="Seret untuk geser, klik untuk atur ukuran/putar, klik 2x untuk hapus"
-          className={`absolute z-20 cursor-grab active:cursor-grabbing group ${
-            isSelected ? 'ring-2 ring-cheddar-yellow rounded-lg bg-butter-white/25' : ''
-          }`}
-          style={{
-            left: `${sticker.x * 100}%`,
-            top: `${sticker.y * 100}%`,
-            transform: `translate(-50%, -50%) rotate(${sticker.rotationDeg}deg) scale(${scale})`,
-          }}
-        >
-          {sticker.imageUrl ? (
-            <img
-              src={sticker.imageUrl}
-              alt="Stiker"
-              draggable={false}
-              className="w-10 h-10 object-contain drop-shadow-sm"
-            />
-          ) : sticker.stickerId ? (
-            <StickerSvg id={sticker.stickerId} className="w-10 h-10 drop-shadow-sm" />
-          ) : null}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              removeSticker(sticker.uid);
-              if (isSelected) setSelectedStickerUid(null);
-            }}
-            aria-label="Hapus stiker"
-            className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-caramel-brown text-butter-white text-[10px] flex items-center justify-center"
-          >
-            ×
-          </button>
-        </div>
-      );
-    });
+  const renderStickersLayer = () => (
+    <StickerStageLayer
+      stickers={stickers}
+      selectedUid={selectedStickerUid}
+      onSelect={setSelectedStickerUid}
+      onStartDrag={setDraggingUid}
+      onRemove={removeSticker}
+      sizeClass="w-10 h-10"
+    />
+  );
 
   const handleDropStickerOnPreview = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    const raw = e.dataTransfer.getData('application/x-cheezu-sticker');
-    if (!raw || !stripRef.current) return;
-    try {
-      const parsed = JSON.parse(raw) as {
-        stickerId?: PlacedSticker['stickerId'];
-        imageUrl?: string;
-      };
-      const rect = stripRef.current.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
-      addSticker(parsed, { x, y });
-    } catch {
-      // Ignore malformed drop payload
+    const dropped = parseDroppedSticker(e, stripRef.current);
+    if (dropped) {
+      addSticker(dropped.payload, { x: dropped.x, y: dropped.y });
     }
   };
 
@@ -434,7 +392,7 @@ export default function ResultEditPage() {
             <p className="font-body text-body-sm text-on-surface-variant text-center">
               {showWatermark
                 ? 'Versi gratis: ber-watermark Cheezu (seret stiker untuk atur posisi)'
-                : 'Versi bebas watermark — siap diunduh resolusi penuh!'}
+                : 'Versi bebas watermark, siap diunduh resolusi penuh!'}
             </p>
           </section>
 
@@ -571,92 +529,18 @@ export default function ResultEditPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 sm:grid-cols-8 gap-gutter-sm">
-                  {STICKER_DEFINITIONS.map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData(
-                          'application/x-cheezu-sticker',
-                          JSON.stringify({ stickerId: st.id })
-                        );
-                      }}
-                      title={`Tarik atau klik ${st.label}`}
-                      onClick={() => addSticker({ stickerId: st.id })}
-                      className="cursor-grab active:cursor-grabbing bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container active:scale-95 transition-transform duration-sticker-pop ease-sticker-pop aspect-square"
-                    >
-                      <StickerSvg id={st.id} className="w-8 h-8 pointer-events-none" />
-                    </button>
-                  ))}
-                  {cmsStickers.map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData(
-                          'application/x-cheezu-sticker',
-                          JSON.stringify({ imageUrl: st.imageUrl })
-                        );
-                      }}
-                      title={`Tarik atau klik ${st.name}`}
-                      onClick={() => addSticker({ imageUrl: st.imageUrl })}
-                      className="cursor-grab active:cursor-grabbing bg-warm-cream border-2 border-caramel-brown rounded-lg p-1.5 flex items-center justify-center hover:bg-primary-container active:scale-95 transition-transform duration-sticker-pop ease-sticker-pop aspect-square"
-                    >
-                      <img src={st.imageUrl} alt={st.name} className="w-8 h-8 object-contain" />
-                    </button>
-                  ))}
-                </div>
+                <StickerPaletteGrid cmsStickers={cmsStickers} onPickSticker={addSticker} />
 
                 {/* Selected Sticker Transform Inspector (Resize + Rotate) */}
                 {selectedSticker && (
-                  <div className="bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
-                    <span className="font-label text-label-sm text-caramel-brown">
-                      Stiker Terpilih:
-                    </span>
-                    <label className="flex items-center gap-2 font-label text-label-sm">
-                      <span>Ukuran</span>
-                      <input
-                        type="range"
-                        min={0.5}
-                        max={2.2}
-                        step={0.1}
-                        value={selectedSticker.scale ?? 1}
-                        onChange={(e) =>
-                          updateStickerTransform(selectedSticker.uid, {
-                            scale: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </label>
-                    <label className="flex items-center gap-2 font-label text-label-sm">
-                      <span>Putar</span>
-                      <input
-                        type="range"
-                        min={-45}
-                        max={45}
-                        step={5}
-                        value={selectedSticker.rotationDeg}
-                        onChange={(e) =>
-                          updateStickerTransform(selectedSticker.uid, {
-                            rotationDeg: Number(e.target.value),
-                          })
-                        }
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        removeSticker(selectedSticker.uid);
-                        setSelectedStickerUid(null);
-                      }}
-                      className="px-2.5 py-1 rounded-full bg-error-container text-on-error-container border border-caramel-brown font-label text-label-sm"
-                    >
-                      Hapus
-                    </button>
-                  </div>
+                  <StickerInspector
+                    sticker={selectedSticker}
+                    onUpdate={updateStickerTransform}
+                    onRemove={(uid) => {
+                      removeSticker(uid);
+                      setSelectedStickerUid(null);
+                    }}
+                  />
                 )}
               </div>
             </div>
@@ -667,7 +551,7 @@ export default function ResultEditPage() {
                 type="button"
                 disabled={exporting !== null}
                 onClick={handleDownload}
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 transition-all duration-shutter-press ease-shutter-press"
+                className="cheezu-press w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   download
@@ -681,7 +565,7 @@ export default function ResultEditPage() {
                 type="button"
                 disabled={exporting !== null}
                 onClick={handleShareStory}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 transition-all duration-shutter-press ease-shutter-press"
+                className="cheezu-press w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   share
@@ -694,15 +578,25 @@ export default function ResultEditPage() {
               </button>
 
               <div className="flex flex-col sm:flex-row items-center gap-gutter-sm">
+                <Link
+                  href="/booth"
+                  className="cheezu-press w-full sm:flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:shadow-[0_1px_0_#E6D8C5]"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    photo_camera
+                  </span>
+                  <span className="font-label text-label-md">Foto Ulang</span>
+                </Link>
+
                 <button
                   type="button"
                   onClick={handleStartNew}
-                  className="w-full sm:flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] transition-all duration-shutter-press ease-shutter-press"
+                  className="cheezu-press w-full sm:flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:shadow-[0_1px_0_#E6D8C5]"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     refresh
                   </span>
-                  <span className="font-label text-label-lg">Buat Foto Baru</span>
+                  <span className="font-label text-label-md">Sesi Baru</span>
                 </button>
 
                 {showWatermark && (
@@ -710,13 +604,13 @@ export default function ResultEditPage() {
                     type="button"
                     disabled={qrisLoading}
                     onClick={handleOpenWatermarkQris}
-                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow transition-colors duration-shutter-press tabular-nums disabled:opacity-60"
+                    className="cheezu-press w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow tabular-nums disabled:opacity-60"
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      auto_awesome
+                      workspace_premium
                     </span>
                     <span className="font-label text-label-md">
-                      {qrisLoading ? 'Membuat QRIS...' : 'Hapus Watermark - Rp5.000 (QRIS)'}
+                      {qrisLoading ? 'Membuat QRIS...' : 'Hapus Watermark - Rp5.000'}
                     </span>
                   </button>
                 )}
@@ -726,7 +620,7 @@ export default function ResultEditPage() {
             {/* Bottom Promo Banner */}
             <Link
               href="/ldr"
-              className="bg-cheddar-yellow text-on-primary border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_2px_0_#4A3B32] transition-all duration-shutter-press ease-shutter-press"
+              className="cheezu-press cheezu-card-hover bg-cheddar-yellow text-on-primary border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-primary-container"
             >
               <div className="flex items-center gap-gutter-md">
                 <span
@@ -737,9 +631,6 @@ export default function ResultEditPage() {
                 </span>
                 <span className="font-title text-title-md">Coba LDR Room - Foto Bareng Temanmu!</span>
               </div>
-              <span className="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">
-                arrow_forward
-              </span>
             </Link>
           </section>
         </div>
@@ -747,65 +638,28 @@ export default function ResultEditPage() {
 
       {/* Toast Feedback */}
       {toast && (
-        <div
-          role="status"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] font-label text-label-md"
-        >
-          {toast}
-        </div>
-      )}
-
-      {/* QRIS Watermark Removal Modal */}
-      {qrisTx && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="qris-modal-title"
-          className="fixed inset-0 z-50 bg-caramel-brown/50 flex items-center justify-center p-gutter-md"
-        >
-          <div className="w-full max-w-md bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-lg flex flex-col items-center text-center gap-gutter-md">
-            <h2 id="qris-modal-title" className="font-headline text-headline-md text-caramel-brown">
-              Hapus Watermark — Rp5.000
-            </h2>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Order ID: <span className="font-label text-caramel-brown">{qrisTx.orderId}</span>
-            </p>
-            <div className="w-36 h-36 rounded-xl bg-butter-white border-2 border-caramel-brown p-2 flex items-center justify-center">
-              {qrisTx.qrisImageUrl ? (
-                <img
-                  src={qrisTx.qrisImageUrl}
-                  alt="Kode QRIS Midtrans"
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <QrisGraphic />
-              )}
-            </div>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              {qrisTx.mode === 'midtrans'
-                ? 'Scan QRIS untuk menghapus watermark Cheezu secara otomatis.'
-                : 'Mode demo lokal aktif (konfirmasi untuk hapus watermark).'}
-            </p>
-            <div className="w-full flex gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setQrisTx(null)}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-md"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={qrisLoading}
-                onClick={handleConfirmWatermarkQris}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md disabled:opacity-60"
-              >
-                {qrisLoading ? 'Memverifikasi...' : 'Konfirmasi Bayar (Demo)'}
-              </button>
-            </div>
+        <div className="fixed bottom-6 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+          <div
+            role="status"
+            className="cheezu-toast pointer-events-auto px-5 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] font-label text-label-md"
+          >
+            {toast}
           </div>
         </div>
       )}
+
+      <QrisModal
+        tx={qrisTx}
+        title="Hapus Watermark: Rp5.000"
+        titleId="qris-modal-title"
+        midtransHint="Scan QRIS untuk menghapus watermark Cheezu secara otomatis."
+        demoHint="Mode demo lokal aktif (konfirmasi untuk hapus watermark)."
+        loading={qrisLoading}
+        confirmLabel="Konfirmasi Bayar (Demo)"
+        qrSizeClass="w-36 h-36"
+        onClose={() => setQrisTx(null)}
+        onConfirm={handleConfirmWatermarkQris}
+      />
     </div>
   );
 }

@@ -36,7 +36,7 @@ export default function LdrEntryPage() {
       const label = persistLabel();
       const created = await createBackendLdrRoom(label);
       const code = created?.code ?? generateLdrRoomCode();
-      router.push(`/ldr/${code}`);
+      router.push(`/select?ldr=${encodeURIComponent(code)}`);
     } finally {
       setCreating(false);
     }
@@ -97,9 +97,9 @@ export default function LdrEntryPage() {
             type="button"
             disabled={creating}
             onClick={handleCreateRoom}
-            className="w-full max-w-sm min-h-[48px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 transition-all duration-shutter-press ease-shutter-press"
+            className="cheezu-press w-full max-w-sm min-h-[48px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-[20px]">add_circle</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
             <span className="font-label text-label-lg">
               {creating ? 'Membuat Room...' : 'Buat LDR Room Baru'}
             </span>
@@ -114,14 +114,15 @@ export default function LdrEntryPage() {
           <form onSubmit={handleJoinRoom} className="w-full max-w-sm flex items-center gap-gutter-sm">
             <input
               type="text"
+              aria-label="Kode room LDR"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value)}
               placeholder="Contoh: CZ-4F8K"
-              className="flex-1 px-4 py-2.5 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-lg text-caramel-brown placeholder:text-muted-cocoa focus:outline-none focus:ring-2 focus:ring-cheddar-yellow"
+              className="flex-1 px-4 py-2.5 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-lg text-caramel-brown placeholder:text-muted-cocoa focus:border-cheddar-yellow"
             />
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:translate-y-[3px] font-label text-label-lg"
+              className="cheezu-press px-5 py-2.5 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container font-label text-label-lg"
             >
               Masuk
             </button>
@@ -131,7 +132,7 @@ export default function LdrEntryPage() {
             href="/ldr/CZ-4F8K"
             className="font-label text-label-md text-on-surface-variant underline hover:text-caramel-brown"
           >
-            Coba langsung demo room CZ-4F8K →
+            Coba langsung demo room CZ-4F8K
           </Link>
         </div>
       </main>

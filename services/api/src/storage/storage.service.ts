@@ -6,9 +6,8 @@ export class StorageService {
   private readonly client: CheezuStorageClient;
 
   constructor() {
-    const port = process.env.PORT ?? '4000';
     this.client = new CheezuStorageClient({
-      localPublicPrefix: `http://localhost:${port}/api/v1/storage/local`,
+      localPublicPrefix: '/api/v1/storage/local',
     });
   }
 

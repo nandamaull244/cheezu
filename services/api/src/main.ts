@@ -11,14 +11,30 @@ async function bootstrap() {
   app.use(json({ limit: '15mb' }));
 
   const origin = process.env.CORS_ORIGIN ?? 'http://localhost:3000';
+  const allowedOrigins = origin.split(',').map((item) => item.trim());
+  const isProd = process.env.NODE_ENV === 'production';
+
   app.enableCors({
-    origin: origin.split(',').map((item) => item.trim()),
+    origin: (
+      reqOrigin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void
+    ) => {
+      if (!reqOrigin || allowedOrigins.includes(reqOrigin)) {
+        callback(null, true);
+        return;
+      }
+      if (!isProd && /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(reqOrigin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error('Not allowed by CORS'), false);
+    },
     credentials: true,
   });
 
   const port = Number(process.env.PORT ?? 4000);
-  await app.listen(port);
-  console.log(`Cheezu API listening on http://localhost:${port}`);
+  await app.listen(port, '0.0.0.0');
+  console.log(`Cheezu API listening on http://0.0.0.0:${port}`);
 }
 
 bootstrap();

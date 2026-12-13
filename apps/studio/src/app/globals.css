@@ -4,9 +4,216 @@
 
 @import "@cheezu/ui-kit/tokens.css";
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @layer base {
   body {
     background-color: #FAF6F0;
     color: #4A3B32;
+  }
+
+  /* R-39: Explicit interactive cursor affordances */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  /* R-32: Consistent keyboard focus ring across all controls */
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #4A3B32;
+    outline-offset: 2px;
+  }
+}
+
+/* Tactile press feedback (140ms compositor scale, safe on both touch and mouse) */
+.cheezu-press {
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, box-shadow 140ms var(--ease-out);
+}
+
+.cheezu-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Hover lift gated to true hover-capable pointers so mobile taps never stick */
+@media (hover: hover) and (pointer: fine) {
+  .cheezu-card-hover {
+    transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), background-color 160ms ease;
+  }
+
+  .cheezu-card-hover:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Modal backdrop + panel (@starting-style entry from scale(0.96), never scale(0)) */
+.cheezu-modal-backdrop {
+  opacity: 1;
+  transition: opacity 220ms var(--ease-out);
+}
+
+@starting-style {
+  .cheezu-modal-backdrop {
+    opacity: 0;
+  }
+}
+
+.cheezu-modal-panel {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center;
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+@starting-style {
+  .cheezu-modal-panel {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Camera tool drawers & contextual panels */
+.cheezu-drawer-up {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 200ms var(--ease-out), transform 240ms var(--ease-drawer);
+}
+
+@starting-style {
+  .cheezu-drawer-up {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Toast notification */
+.cheezu-toast {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 260ms ease, transform 280ms var(--ease-out);
+}
+
+@starting-style {
+  .cheezu-toast {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Countdown digit crisp tick (180ms ease-out from 0.94, never scale(0)) */
+@keyframes cheezu-countdown-tick {
+  from {
+    opacity: 0.65;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cheezu-countdown-digit {
+  animation: cheezu-countdown-tick 180ms var(--ease-out);
+}
+
+/* Shutter flash burst */
+@keyframes cheezu-shutter-flash {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.cheezu-shutter-flash {
+  animation: cheezu-shutter-flash 180ms var(--ease-out) forwards;
+}
+
+/* Photo slot capture reveal */
+@keyframes cheezu-slot-reveal {
+  from {
+    opacity: 0.7;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cheezu-slot-reveal {
+  animation: cheezu-slot-reveal 220ms var(--ease-out);
+}
+
+/* Landing showcase non-blocking staggered entrance (marketing surface only) */
+@keyframes cheezu-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cheezu-stagger-item {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: cheezu-fade-up 280ms var(--ease-out) forwards;
+}
+
+/* Gentler reduced-motion alternative: keep opacity clarity, drop transform displacement */
+@keyframes cheezu-gentle-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cheezu-press,
+  .cheezu-card-hover,
+  .cheezu-modal-backdrop,
+  .cheezu-modal-panel,
+  .cheezu-drawer-up,
+  .cheezu-toast {
+    transition-property: opacity, background-color, border-color;
+    transition-duration: 160ms;
+    transform: none !important;
+  }
+
+  .cheezu-countdown-digit,
+  .cheezu-slot-reveal,
+  .cheezu-stagger-item {
+    animation-name: cheezu-gentle-fade;
+    animation-duration: 180ms;
+    animation-delay: 0ms !important;
+    transform: none !important;
+    opacity: 1;
+  }
+
+  .cheezu-shutter-flash {
+    animation-duration: 140ms;
   }
 }

@@ -35,6 +35,7 @@ interface StudioContextValue {
   /** Photo slots (supports 3..6 photos depending on frame/layout). */
   slots: (string | null)[];
   setSlotPhoto: (index: number, dataUrl: string | null) => void;
+  setAllSlots: (nextSlots: (string | null)[]) => void;
   resetSlots: () => void;
   filterId: FilterId;
   setFilterId: (filterId: FilterId) => void;
@@ -63,6 +64,7 @@ interface StudioContextValue {
     patch: { scale?: number; rotationDeg?: number }
   ) => void;
   removeSticker: (uid: string) => void;
+  replaceStickers: (next: PlacedSticker[]) => void;
   clearStickers: () => void;
   watermarkRemoved: boolean;
   setWatermarkRemoved: (removed: boolean) => void;
@@ -151,6 +153,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setSlots((prev) => prev.map((item, idx) => (idx === index ? dataUrl : item)));
   };
 
+  const setAllSlots = (nextSlots: (string | null)[]) => {
+    setSlots(nextSlots);
+  };
+
   const resetSlots = () => {
     const targetSlots = activeFrame.overlayUrl
       ? (activeFrame.slotCount ?? getSlotCountForLayout(layout))
@@ -231,6 +237,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setStickers((prev) => prev.filter((item) => item.uid !== uid));
   };
 
+  const replaceStickers = (next: PlacedSticker[]) => {
+    setStickers(next);
+  };
+
   const clearStickers = () => {
     setStickers([]);
   };
@@ -253,6 +263,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setCustomFrame,
         slots,
         setSlotPhoto,
+        setAllSlots,
         resetSlots,
         filterId,
         setFilterId,
@@ -275,6 +286,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         updateStickerPosition,
         updateStickerTransform,
         removeSticker,
+        replaceStickers,
         clearStickers,
         watermarkRemoved,
         setWatermarkRemoved,

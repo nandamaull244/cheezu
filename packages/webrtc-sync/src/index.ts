@@ -7,9 +7,27 @@ export interface LdrParticipant {
   resolution: string;
 }
 
+export interface LdrRoomStylePayload {
+  frameId: string;
+  layout: string;
+  customBgHex: string | null;
+  customPattern: string;
+  customFooterText: string;
+  stickers: Array<{
+    uid: string;
+    stickerId?: string;
+    imageUrl?: string;
+    x: number;
+    y: number;
+    scale?: number;
+    rotationDeg: number;
+  }>;
+}
+
 export type LdrSyncEvent =
   | { type: 'JOIN'; participant: LdrParticipant }
   | { type: 'LEAVE'; participantId: string }
+  | { type: 'ROOM_STYLE'; senderId: string; style: LdrRoomStylePayload }
   | { type: 'START_COUNTDOWN'; senderId?: string; seconds: number; startedAt: number }
   | { type: 'CAPTURED_FRAME'; participantId: string; label?: string; dataUrl: string }
   | { type: 'RTC_OFFER'; senderId: string; sdp: RTCSessionDescriptionInit }
@@ -21,6 +39,7 @@ export type LdrSyncEvent =
 export interface LdrChannelOptions {
   apiBase?: string;
   peerId?: string;
+  onReady?: () => void;
 }
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -53,7 +72,8 @@ export function createLdrChannel(
 
   const normalized = roomCode.trim().toUpperCase();
   const peerId = options.peerId || `peer-${Math.random().toString(36).slice(2, 10)}`;
-  const apiBase = options.apiBase?.replace(/\/+$/, '');
+  const hasApiBase = options.apiBase !== undefined;
+  const apiBase = (options.apiBase ?? '').replace(/\/+$/, '');
 
   const channel =
     typeof BroadcastChannel !== 'undefined'
@@ -68,10 +88,13 @@ export function createLdrChannel(
   }
 
   let eventSource: EventSource | null = null;
-  if (apiBase && typeof EventSource !== 'undefined') {
+  if (hasApiBase && typeof EventSource !== 'undefined') {
     try {
       const url = `${apiBase}/api/v1/ldr/rooms/${encodeURIComponent(normalized)}/events?peerId=${encodeURIComponent(peerId)}`;
       eventSource = new EventSource(url);
+      eventSource.onopen = () => {
+        options.onReady?.();
+      };
       eventSource.onmessage = (ev) => {
         try {
           const parsed = JSON.parse(ev.data) as LdrSyncEvent & { _originPeerId?: string };
@@ -91,7 +114,7 @@ export function createLdrChannel(
       const envelope = { ...event, _originPeerId: peerId };
       channel?.postMessage(envelope);
 
-      if (apiBase) {
+      if (hasApiBase) {
         void fetch(`${apiBase}/api/v1/ldr/rooms/${encodeURIComponent(normalized)}/signal`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -128,6 +151,8 @@ export function createLdrPeerConnection(params: {
     for (const track of params.localStream.getTracks()) {
       pc.addTrack(track, params.localStream);
     }
+  } else if (typeof pc.addTransceiver === 'function') {
+    pc.addTransceiver('video', { direction: 'recvonly' });
   }
 
   pc.ontrack = (ev) => {

@@ -11,11 +11,17 @@ import {
   getReadableTextColor,
   LAYOUT_OPTIONS,
   type LayoutType,
-  type PlacedSticker,
 } from '@cheezu/image-engine';
-import { QrisGraphic, STICKER_DEFINITIONS, StickerSvg } from '@cheezu/ui-kit';
+import { QrisGraphic } from '@cheezu/ui-kit';
 import { ColorWheelPicker } from '@/components/ColorWheelPicker';
 import { FramePreviewCard } from '@/components/FramePreviewCard';
+import { QrisModal } from '@/components/QrisModal';
+import {
+  parseDroppedSticker,
+  StickerInspector,
+  StickerPaletteGrid,
+  StickerStageLayer,
+} from '@/components/StickerEditor';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import {
   confirmDemoQrisPayment,
@@ -129,6 +135,7 @@ export default function SelectLayoutFramePage() {
   const [stickerDropHover, setStickerDropHover] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [pendingTx, setPendingTx] = useState<QrisTransactionResponse | null>(null);
+  const [ldrRoomCode, setLdrRoomCode] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchLandingConfig().then((cfg) => {
@@ -140,6 +147,10 @@ export default function SelectLayoutFramePage() {
       const campaignParam = params.get('campaign');
       if (campaignParam) {
         setSelectedCategory(campaignParam);
+      }
+      const ldrParam = params.get('ldr')?.trim().toUpperCase();
+      if (ldrParam) {
+        setLdrRoomCode(ldrParam);
       }
     }
   }, []);
@@ -182,71 +193,21 @@ export default function SelectLayoutFramePage() {
   const handleDropStickerOnPreview = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setStickerDropHover(false);
-    const raw = e.dataTransfer.getData('application/x-cheezu-sticker');
-    if (!raw || !previewStripRef.current) return;
-    try {
-      const parsed = JSON.parse(raw) as {
-        stickerId?: PlacedSticker['stickerId'];
-        imageUrl?: string;
-      };
-      const rect = previewStripRef.current.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
-      addSticker(parsed, { x, y });
-    } catch {
-      // Ignore malformed drop payload
+    const dropped = parseDroppedSticker(e, previewStripRef.current);
+    if (dropped) {
+      addSticker(dropped.payload, { x: dropped.x, y: dropped.y });
     }
   };
 
-  const renderSelectStickersLayer = () =>
-    stickers.map((sticker) => {
-      const scale = sticker.scale ?? 1;
-      const isSelected = selectedStickerUid === sticker.uid;
-      return (
-        <div
-          key={sticker.uid}
-          role="button"
-          tabIndex={0}
-          aria-label="Seret untuk atur posisi stiker"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            setDraggingUid(sticker.uid);
-            setSelectedStickerUid(sticker.uid);
-          }}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing group z-20 rounded-md p-0.5 select-none ${
-            isSelected ? 'ring-2 ring-cheddar-yellow bg-butter-white/30' : ''
-          }`}
-          style={{
-            left: `${sticker.x * 100}%`,
-            top: `${sticker.y * 100}%`,
-            transform: `translate(-50%, -50%) rotate(${sticker.rotationDeg}deg) scale(${scale})`,
-          }}
-        >
-          {sticker.imageUrl ? (
-            <img
-              src={sticker.imageUrl}
-              alt="Stiker"
-              draggable={false}
-              className="w-8 h-8 object-contain drop-shadow-sm"
-            />
-          ) : sticker.stickerId ? (
-            <StickerSvg id={sticker.stickerId} className="w-8 h-8 drop-shadow-sm" />
-          ) : null}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              removeSticker(sticker.uid);
-              if (isSelected) setSelectedStickerUid(null);
-            }}
-            aria-label="Hapus stiker"
-            className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-caramel-brown text-butter-white text-[10px] flex items-center justify-center"
-          >
-            ×
-          </button>
-        </div>
-      );
-    });
+  const renderSelectStickersLayer = () => (
+    <StickerStageLayer
+      stickers={stickers}
+      selectedUid={selectedStickerUid}
+      onSelect={setSelectedStickerUid}
+      onStartDrag={setDraggingUid}
+      onRemove={removeSticker}
+    />
+  );
 
   const handleProceed = async () => {
     if (submitting) return;
@@ -265,7 +226,9 @@ export default function SelectLayoutFramePage() {
         return;
       }
 
-      router.push('/booth');
+      router.push(
+        ldrRoomCode ? `/ldr/${encodeURIComponent(ldrRoomCode)}?styled=1` : '/booth'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -278,7 +241,9 @@ export default function SelectLayoutFramePage() {
       await confirmDemoQrisPayment(pendingTx.orderId);
       markFramePaid(frame.id);
       setPendingTx(null);
-      router.push('/booth');
+      router.push(
+        ldrRoomCode ? `/ldr/${encodeURIComponent(ldrRoomCode)}?styled=1` : '/booth'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -299,8 +264,8 @@ export default function SelectLayoutFramePage() {
         <div className="max-w-[1280px] mx-auto px-page-margin py-gutter-md grid grid-cols-3 items-center gap-gutter-md">
           <div className="flex items-center justify-start">
             <Link
-              href="/"
-              className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] transition-all duration-shutter-press ease-shutter-press"
+              href={ldrRoomCode ? `/ldr/${encodeURIComponent(ldrRoomCode)}` : '/'}
+              className="cheezu-press min-h-[42px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:shadow-[0_1px_0_#E6D8C5]"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 arrow_back
@@ -311,7 +276,7 @@ export default function SelectLayoutFramePage() {
 
           <div className="flex items-center justify-center text-center">
             <h1 className="font-headline text-title-lg sm:text-headline-md text-caramel-brown">
-              Pilih Layout &amp; Frame
+              {ldrRoomCode ? `Frame LDR (${ldrRoomCode})` : 'Pilih Layout & Frame'}
             </h1>
           </div>
 
@@ -320,14 +285,16 @@ export default function SelectLayoutFramePage() {
               role="status"
               className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown"
             >
-              <span className="font-label text-label-sm sm:text-label-md">Langkah 1 dari 3</span>
+              <span className="font-label text-label-sm sm:text-label-md">
+                {ldrRoomCode ? 'Mode LDR · Langkah 1/3' : 'Langkah 1 dari 3'}
+              </span>
             </span>
           </div>
         </div>
       </header>
 
       {/* Main Two-Column Split Layout */}
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin pt-gutter-lg pb-section">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin pt-gutter-lg pb-36 lg:pb-section">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           {/* Left Panel (5 of 12 cols) */}
           <section aria-labelledby="heading-tata-letak" className="lg:col-span-5 flex flex-col gap-gutter-lg">
@@ -357,8 +324,8 @@ export default function SelectLayoutFramePage() {
                     }}
                     className={
                       active
-                        ? 'relative cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm flex flex-col items-center justify-between gap-gutter-xs text-center transition-all duration-shutter-press ease-shutter-press'
-                        : 'cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm flex flex-col items-center justify-between gap-gutter-xs text-center hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_2px_0_#E6D8C5] transition-all duration-shutter-press ease-shutter-press'
+                        ? 'cheezu-press relative cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm flex flex-col items-center justify-between gap-gutter-xs text-center'
+                        : 'cheezu-press cheezu-card-hover cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm flex flex-col items-center justify-between gap-gutter-xs text-center hover:bg-surface-container'
                     }
                   >
                     {active && (
@@ -497,7 +464,7 @@ export default function SelectLayoutFramePage() {
                 </div>
               )}
               <p className="font-body text-[12px] text-on-surface-variant text-center">
-                Tip: Seret stiker di atas pratinjau untuk langsung mengatur posisinya.
+                Tip: Seret atau ketuk stiker pada pratinjau untuk mengatur posisinya.
               </p>
             </div>
           </section>
@@ -525,7 +492,7 @@ export default function SelectLayoutFramePage() {
 
               {/* User Custom Frame Preset Panel (Color Wheel + Pattern/Texture + Footer Text + Stickers) */}
               {customPanelOpen && (
-                <div className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-md">
+                <div className="cheezu-drawer-up bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-md">
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-title text-title-sm text-caramel-brown">
@@ -641,94 +608,17 @@ export default function SelectLayoutFramePage() {
                     <p className="font-body text-[12px] text-on-surface-variant">
                       Klik untuk langsung tempel, atau tarik &amp; lepas ke bingkai pratinjau di kiri.
                     </p>
-                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-                      {STICKER_DEFINITIONS.map((st) => (
-                        <button
-                          key={st.id}
-                          type="button"
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.setData(
-                              'application/x-cheezu-sticker',
-                              JSON.stringify({ stickerId: st.id })
-                            );
-                          }}
-                          onClick={() => addSticker({ stickerId: st.id })}
-                          title={`Tarik atau klik ${st.label}`}
-                          className="cursor-grab active:cursor-grabbing bg-warm-cream hover:bg-primary-container border-2 border-caramel-brown rounded-lg p-1.5 flex items-center justify-center aspect-square"
-                        >
-                          <StickerSvg id={st.id} className="w-7 h-7 pointer-events-none" />
-                        </button>
-                      ))}
-                      {cmsStickers.map((st) => (
-                        <button
-                          key={st.id}
-                          type="button"
-                          draggable
-                          onDragStart={(e) => {
-                            e.dataTransfer.setData(
-                              'application/x-cheezu-sticker',
-                              JSON.stringify({ imageUrl: st.imageUrl })
-                            );
-                          }}
-                          onClick={() => addSticker({ imageUrl: st.imageUrl })}
-                          title={`Tarik atau klik ${st.name}`}
-                          className="cursor-grab active:cursor-grabbing bg-warm-cream hover:bg-primary-container border-2 border-caramel-brown rounded-lg p-1.5 flex items-center justify-center aspect-square"
-                        >
-                          <img
-                            src={st.imageUrl}
-                            alt={st.name}
-                            draggable={false}
-                            className="w-7 h-7 object-contain pointer-events-none"
-                          />
-                        </button>
-                      ))}
-                    </div>
+                    <StickerPaletteGrid cmsStickers={cmsStickers} onPickSticker={addSticker} />
 
                     {selectedSticker && (
-                      <div className="bg-warm-cream border border-caramel-brown rounded-lg p-2.5 flex flex-wrap items-center gap-3 text-label-sm font-label">
-                        <span>Stiker Aktif:</span>
-                        <label className="flex items-center gap-1.5">
-                          <span>Ukuran</span>
-                          <input
-                            type="range"
-                            min={0.5}
-                            max={2.2}
-                            step={0.1}
-                            value={selectedSticker.scale ?? 1}
-                            onChange={(e) =>
-                              updateStickerTransform(selectedSticker.uid, {
-                                scale: Number(e.target.value),
-                              })
-                            }
-                          />
-                        </label>
-                        <label className="flex items-center gap-1.5">
-                          <span>Putar</span>
-                          <input
-                            type="range"
-                            min={-45}
-                            max={45}
-                            step={3}
-                            value={selectedSticker.rotationDeg}
-                            onChange={(e) =>
-                              updateStickerTransform(selectedSticker.uid, {
-                                rotationDeg: Number(e.target.value),
-                              })
-                            }
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            removeSticker(selectedSticker.uid);
-                            setSelectedStickerUid(null);
-                          }}
-                          className="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container border border-caramel-brown"
-                        >
-                          Hapus
-                        </button>
-                      </div>
+                      <StickerInspector
+                        sticker={selectedSticker}
+                        onUpdate={updateStickerTransform}
+                        onRemove={(uid) => {
+                          removeSticker(uid);
+                          setSelectedStickerUid(null);
+                        }}
+                      />
                     )}
                   </div>
                 </div>
@@ -778,7 +668,7 @@ export default function SelectLayoutFramePage() {
                             : 'px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md transition-colors'
                       }
                     >
-                      {isCampaignCat ? `✨ ${cat}` : cat}
+                      {isCampaignCat ? `Edisi ${cat}` : cat}
                     </button>
                   );
                 })}
@@ -801,8 +691,8 @@ export default function SelectLayoutFramePage() {
                     }}
                     className={
                       active
-                        ? 'relative cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left transition-all duration-shutter-press ease-shutter-press'
-                        : 'cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left hover:-translate-y-0.5 hover:bg-surface-container transition-all duration-shutter-press ease-shutter-press'
+                        ? 'cheezu-press relative cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left'
+                        : 'cheezu-press cheezu-card-hover cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left hover:bg-surface-container'
                     }
                   >
                     {active && (
@@ -850,6 +740,24 @@ export default function SelectLayoutFramePage() {
               })}
             </div>
 
+            {filteredFrames.length === 0 && (
+              <div className="bg-butter-white border-2 border-caramel-brown rounded-xl p-gutter-lg text-center flex flex-col items-center gap-gutter-sm">
+                <p className="font-title text-title-md text-caramel-brown">
+                  Belum ada bingkai di kategori {selectedCategory}
+                </p>
+                <p className="font-body text-body-sm text-on-surface-variant">
+                  Pilih kategori lain atau lihat seluruh koleksi bingkai yang tersedia.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory('Semua')}
+                  className="px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm"
+                >
+                  Lihat Semua Bingkai
+                </button>
+              </div>
+            )}
+
             {/* Desktop Checkout / Proceed Card */}
             <div className="hidden lg:flex justify-end pt-gutter-sm">
               <aside
@@ -891,17 +799,18 @@ export default function SelectLayoutFramePage() {
                     type="button"
                     disabled={submitting}
                     onClick={handleProceed}
-                    className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 transition-all duration-shutter-press ease-shutter-press"
+                    className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
                   >
                     <span className="font-label text-label-lg">
                       {submitting
                         ? 'Memproses...'
                         : frame.isPremium && !isFrameUnlocked
-                          ? 'Bayar QRIS & Mulai Foto'
-                          : 'Lanjut - Mulai Foto'}
-                    </span>
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      arrow_forward
+                          ? ldrRoomCode
+                            ? 'Bayar QRIS & Masuk Room LDR'
+                            : 'Bayar QRIS & Mulai Foto'
+                          : ldrRoomCode
+                            ? 'Lanjut ke Room LDR'
+                            : 'Lanjut - Mulai Foto'}
                     </span>
                   </button>
                 </div>
@@ -932,74 +841,35 @@ export default function SelectLayoutFramePage() {
               type="button"
               disabled={submitting}
               onClick={handleProceed}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
+              className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
             >
               <span className="font-label text-label-lg">
                 {submitting
                   ? 'Memproses...'
                   : frame.isPremium && !isFrameUnlocked
-                    ? 'Bayar QRIS & Mulai Foto'
-                    : 'Lanjut - Mulai Foto'}
-              </span>
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                arrow_forward
+                    ? ldrRoomCode
+                      ? 'Bayar QRIS & Masuk Room LDR'
+                      : 'Bayar QRIS & Mulai Foto'
+                    : ldrRoomCode
+                      ? 'Lanjut ke Room LDR'
+                      : 'Lanjut - Mulai Foto'}
               </span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* QRIS Payment Modal */}
-      {pendingTx && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="select-qris-title"
-          className="fixed inset-0 z-50 bg-caramel-brown/50 flex items-center justify-center p-gutter-md"
-        >
-          <div className="w-full max-w-md bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-lg flex flex-col items-center text-center gap-gutter-md">
-            <h2 id="select-qris-title" className="font-headline text-headline-md text-caramel-brown">
-              Bayar Frame {frame.name} — {formatRupiah(pendingTx.amount)}
-            </h2>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              Order ID: <span className="font-label text-caramel-brown">{pendingTx.orderId}</span>
-            </p>
-            <div className="w-40 h-40 rounded-xl bg-butter-white border-2 border-caramel-brown p-2 flex items-center justify-center">
-              {pendingTx.qrisImageUrl ? (
-                <img
-                  src={pendingTx.qrisImageUrl}
-                  alt="Kode QRIS Midtrans"
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <QrisGraphic />
-              )}
-            </div>
-            <p className="font-body text-body-sm text-on-surface-variant">
-              {pendingTx.mode === 'midtrans'
-                ? 'Scan QRIS dengan GoPay, OVO, DANA, atau mobile banking.'
-                : 'Mode demo lokal aktif (konfirmasi instan untuk lanjut ke studio).'}
-            </p>
-            <div className="w-full flex gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => setPendingTx(null)}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-md"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleConfirmQris}
-                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md disabled:opacity-60"
-              >
-                {submitting ? 'Memverifikasi...' : 'Konfirmasi & Mulai Foto'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <QrisModal
+        tx={pendingTx}
+        title={pendingTx ? `Bayar Frame ${frame.name}: ${formatRupiah(pendingTx.amount)}` : ''}
+        titleId="select-qris-title"
+        midtransHint="Scan QRIS dengan GoPay, OVO, DANA, atau mobile banking."
+        demoHint="Mode demo lokal aktif (konfirmasi instan untuk lanjut ke studio)."
+        loading={submitting}
+        confirmLabel="Konfirmasi & Mulai Foto"
+        onClose={() => setPendingTx(null)}
+        onConfirm={handleConfirmQris}
+      />
     </div>
   );
 }

@@ -19,7 +19,7 @@ export function TrustBadges({ compact = false }: TrustBadgesProps) {
       </span>
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown">
         <span className={`material-symbols-outlined ${iconSize}`} aria-hidden="true">
-          auto_awesome
+          sell
         </span>
         <span className={`font-label ${textToken}`}>Gratis</span>
       </span>
@@ -33,13 +33,15 @@ export function TrustBadges({ compact = false }: TrustBadgesProps) {
   );
 }
 
-/** Status pill ("Studio Online") with dot indicator. */
+/** Studio status pill without decorative ungrounded indicator dot. */
 export function StudioStatusBadge({
   variant = 'cheddar',
   label = 'Studio Online',
+  showLiveDot = false,
 }: {
   variant?: 'cheddar' | 'strawberry' | 'matcha';
   label?: string;
+  showLiveDot?: boolean;
 }) {
   const colorClasses =
     variant === 'strawberry'
@@ -53,7 +55,9 @@ export function StudioStatusBadge({
       role="status"
       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border-2 border-caramel-brown ${colorClasses}`}
     >
-      <span className="w-2 h-2 rounded-full bg-butter-white border border-caramel-brown" aria-hidden="true" />
+      {showLiveDot && (
+        <span className="w-2 h-2 rounded-full bg-butter-white border border-caramel-brown" aria-hidden="true" />
+      )}
       <span className="font-label text-label-sm">{label}</span>
     </span>
   );

@@ -11,9 +11,13 @@ import {
   LAYOUT_OPTIONS,
   STUDIO_LIGHTING_MODES,
   type LayoutType,
-  type PlacedSticker,
 } from '@cheezu/image-engine';
-import { STICKER_DEFINITIONS, StickerSvg } from '@cheezu/ui-kit';
+import {
+  parseDroppedSticker,
+  StickerInspector,
+  StickerPaletteGrid,
+  StickerStageLayer,
+} from '@/components/StickerEditor';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import { fetchCmsStickers, type CmsStickerAsset } from '@/lib/api';
 
@@ -105,6 +109,18 @@ export default function StudioBoothPage() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isShooting, setIsShooting] = useState(false);
   const [flashActive, setFlashActive] = useState(false);
+  const [deletedSlotUndo, setDeletedSlotUndo] = useState<{ index: number; photo: string } | null>(null);
+  const [boothNotice, setBoothNotice] = useState<string | null>(null);
+  const shootCancelledRef = useRef(false);
+  const countdownCancelRef = useRef<(() => void) | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
+
+  const showBoothNotice = useCallback((msg: string) => {
+    setBoothNotice(msg);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setBoothNotice(null), 2400);
+  }, []);
 
   const totalSlots = slots.length;
   const filledCount = slots.filter(Boolean).length;
@@ -281,19 +297,79 @@ export default function StudioBoothPage() {
     [cameraReady, canvaSlots, exposure, frame.canvasHeight, frame.canvasWidth, frame.overlayUrl, layout, mirror, zoom]
   );
 
+  const clearSlotWithUndo = useCallback(
+    (slotIndex: number) => {
+      const existing = slots[slotIndex];
+      if (!existing) return;
+      setSlotPhoto(slotIndex, null);
+      setActiveSlot(slotIndex);
+      setDeletedSlotUndo({ index: slotIndex, photo: existing });
+      if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = window.setTimeout(() => setDeletedSlotUndo(null), 5000);
+    },
+    [setSlotPhoto, slots]
+  );
+
+  const handleUndoSlotDelete = useCallback(() => {
+    if (!deletedSlotUndo) return;
+    setSlotPhoto(deletedSlotUndo.index, deletedSlotUndo.photo);
+    setActiveSlot(deletedSlotUndo.index);
+    setDeletedSlotUndo(null);
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+  }, [deletedSlotUndo, setSlotPhoto]);
+
+  const handleCancelCapture = useCallback(() => {
+    shootCancelledRef.current = true;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    countdownCancelRef.current?.();
+    countdownCancelRef.current = null;
+    setCountdown(null);
+    setIsShooting(false);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (isShooting) {
+        handleCancelCapture();
+      } else if (activeToolDrawer !== 'none') {
+        setActiveToolDrawer('none');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeToolDrawer, handleCancelCapture, isShooting]);
+
   const runCountdown = (seconds: number) =>
-    new Promise<void>((resolve) => {
+    new Promise<boolean>((resolve) => {
+      if (shootCancelledRef.current) {
+        resolve(false);
+        return;
+      }
       if (seconds <= 0) {
-        resolve();
+        resolve(true);
         return;
       }
       let remaining = seconds;
+      let finished = false;
+      const done = (completed: boolean) => {
+        if (finished) return;
+        finished = true;
+        countdownCancelRef.current = null;
+        setCountdown(null);
+        resolve(completed);
+      };
+      countdownCancelRef.current = () => done(false);
       setCountdown(remaining);
       const tick = () => {
+        if (shootCancelledRef.current) {
+          done(false);
+          return;
+        }
         remaining -= 1;
         if (remaining <= 0) {
-          setCountdown(null);
-          resolve();
+          done(true);
         } else {
           setCountdown(remaining);
           const id = window.setTimeout(tick, 1000);
@@ -306,14 +382,15 @@ export default function StudioBoothPage() {
 
   const handleCapture = async () => {
     if (isShooting) return;
+    shootCancelledRef.current = false;
     setIsShooting(true);
 
     try {
       if (!autoCombo) {
-        const target = slots[activeSlot] === null ? activeSlot : slots.findIndex((s) => s === null);
-        const idx = target === -1 ? activeSlot : target;
+        const idx = Math.max(0, Math.min(totalSlots - 1, activeSlot));
         setActiveSlot(idx);
-        await runCountdown(timerSec);
+        const completed = await runCountdown(timerSec);
+        if (!completed || shootCancelledRef.current) return;
         const dataUrl = await captureFromVideoOrFallback(idx);
         setSlotPhoto(idx, dataUrl);
       } else {
@@ -325,21 +402,32 @@ export default function StudioBoothPage() {
         if (filledCount === totalSlots) resetSlots();
 
         for (let tIdx = 0; tIdx < targets.length; tIdx++) {
+          if (shootCancelledRef.current) return;
           const slotIndex = targets[tIdx];
           setActiveSlot(slotIndex);
-          await runCountdown(timerSec > 0 ? timerSec : 1);
+          const completed = await runCountdown(timerSec > 0 ? timerSec : 1);
+          if (!completed || shootCancelledRef.current) return;
           const dataUrl = await captureFromVideoOrFallback(slotIndex);
           setSlotPhoto(slotIndex, dataUrl);
 
           if (tIdx < targets.length - 1) {
             await new Promise<void>((r) => {
-              const id = window.setTimeout(r, pauseSec * 1000);
+              const prevCancel = countdownCancelRef.current;
+              const id = window.setTimeout(() => {
+                countdownCancelRef.current = prevCancel;
+                r();
+              }, pauseSec * 1000);
               timersRef.current.push(id);
+              countdownCancelRef.current = () => {
+                window.clearTimeout(id);
+                r();
+              };
             });
           }
         }
       }
     } finally {
+      countdownCancelRef.current = null;
       setCountdown(null);
       setIsShooting(false);
     }
@@ -386,72 +474,22 @@ export default function StudioBoothPage() {
   const handleDropStickerOnStage = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setStickerDropHover(false);
-    const raw = e.dataTransfer.getData('application/x-cheezu-sticker');
-    if (!raw || !stripStageRef.current) return;
-    try {
-      const parsed = JSON.parse(raw) as {
-        stickerId?: PlacedSticker['stickerId'];
-        imageUrl?: string;
-      };
-      const rect = stripStageRef.current.getBoundingClientRect();
-      addSticker(parsed, {
-        x: (e.clientX - rect.left) / rect.width,
-        y: (e.clientY - rect.top) / rect.height,
-      });
-    } catch {
-      // Ignore malformed drop payload
+    const dropped = parseDroppedSticker(e, stripStageRef.current);
+    if (dropped) {
+      addSticker(dropped.payload, { x: dropped.x, y: dropped.y });
     }
   };
 
-  const renderBoothStickersLayer = () =>
-    stickers.map((sticker) => {
-      const scale = sticker.scale ?? 1;
-      const isSelected = selectedStickerUid === sticker.uid;
-      return (
-        <div
-          key={sticker.uid}
-          role="button"
-          tabIndex={0}
-          aria-label="Seret untuk atur posisi stiker"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            setDraggingUid(sticker.uid);
-            setSelectedStickerUid(sticker.uid);
-          }}
-          className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing group z-30 rounded-md p-0.5 select-none ${
-            isSelected ? 'ring-2 ring-cheddar-yellow bg-butter-white/30' : ''
-          }`}
-          style={{
-            left: `${sticker.x * 100}%`,
-            top: `${sticker.y * 100}%`,
-            transform: `translate(-50%, -50%) rotate(${sticker.rotationDeg}deg) scale(${scale})`,
-          }}
-        >
-          {sticker.imageUrl ? (
-            <img
-              src={sticker.imageUrl}
-              alt="Stiker"
-              draggable={false}
-              className="w-8 h-8 object-contain drop-shadow-sm"
-            />
-          ) : sticker.stickerId ? (
-            <StickerSvg id={sticker.stickerId} className="w-8 h-8 drop-shadow-sm" />
-          ) : null}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              removeSticker(sticker.uid);
-              if (isSelected) setSelectedStickerUid(null);
-            }}
-            aria-label="Hapus stiker"
-            className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-caramel-brown text-butter-white text-[10px] flex items-center justify-center"
-          >
-            ×
-          </button>
-        </div>
-      );
-    });
+  const renderBoothStickersLayer = () => (
+    <StickerStageLayer
+      stickers={stickers}
+      selectedUid={selectedStickerUid}
+      onSelect={setSelectedStickerUid}
+      onStartDrag={setDraggingUid}
+      onRemove={removeSticker}
+      zIndexClass="z-30"
+    />
+  );
 
   const activeLiveFilterStyle: React.CSSProperties = {
     filter: combinedLiveFilter || 'none',
@@ -474,7 +512,7 @@ export default function StudioBoothPage() {
 
   return (
     <div
-      className="min-h-screen lg:h-screen lg:overflow-hidden pb-24 lg:pb-0 flex flex-col bg-warm-cream text-caramel-brown transition-all duration-200"
+      className="min-h-screen lg:h-screen lg:overflow-hidden pb-24 lg:pb-0 flex flex-col bg-warm-cream text-caramel-brown transition-[box-shadow] duration-200"
       style={screenLightingStyle}
     >
       {/* Compact Studio Header */}
@@ -615,17 +653,19 @@ export default function StudioBoothPage() {
                   type="button"
                   onClick={() => setCameraRestartNonce((n) => n + 1)}
                   title="Reset kamera"
+                  aria-label="Reset kamera"
                   className="w-7 h-7 rounded-full bg-warm-cream border border-caramel-brown inline-flex items-center justify-center"
                 >
-                  <span className="material-symbols-outlined text-[15px]">refresh</span>
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
                 </button>
                 <button
                   type="button"
                   onClick={toggleFullscreen}
                   title="Layar penuh"
+                  aria-label="Layar penuh"
                   className="hidden sm:inline-flex w-7 h-7 rounded-full bg-warm-cream border border-caramel-brown items-center justify-center"
                 >
-                  <span className="material-symbols-outlined text-[15px]">fullscreen</span>
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">fullscreen</span>
                 </button>
               </div>
             </div>
@@ -636,6 +676,8 @@ export default function StudioBoothPage() {
                 <>
                   <video
                     ref={bindVideoRef}
+                    width={960}
+                    height={720}
                     autoPlay
                     playsInline
                     muted
@@ -649,7 +691,7 @@ export default function StudioBoothPage() {
                   />
                   {!videoPlaying && (
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-warm-cream/90 text-caramel-brown font-label text-label-md">
-                      <span className="material-symbols-outlined text-[28px] animate-pulse">
+                      <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
                         videocam
                       </span>
                       <span>Menghubungkan kamera...</span>
@@ -685,22 +727,32 @@ export default function StudioBoothPage() {
                 </div>
               )}
 
-              {flashActive && <div className="pointer-events-none absolute inset-0 bg-butter-white/95" />}
+              {flashActive && <div className="cheezu-shutter-flash pointer-events-none absolute inset-0 bg-butter-white" />}
 
               {countdown !== null && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-caramel-brown/20">
-                  <div className="w-20 h-20 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] flex items-center justify-center">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-caramel-brown/25">
+                  <div
+                    key={countdown}
+                    className="cheezu-countdown-digit w-20 h-20 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] flex items-center justify-center"
+                  >
                     <span className="font-display text-display-md tabular-nums">{countdown}</span>
                   </div>
                   <span className="px-4 py-1 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown font-label text-label-md">
                     Siap-siap... Cheezu!
                   </span>
+                  <button
+                    type="button"
+                    onClick={handleCancelCapture}
+                    className="cheezu-press px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown font-label text-label-sm hover:bg-error-container"
+                  >
+                    Batalkan
+                  </button>
                 </div>
               )}
 
               {/* Floating Quick Drawers Inside Stage (Never pushes shutter off screen!) */}
               {activeToolDrawer === 'lighting' && (
-                <div className="absolute inset-x-3 bottom-3 z-20 bg-butter-white/95 border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
+                <div className="cheezu-drawer-up absolute inset-x-3 bottom-3 z-20 bg-butter-white border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <span className="font-title text-title-sm">Studio Lighting &amp; Soft Skin</span>
                     <button
@@ -766,7 +818,7 @@ export default function StudioBoothPage() {
               )}
 
               {activeToolDrawer === 'filters' && (
-                <div className="absolute inset-x-3 bottom-3 z-20 bg-butter-white/95 border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
+                <div className="cheezu-drawer-up absolute inset-x-3 bottom-3 z-20 bg-butter-white border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <span className="font-title text-title-sm">9 Filter Smartphone</span>
                     <button
@@ -799,68 +851,29 @@ export default function StudioBoothPage() {
               )}
 
               {activeToolDrawer === 'stickers' && (
-                <div className="absolute inset-x-3 bottom-3 z-20 bg-butter-white/95 border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
+                <div className="cheezu-drawer-up absolute inset-x-3 bottom-3 z-20 bg-butter-white border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="font-title text-title-sm">
-                      Stiker Tambahan (Klik atau Tarik ke Bingkai di Kanan)
+                      Stiker (Ketuk untuk tempel otomatis atau seret ke bingkai)
                     </span>
                     <button
                       type="button"
                       onClick={() => setActiveToolDrawer('none')}
-                      className="font-label text-label-sm underline"
+                      className="font-label text-label-sm underline shrink-0"
                     >
                       Tutup
                     </button>
                   </div>
-                  <div className="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
-                    {STICKER_DEFINITIONS.map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData(
-                            'application/x-cheezu-sticker',
-                            JSON.stringify({ stickerId: st.id })
-                          );
-                          setRightTab('frame-stickers');
-                        }}
-                        onClick={() => {
-                          addSticker({ stickerId: st.id });
-                          setRightTab('frame-stickers');
-                        }}
-                        className="cursor-grab bg-warm-cream hover:bg-primary-container border border-caramel-brown rounded-lg p-1 flex items-center justify-center"
-                      >
-                        <StickerSvg id={st.id} className="w-7 h-7 pointer-events-none" />
-                      </button>
-                    ))}
-                    {cmsStickers.map((st) => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData(
-                            'application/x-cheezu-sticker',
-                            JSON.stringify({ imageUrl: st.imageUrl })
-                          );
-                          setRightTab('frame-stickers');
-                        }}
-                        onClick={() => {
-                          addSticker({ imageUrl: st.imageUrl });
-                          setRightTab('frame-stickers');
-                        }}
-                        className="cursor-grab bg-warm-cream hover:bg-primary-container border border-caramel-brown rounded-lg p-1 flex items-center justify-center"
-                      >
-                        <img
-                          src={st.imageUrl}
-                          alt={st.name}
-                          draggable={false}
-                          className="w-7 h-7 object-contain pointer-events-none"
-                        />
-                      </button>
-                    ))}
-                  </div>
+                  <StickerPaletteGrid
+                    compact
+                    cmsStickers={cmsStickers}
+                    onDragStartSticker={() => setRightTab('frame-stickers')}
+                    onPickSticker={(payload) => {
+                      addSticker(payload);
+                      setRightTab('frame-stickers');
+                      showBoothNotice('Stiker ditambahkan ke bingkai.');
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -943,52 +956,72 @@ export default function StudioBoothPage() {
               {rightTab === 'slots' ? (
                 <div className="grid grid-cols-2 gap-2 h-full content-start">
                   {slots.map((photo, slotIndex) => {
-                    const isCurrent = slotIndex === activeSlot && !photo;
+                    const isCurrent = slotIndex === activeSlot;
                     return (
-                      <button
+                      <div
                         key={slotIndex}
-                        type="button"
-                        onClick={() => {
-                          if (isShooting) return;
-                          if (photo) {
-                            setSlotPhoto(slotIndex, null);
-                          }
-                          setActiveSlot(slotIndex);
-                        }}
                         className={`relative aspect-[4/3] rounded-lg border-2 overflow-hidden flex flex-col items-center justify-center transition-colors group ${
-                          photo
-                            ? 'border-caramel-brown bg-butter-white'
-                            : isCurrent
-                              ? 'border-cheddar-yellow ring-2 ring-primary-container bg-primary-container/50'
+                          isCurrent
+                            ? 'border-cheddar-yellow ring-2 ring-primary-container bg-primary-container/50'
+                            : photo
+                              ? 'border-caramel-brown bg-butter-white'
                               : 'border-dashed border-caramel-brown bg-warm-cream hover:bg-surface-container'
                         }`}
                       >
-                        {photo ? (
-                          <>
-                            <img
-                              src={photo}
-                              alt={`Slot ${slotIndex + 1}`}
-                              className="w-full h-full object-cover"
-                              style={{ filter: activeFilter.cssFilter }}
-                            />
-                            <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-matcha-green text-on-secondary border border-caramel-brown flex items-center justify-center">
-                              <span className="material-symbols-outlined text-[12px]">check</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isShooting) return;
+                            setActiveSlot(slotIndex);
+                          }}
+                          aria-label={
+                            photo
+                              ? `Pilih Slot ${slotIndex + 1} untuk foto ulang`
+                              : `Pilih Slot ${slotIndex + 1}`
+                          }
+                          className="w-full h-full flex flex-col items-center justify-center text-center"
+                        >
+                          {photo ? (
+                            <>
+                              <img
+                                src={photo}
+                                alt={`Slot ${slotIndex + 1}`}
+                                className="cheezu-slot-reveal w-full h-full object-cover"
+                                style={{ filter: activeFilter.cssFilter }}
+                              />
+                              <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded bg-butter-white/90 border border-caramel-brown font-label text-[10px] text-caramel-brown">
+                                {isCurrent ? `Aktif · #${slotIndex + 1}` : `#${slotIndex + 1}`}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="font-label text-label-sm text-on-surface-variant">
+                                {isCurrent ? `Slot ${slotIndex + 1} (Aktif)` : 'Kosong'}
+                              </span>
+                              <span className="font-body text-[11px] text-on-surface-variant">
+                                Slot {slotIndex + 1}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                        {photo && (
+                          <button
+                            type="button"
+                            disabled={isShooting}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              clearSlotWithUndo(slotIndex);
+                            }}
+                            title={`Hapus & foto ulang Slot ${slotIndex + 1}`}
+                            aria-label={`Hapus Slot ${slotIndex + 1}`}
+                            className="cheezu-press absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-butter-white text-caramel-brown border border-caramel-brown hover:bg-error-container flex items-center justify-center shadow-sm"
+                          >
+                            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                              close
                             </span>
-                            <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-caramel-brown/45 text-butter-white font-label text-label-sm flex items-center justify-center">
-                              Foto Ulang Slot {slotIndex + 1}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="font-label text-label-sm text-on-surface-variant">
-                              {isCurrent ? `Slot ${slotIndex + 1} (Aktif)` : 'Kosong'}
-                            </span>
-                            <span className="font-body text-[11px] text-on-surface-variant">
-                              Slot {slotIndex + 1}
-                            </span>
-                          </>
+                          </button>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -1089,50 +1122,15 @@ export default function StudioBoothPage() {
                   )}
 
                   {selectedSticker && (
-                    <div className="w-full bg-warm-cream border border-caramel-brown rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-label">
-                      <label className="flex items-center gap-1">
-                        <span>Ukuran</span>
-                        <input
-                          type="range"
-                          min={0.5}
-                          max={2.2}
-                          step={0.1}
-                          value={selectedSticker.scale ?? 1}
-                          onChange={(e) =>
-                            updateStickerTransform(selectedSticker.uid, {
-                              scale: Number(e.target.value),
-                            })
-                          }
-                          className="w-16"
-                        />
-                      </label>
-                      <label className="flex items-center gap-1">
-                        <span>Putar</span>
-                        <input
-                          type="range"
-                          min={-45}
-                          max={45}
-                          step={3}
-                          value={selectedSticker.rotationDeg}
-                          onChange={(e) =>
-                            updateStickerTransform(selectedSticker.uid, {
-                              rotationDeg: Number(e.target.value),
-                            })
-                          }
-                          className="w-16"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          removeSticker(selectedSticker.uid);
-                          setSelectedStickerUid(null);
-                        }}
-                        className="px-2 py-0.5 rounded-full bg-error-container text-on-error-container border border-caramel-brown"
-                      >
-                        Hapus
-                      </button>
-                    </div>
+                    <StickerInspector
+                      compact
+                      sticker={selectedSticker}
+                      onUpdate={updateStickerTransform}
+                      onRemove={(uid) => {
+                        removeSticker(uid);
+                        setSelectedStickerUid(null);
+                      }}
+                    />
                   )}
                 </div>
               )}
@@ -1179,22 +1177,50 @@ export default function StudioBoothPage() {
                 </button>
               </div>
 
-              {/* Primary Shutter CTA (ALWAYS VISIBLE WITHOUT SCROLLING!) */}
-              <button
-                type="button"
-                disabled={isShooting}
-                onClick={handleCapture}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 transition-all"
-              >
-                <span className="material-symbols-outlined text-[20px]">photo_camera</span>
-                <span className="font-label text-label-lg">
-                  {isShooting
-                    ? 'Mengambil Foto...'
-                    : autoCombo && remainingCount > 0
-                      ? `Say Cheezu! (${remainingCount}x)`
-                      : `Ambil Foto ${displayPhotoNum} / ${totalSlots}`}
-                </span>
-              </button>
+              {/* Primary Shutter CTA (prioritizes Lanjut Edit when all slots are filled) */}
+              {filledCount === totalSlots && !isShooting ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveAndProceed}
+                    className="cheezu-press flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:shadow-[0_1px_0_#4A3B32]"
+                  >
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      check_circle
+                    </span>
+                    <span className="font-label text-label-lg">Lanjut Edit Hasil</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCapture}
+                    title={`Foto ulang Slot ${displayPhotoNum}`}
+                    className="cheezu-press min-h-[46px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:shadow-[0_1px_0_#4A3B32]"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      photo_camera
+                    </span>
+                    <span className="font-label text-label-md">Ulang #{displayPhotoNum}</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isShooting}
+                  onClick={handleCapture}
+                  className="cheezu-press w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    photo_camera
+                  </span>
+                  <span className="font-label text-label-lg">
+                    {isShooting
+                      ? 'Mengambil Foto...'
+                      : autoCombo && remainingCount > 0
+                        ? `Say Cheezu! (${remainingCount}x)`
+                        : `Ambil Foto ${displayPhotoNum} / ${totalSlots}`}
+                  </span>
+                </button>
+              )}
 
               {/* Upload Foto + Lanjut Edit + Ulangi Row */}
               <input
@@ -1212,31 +1238,31 @@ export default function StudioBoothPage() {
                   type="button"
                   disabled={isShooting}
                   onClick={() => activeUploadInputRef.current?.click()}
-                  className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md"
+                  className="cheezu-press flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md"
                 >
-                  <span className="material-symbols-outlined text-[17px]">add_photo_alternate</span>
-                  <span>Unggah</span>
+                  <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                    add_photo_alternate
+                  </span>
+                  <span>Unggah ke #{displayPhotoNum}</span>
                 </button>
 
-                <button
-                  type="button"
-                  disabled={isShooting}
-                  onClick={handleSaveAndProceed}
-                  className={`flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-md ${
-                    filledCount === totalSlots
-                      ? 'bg-matcha-green text-on-secondary shadow-[0_3px_0_#4A3B32]'
-                      : 'bg-secondary-container text-on-secondary-container hover:bg-matcha-green'
-                  }`}
-                >
-                  <span>{filledCount === totalSlots ? 'Lanjut Edit →' : 'Simpan & Edit'}</span>
-                </button>
+                {filledCount < totalSlots && (
+                  <button
+                    type="button"
+                    disabled={isShooting}
+                    onClick={handleSaveAndProceed}
+                    className="cheezu-press flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown hover:bg-matcha-green font-label text-label-md"
+                  >
+                    <span>Simpan &amp; Edit</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
                   disabled={isShooting || filledCount === 0}
                   onClick={resetSlots}
                   title="Ulangi semua foto"
-                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-warm-cream border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm disabled:opacity-40"
+                  className="cheezu-press min-h-[40px] px-3 py-1.5 rounded-full bg-warm-cream border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm disabled:opacity-40"
                 >
                   Ulangi
                 </button>
@@ -1244,8 +1270,8 @@ export default function StudioBoothPage() {
 
               <p className="text-center font-body text-[12px] text-on-surface-variant">
                 {remainingCount > 0
-                  ? `Sisa ${remainingCount} dari ${totalSlots} slot kosong · klik slot untuk pilih/foto ulang`
-                  : 'Semua slot terisi! Klik Lanjut Edit untuk unduh PNG / IG Story.'}
+                  ? `Sisa ${remainingCount} dari ${totalSlots} slot kosong · ketuk slot untuk pilih, tombol × untuk hapus`
+                  : 'Semua slot terisi! Klik Lanjut Edit Hasil atau pilih nomor slot untuk foto ulang.'}
               </p>
 
               {/* Bottom LDR Room Quick Invite Card (matches reference layout) */}
@@ -1274,41 +1300,88 @@ export default function StudioBoothPage() {
       </main>
 
       {/* Mobile Sticky Bottom Shutter Bar (< lg) so shutter is ALWAYS reachable */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-butter-white/95 backdrop-blur-sm border-t-2 border-caramel-brown px-3 py-2.5 flex items-center gap-2 shadow-[0_-4px_12px_rgba(74,59,50,0.12)]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-butter-white border-t-2 border-caramel-brown px-3 py-2.5 flex items-center gap-2 shadow-[0_-4px_0_#E6D8C5]">
         <button
           type="button"
           disabled={isShooting}
           onClick={() => setTimerSec((t) => (t === 0 ? 3 : t === 3 ? 5 : 0))}
-          className="min-h-[44px] px-3 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-sm shrink-0 tabular-nums"
+          className="cheezu-press min-h-[44px] px-3 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-sm shrink-0 tabular-nums"
         >
           {timerSec === 0 ? 'Instan' : `${timerSec} dtk`}
         </button>
 
-        <button
-          type="button"
-          disabled={isShooting}
-          onClick={handleCapture}
-          className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] active:translate-y-[2px] disabled:opacity-60 font-label text-label-md"
-        >
-          <span className="material-symbols-outlined text-[18px]">photo_camera</span>
-          <span>
-            {isShooting ? 'Mengambil...' : `Ambil ${displayPhotoNum}/${totalSlots}`}
-          </span>
-        </button>
+        {filledCount === totalSlots && !isShooting ? (
+          <>
+            <button
+              type="button"
+              onClick={handleSaveAndProceed}
+              className="cheezu-press flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                check_circle
+              </span>
+              <span>Lanjut Edit</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCapture}
+              className="cheezu-press min-h-[44px] px-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm shrink-0"
+            >
+              Ulang #{displayPhotoNum}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={isShooting}
+              onClick={handleCapture}
+              className="cheezu-press flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] disabled:opacity-60 font-label text-label-md"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                photo_camera
+              </span>
+              <span>
+                {isShooting ? 'Mengambil...' : `Ambil ${displayPhotoNum}/${totalSlots}`}
+              </span>
+            </button>
 
-        <button
-          type="button"
-          disabled={isShooting}
-          onClick={handleSaveAndProceed}
-          className={`min-h-[44px] px-3.5 rounded-full border-2 border-caramel-brown font-label text-label-sm shrink-0 ${
-            filledCount === totalSlots
-              ? 'bg-matcha-green text-on-secondary'
-              : 'bg-secondary-container text-on-secondary-container'
-          }`}
-        >
-          {filledCount === totalSlots ? 'Edit →' : 'Selesai'}
-        </button>
+            <button
+              type="button"
+              disabled={isShooting}
+              onClick={handleSaveAndProceed}
+              className="cheezu-press min-h-[44px] px-3.5 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm shrink-0"
+            >
+              Selesai
+            </button>
+          </>
+        )}
       </div>
+
+      {/* Floating Undo Slot Delete / Sticker Feedback Toast */}
+      {(deletedSlotUndo || boothNotice) && (
+        <div className="fixed bottom-20 lg:bottom-6 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+          <div
+            role="status"
+            className="cheezu-toast pointer-events-auto inline-flex items-center gap-3 px-4 py-2 rounded-full bg-caramel-brown text-butter-white border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] font-label text-label-sm"
+          >
+            {deletedSlotUndo ? (
+              <>
+                <span>Foto Slot {deletedSlotUndo.index + 1} dihapus</span>
+                <button
+                  type="button"
+                  onClick={handleUndoSlotDelete}
+                  className="px-2.5 py-0.5 rounded-full bg-cheddar-yellow text-on-primary font-label text-label-sm"
+                >
+                  Batalkan
+                </button>
+              </>
+            ) : (
+              <span>{boothNotice}</span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

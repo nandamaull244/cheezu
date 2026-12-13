@@ -16,7 +16,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'cheezu — Studio Photo Booth Online',
+  title: 'cheezu | Studio Photo Booth Online',
   description:
     'Say Cheezu, Jepret, dan Hidupkan Momenmu! Photo booth langsung di browser. Tanpa instal aplikasi, tanpa antre.',
 };

@@ -19,48 +19,26 @@ import {
   type LandingConfigData,
 } from '@/lib/api';
 
-const HOW_IT_WORKS_STEPS = [
+const STUDIO_CAPABILITIES = [
   {
-    step: '1',
-    title: 'Pilih atau Custom Bingkai',
-    desc: 'Pilih 2, 3, 4, atau 6 foto, frame spesial CMS, atau atur warna & pattern bingkai sesukamu.',
-    icon: 'dashboard_customize',
-    bgClass: 'bg-primary-container',
+    num: '01',
+    title: 'Pilih Ukuran & Pattern Bingkai',
+    desc: 'Dari 2, 3, 4, hingga 6 potong foto, template Canva PNG kurasi, plus roda warna dan motif bingkai.',
   },
   {
-    step: '2',
-    title: 'Pose dengan Studio Lighting',
-    desc: 'Aktifkan Warm Ring Light / Golden Hour, Soft Skin, dan 9 filter smartphone favoritmu.',
-    icon: 'photo_camera',
-    bgClass: 'bg-secondary-container',
+    num: '02',
+    title: 'Pencahayaan Ring Light & 9 Filter HP',
+    desc: 'Atur cahaya layar Warm Ring, Softbox, atau Golden Hour langsung di studio browser beserta filter kamera.',
   },
   {
-    step: '3',
-    title: 'Tempel Stiker & Unduh HD',
-    desc: 'Geser, perbesar, putar stiker lucu sesuka hati lalu simpan PNG atau format IG Story 9:16.',
-    icon: 'auto_awesome',
-    bgClass: 'bg-tertiary-container',
-  },
-];
-
-const FEATURE_CARDS = [
-  {
-    title: 'Pencahayaan Ala Studio Pro',
-    desc: 'Pilih 5 mode Ring Light & Softbox langsung di layar untuk hasil foto lebih cerah dan glowing meski di kamar minim cahaya.',
-    badge: 'Pro Lighting',
-    icon: 'wb_sunny',
+    num: '03',
+    title: 'Foto Bareng Jarak Jauh via LDR Room',
+    desc: 'Bagikan kode ruangan privat agar dua teman berbeda kota bisa berpose dan tersimpan dalam satu strip.',
   },
   {
-    title: '9 Filter Smartphone Populer',
-    desc: 'Dari Natural Glow, Seoul Soft, Retro 90s hingga Dramatic B&W siap pakai saat sesi foto maupun di halaman edit.',
-    badge: 'Filter Kekinian',
-    icon: 'palette',
-  },
-  {
-    title: 'Foto Bareng Teman LDR',
-    desc: 'Buat kode ruangan privat via WebRTC dan foto satu frame berdua secara real-time meskipun beda kota.',
-    badge: 'Gratis 100%',
-    icon: 'group',
+    num: '04',
+    title: 'Tempel Stiker & Ekspor Story 9:16',
+    desc: 'Seret, putar, dan ubah ukuran stiker di atas bingkai, lalu unduh resolusi penuh atau format Instagram Stories.',
   },
 ];
 
@@ -77,6 +55,19 @@ export default function LandingPage() {
     void fetchCmsStickers().then(setCmsStickers);
   }, []);
 
+  useEffect(() => {
+    if (!weddingModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setWeddingModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [weddingModalOpen]);
+
+  const landingFrames = framesCatalog.filter((f) => f.showOnLanding);
+  const displayShowcase =
+    landingFrames.length > 0 ? landingFrames : framesCatalog.slice(0, 6);
+
   const campaignTagLower = landingConfig.campaignTag.trim().toLowerCase();
   const campaignFrames = landingConfig.campaignEnabled
     ? framesCatalog.filter((f) => f.category.toLowerCase() === campaignTagLower)
@@ -84,10 +75,6 @@ export default function LandingPage() {
   const campaignStickers = landingConfig.campaignEnabled
     ? cmsStickers.filter((s) => s.category.toLowerCase() === campaignTagLower)
     : [];
-
-  const landingFrames = framesCatalog.filter((f) => f.showOnLanding);
-  const displayShowcase =
-    landingFrames.length > 0 ? landingFrames : framesCatalog.slice(0, 6);
 
   const handleChooseSampleFrame = (frameId: string) => {
     setFrameById(frameId);
@@ -113,7 +100,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-gutter-sm">
             <Link
               href="/"
-              className="font-display text-headline-md text-caramel-brown tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown rounded-sm"
+              className="font-display text-headline-md text-caramel-brown tracking-tight rounded-sm"
             >
               cheezu
             </Link>
@@ -131,7 +118,7 @@ export default function LandingPage() {
               href="#cara-kerja"
               className="font-label text-label-lg text-caramel-brown hover:text-muted-cocoa transition-colors"
             >
-              Cara Pakai
+              Fitur Studio
             </a>
             <Link
               href="/select"
@@ -158,17 +145,22 @@ export default function LandingPage() {
             href="/select"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] hover:bg-primary-container font-label text-label-md transition-colors"
           >
-            <span className="material-symbols-outlined text-[18px]">photo_camera</span>
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              photo_camera
+            </span>
             <span>Mulai Foto</span>
           </Link>
         </div>
       </header>
 
       <main className="flex-1">
-        {/* Promo Banner from CMS (when active) */}
+        {/* Promo Banner from CMS (flat ground card so it sits harmoniously under navbar) */}
         {landingConfig.promoEnabled && (
-          <section className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pt-gutter-lg">
-            <div className="bg-primary-container border-2 border-caramel-brown rounded-xl shadow-[0_5px_0_#E6D8C5] p-gutter-md lg:px-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <section
+            aria-label="Promo aktif"
+            className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pt-gutter-lg"
+          >
+            <div className="bg-primary-container border-2 border-caramel-brown rounded-2xl p-gutter-md lg:px-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
               <div className="flex items-start sm:items-center gap-gutter-md">
                 <span className="shrink-0 px-3 py-1 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown font-label text-label-sm">
                   {landingConfig.promoBadge}
@@ -188,11 +180,13 @@ export default function LandingPage() {
                   <button
                     type="button"
                     onClick={() => void handleCopyPromoCode()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-butter-white border-2 border-dashed border-caramel-brown font-label text-label-md hover:bg-warm-cream"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-butter-white border-2 border-dashed border-caramel-brown font-label text-label-md hover:bg-warm-cream"
                   >
-                    <span className="material-symbols-outlined text-[16px]">confirmation_number</span>
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      confirmation_number
+                    </span>
                     <span>
-                      {copiedPromo ? 'Kode Disalin!' : `Kode: ${landingConfig.promoCode}`}
+                      {copiedPromo ? 'Kode Disalin' : `Kode: ${landingConfig.promoCode}`}
                     </span>
                   </button>
                 )}
@@ -200,14 +194,14 @@ export default function LandingPage() {
                   href="/select"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
                 >
-                  <span>Pakai Sekarang →</span>
+                  <span>Pakai di Studio</span>
                 </Link>
               </div>
             </div>
           </section>
         )}
 
-        {/* Hero Split-Screen Section */}
+        {/* Hero Split-Screen Section (Elevated Hero Focal Card) */}
         <section className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin py-gutter-xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-center">
             {/* Left Column */}
@@ -226,7 +220,7 @@ export default function LandingPage() {
               <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-stretch gap-gutter-sm w-full max-w-md">
                 <Link
                   href="/select"
-                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] transition-all duration-shutter-press ease-shutter-press"
+                  className="cheezu-press inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32]"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     photo_camera
@@ -236,7 +230,7 @@ export default function LandingPage() {
 
                 <Link
                   href="/ldr"
-                  className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-butter-white text-caramel-brown border-2 border-matcha-green shadow-[0_4px_0_#E6D8C5] hover:bg-secondary-container active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] transition-all duration-shutter-press ease-shutter-press"
+                  className="cheezu-press inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-butter-white text-caramel-brown border-2 border-matcha-green hover:bg-secondary-container"
                 >
                   <span className="material-symbols-outlined text-[20px] text-on-secondary" aria-hidden="true">
                     group
@@ -268,13 +262,15 @@ export default function LandingPage() {
                       <img
                         key={i}
                         src={src}
-                        alt={`Preview hasil ${i + 1}`}
+                        width={96}
+                        height={72}
+                        alt={`Contoh hasil pose ${i + 1}`}
                         className="w-full aspect-[4/3] object-cover rounded-sm border border-caramel-brown"
                       />
                     ))}
                   </div>
                   <span className="font-display text-[10px] text-center text-caramel-brown">
-                    Instant 4-Cut!
+                    Instant 4-Cut
                   </span>
                 </div>
 
@@ -292,6 +288,9 @@ export default function LandingPage() {
                 <div className="w-full aspect-square rounded-xl border-2 border-caramel-brown overflow-hidden bg-surface-container">
                   <img
                     src="/illustrations/cozy-booth.svg"
+                    width={500}
+                    height={500}
+                    fetchPriority="high"
                     alt="Ilustrasi photo booth bergaya kafe Korea dengan tirai biru langit, tanaman pot, dan bunga daisy"
                     className="w-full h-full object-cover"
                   />
@@ -305,7 +304,7 @@ export default function LandingPage() {
         {landingConfig.campaignEnabled && (
           <section className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pb-section">
             <div
-              className="border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg"
+              className="border-2 border-caramel-brown rounded-2xl p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg"
               style={{ backgroundColor: landingConfig.campaignAccentHex || '#84A98C' }}
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
@@ -328,9 +327,9 @@ export default function LandingPage() {
 
                 <Link
                   href={`/select?campaign=${encodeURIComponent(landingConfig.campaignTag)}`}
-                  className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container font-label text-label-lg"
+                  className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] hover:bg-primary-container font-label text-label-lg"
                 >
-                  <span>Coba Tema {landingConfig.campaignName} →</span>
+                  <span>Buka Tema {landingConfig.campaignName}</span>
                 </Link>
               </div>
 
@@ -341,7 +340,7 @@ export default function LandingPage() {
                       key={frame.id}
                       type="button"
                       onClick={() => handleChooseSampleFrame(frame.id)}
-                      className="text-left bg-butter-white border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-2 hover:-translate-y-1 transition-transform"
+                      className="cheezu-card-hover cheezu-press text-left bg-butter-white border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-title text-title-sm truncate">{frame.name}</span>
@@ -349,7 +348,7 @@ export default function LandingPage() {
                           {frame.badgeText}
                         </span>
                       </div>
-                      <div className="bg-warm-cream border border-outline-variant rounded-lg p-2 flex justify-center">
+                      <div className="bg-warm-cream rounded-lg p-2 flex justify-center">
                         <FramePreviewCard frame={frame} compact />
                       </div>
                     </button>
@@ -358,7 +357,7 @@ export default function LandingPage() {
               )}
 
               {campaignStickers.length > 0 && (
-                <div className="bg-butter-white/90 border-2 border-caramel-brown rounded-lg px-4 py-3 flex flex-wrap items-center gap-3">
+                <div className="bg-butter-white border-2 border-caramel-brown rounded-xl px-4 py-3 flex flex-wrap items-center gap-3">
                   <span className="font-label text-label-md text-caramel-brown">
                     Stiker Spesial {landingConfig.campaignName}:
                   </span>
@@ -369,7 +368,13 @@ export default function LandingPage() {
                         className="w-10 h-10 rounded-lg bg-warm-cream border border-caramel-brown p-1 flex items-center justify-center"
                         title={st.name}
                       >
-                        <img src={st.imageUrl} alt={st.name} className="w-full h-full object-contain" />
+                        <img
+                          src={st.imageUrl}
+                          width={32}
+                          height={32}
+                          alt={st.name}
+                          className="w-full h-full object-contain"
+                        />
                       </div>
                     ))}
                   </div>
@@ -379,37 +384,36 @@ export default function LandingPage() {
           </section>
         )}
 
-        {/* Showcase: Contoh Hasil Frame & Layout CMS */}
+        {/* Showcase: Contoh Hasil Frame & Layout CMS (Flat ground cards, lift on hover) */}
         <section id="contoh-frame" className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pb-section">
           <div className="flex flex-wrap items-end justify-between gap-gutter-sm mb-gutter-lg">
             <div>
-              <span className="inline-block px-3 py-0.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown font-label text-label-sm mb-2">
-                Galeri Hasil Nyata
-              </span>
               <h2 className="font-headline text-headline-lg text-caramel-brown">
-                Contoh Hasil Frame & Layout Populer
+                Contoh Hasil Frame Studio
               </h2>
               <p className="font-body text-body-md text-on-surface-variant">
-                Klik salah satu frame di bawah untuk langsung memulai sesi foto dengan template tersebut.
+                Klik salah satu bingkai di bawah untuk langsung memulai sesi foto.
               </p>
             </div>
             <Link
               href="/select"
-              className="px-4 py-2 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_3px_0_#E6D8C5] hover:bg-primary-container font-label text-label-md"
+              className="px-4 py-2 rounded-full bg-butter-white border-2 border-caramel-brown hover:bg-primary-container font-label text-label-md transition-colors"
             >
-              Lihat Semua Frame ({framesCatalog.length}) →
+              Lihat Semua Frame ({framesCatalog.length})
             </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-            {displayShowcase.map((frame) => {
+            {displayShowcase.map((frame, index) => {
               const isFeatured = landingConfig.featuredFrameIds.includes(frame.id);
+              const staggerDelays = [0, 50, 90, 120, 140, 160];
               return (
                 <button
                   key={frame.id}
                   type="button"
                   onClick={() => handleChooseSampleFrame(frame.id)}
-                  className="text-left bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-md hover:-translate-y-1 transition-transform duration-shutter-press ease-shutter-press"
+                  style={{ animationDelay: `${staggerDelays[index] ?? 160}ms` }}
+                  className="cheezu-stagger-item cheezu-card-hover cheezu-press text-left bg-butter-white border-2 border-caramel-brown rounded-2xl p-gutter-md flex flex-col justify-between gap-gutter-md hover:shadow-[0_6px_0_#E6D8C5]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -431,7 +435,7 @@ export default function LandingPage() {
                     </span>
                   </div>
 
-                  <div className="flex-1 flex items-center justify-center bg-warm-cream border border-outline-variant rounded-lg p-gutter-sm">
+                  <div className="flex-1 flex items-center justify-center bg-warm-cream rounded-xl p-gutter-sm">
                     <FramePreviewCard frame={frame} />
                   </div>
 
@@ -440,7 +444,7 @@ export default function LandingPage() {
                       {frame.overlayUrl ? 'Template Canva PNG' : 'Frame Studio Cheezu'}
                     </span>
                     <span className="font-label text-label-md text-caramel-brown underline">
-                      Pakai Frame Ini →
+                      Pakai Frame Ini
                     </span>
                   </div>
                 </button>
@@ -449,87 +453,62 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Cara Kerja 3 Langkah */}
+        {/* Asymmetric Editorial Split: Kemampuan Studio (whitespace + typography) + Paket Event */}
         <section id="cara-kerja" className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pb-section">
-          <div className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg lg:p-gutter-xl">
-            <div className="text-center max-w-xl mx-auto mb-gutter-lg">
-              <h2 className="font-headline text-headline-lg text-caramel-brown">
-                Foto Studio dalam 3 Langkah Mudah
-              </h2>
-              <p className="font-body text-body-md text-on-surface-variant">
-                Langsung jalan di browser HP maupun laptop tanpa perlu daftar akun.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
-              {HOW_IT_WORKS_STEPS.map((item) => (
-                <div
-                  key={item.step}
-                  className="bg-warm-cream border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-gutter-sm"
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`w-10 h-10 rounded-full border-2 border-caramel-brown ${item.bgClass} flex items-center justify-center font-display text-title-md`}
-                    >
-                      {item.step}
-                    </span>
-                    <span className="material-symbols-outlined text-[24px] text-caramel-brown">
-                      {item.icon}
-                    </span>
-                  </div>
-                  <h3 className="font-title text-title-md text-caramel-brown">{item.title}</h3>
-                  <p className="font-body text-body-sm text-on-surface-variant">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Fitur Studio Unggulan + Paket Event CTA */}
-        <section className="max-w-[1160px] mx-auto px-gutter-md lg:px-page-margin pb-section">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg mb-gutter-xl">
-            {FEATURE_CARDS.map((card) => (
-              <div
-                key={card.title}
-                className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_5px_0_#E6D8C5] p-gutter-lg flex flex-col gap-gutter-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-full bg-surface-container border-2 border-caramel-brown flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[20px]">{card.icon}</span>
-                  </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-primary-container border border-caramel-brown font-label text-label-sm">
-                    {card.badge}
-                  </span>
-                </div>
-                <h3 className="font-title text-title-md text-caramel-brown">{card.title}</h3>
-                <p className="font-body text-body-sm text-on-surface-variant">{card.desc}</p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+            {/* Left 7 cols: Open editorial rhythm without nested boxes */}
+            <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+              <div>
+                <h2 className="font-headline text-headline-lg text-caramel-brown">
+                  Dirancang Seperti Studio Foto Korea di Browser
+                </h2>
+                <p className="font-body text-body-md text-on-surface-variant mt-1">
+                  Semua alat pencahayaan, filter warna, hingga foto jarak jauh berjalan langsung di peramban HP maupun laptop.
+                </p>
               </div>
-            ))}
-          </div>
 
-          <div className="bg-secondary-container border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-md">
-            <div>
+              <div className="divide-y-2 divide-outline-variant border-t-2 border-b-2 border-outline-variant">
+                {STUDIO_CAPABILITIES.map((item) => (
+                  <div key={item.num} className="py-4 flex items-baseline gap-gutter-md">
+                    <span className="font-display text-title-lg text-cheddar-yellow shrink-0 tabular-nums">
+                      {item.num}
+                    </span>
+                    <div className="flex flex-col gap-0.5">
+                      <h3 className="font-title text-title-md text-caramel-brown">{item.title}</h3>
+                      <p className="font-body text-body-sm text-on-surface-variant">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Right 5 cols: Event & Kiosk Package Card */}
+            <div className="lg:col-span-5 bg-secondary-container border-2 border-caramel-brown rounded-2xl p-gutter-lg flex flex-col gap-gutter-md">
+              <span className="self-start px-3 py-1 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-sm">
+                Layanan Kiosk &amp; Acara
+              </span>
               <h2 className="font-headline text-headline-md text-caramel-brown">
-                Butuh Photobooth untuk Wedding, Wisuda, atau Event Kampus?
+                Sewa Photobooth untuk Wedding, Wisuda, atau Event Kampus
               </h2>
               <p className="font-body text-body-md text-on-secondary-container">
-                Lihat paket kiosk Cheezu lengkap dengan cetak instan dan frame custom acara mulai Rp240.000.
+                Tersedia sewa kiosk fisik dengan cetak instan Polaroid 2x3 inci, frame custom acara, dan galeri digital 15 hari mulai Rp240.000.
               </p>
-            </div>
-            <div className="flex flex-wrap gap-gutter-sm shrink-0">
-              <button
-                type="button"
-                onClick={() => setWeddingModalOpen(true)}
-                className="px-5 py-2.5 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
-              >
-                Lihat Paket Event
-              </button>
-              <Link
-                href="/select"
-                className="px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
-              >
-                Coba Gratis Sekarang
-              </Link>
+
+              <div className="flex flex-wrap gap-gutter-sm pt-2">
+                <button
+                  type="button"
+                  onClick={() => setWeddingModalOpen(true)}
+                  className="px-5 py-2.5 rounded-full bg-butter-white border-2 border-caramel-brown hover:bg-warm-cream font-label text-label-md"
+                >
+                  Lihat Rincian Paket
+                </button>
+                <Link
+                  href="/select"
+                  className="px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
+                >
+                  Coba Studio Online
+                </Link>
+              </div>
             </div>
           </div>
         </section>
@@ -557,51 +536,57 @@ export default function LandingPage() {
         </div>
       </footer>
 
-      {/* Wedding / Event Packages Modal */}
+      {/* Wedding / Event Packages Modal (closable via Escape or backdrop click) */}
       {weddingModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="wedding-modal-title"
-          className="fixed inset-0 z-50 bg-caramel-brown/50 flex items-center justify-center p-gutter-md"
+          onClick={() => setWeddingModalOpen(false)}
+          className="cheezu-modal-backdrop fixed inset-0 z-50 bg-caramel-brown/50 flex items-center justify-center p-gutter-md"
         >
-          <div className="w-full max-w-xl bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-lg flex flex-col gap-gutter-md">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="cheezu-modal-panel w-full max-w-xl bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_6px_0_#4A3B32] p-gutter-lg flex flex-col gap-gutter-md"
+          >
             <div className="flex items-center justify-between">
               <h2 id="wedding-modal-title" className="font-headline text-headline-md text-caramel-brown">
-                Paket Wedding & Event Cheezu
+                Paket Wedding &amp; Event Cheezu
               </h2>
               <button
                 type="button"
                 onClick={() => setWeddingModalOpen(false)}
                 className="w-9 h-9 rounded-full bg-warm-cream border-2 border-caramel-brown flex items-center justify-center"
-                aria-label="Tutup modal"
+                aria-label="Tutup modal paket event"
               >
-                <span className="material-symbols-outlined text-[18px]">close</span>
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  close
+                </span>
               </button>
             </div>
             <p className="font-body text-body-md text-on-surface-variant">
               Bawa kiosk fisik Cheezu + galeri QR instan ke acara kampus, ulang tahun, atau pernikahanmu.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
-              <div className="bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-md flex flex-col gap-1">
+              <div className="bg-warm-cream border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-1">
                 <span className="font-title text-title-sm">Kiosk Saja</span>
                 <span className="font-display text-title-lg text-cheddar-yellow">Rp240.000</span>
                 <span className="font-body text-body-sm text-on-surface-variant">
                   3 jam sewa kiosk, bingkai standar, galeri digital 15 hari.
                 </span>
               </div>
-              <div className="bg-primary-container border-2 border-cheddar-yellow rounded-lg p-gutter-md flex flex-col gap-1">
+              <div className="bg-primary-container border-2 border-cheddar-yellow rounded-xl p-gutter-md flex flex-col gap-1">
                 <span className="font-title text-title-sm">Paket Standar</span>
                 <span className="font-display text-title-lg text-on-primary-container">Rp480.000</span>
                 <span className="font-body text-body-sm text-on-primary-container">
                   4 jam, operator, bingkai custom, 20 cetak Polaroid.
                 </span>
               </div>
-              <div className="bg-tertiary-container border-2 border-caramel-brown rounded-lg p-gutter-md flex flex-col gap-1">
+              <div className="bg-tertiary-container border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-1">
                 <span className="font-title text-title-sm">Paket Lengkap</span>
                 <span className="font-display text-title-lg text-on-tertiary-container">Rp800.000</span>
                 <span className="font-body text-body-sm text-on-tertiary-container">
-                  5 jam, operator, 40 cetak, galeri privat ZIP, & custom frame.
+                  5 jam, operator, 40 cetak, galeri privat ZIP, &amp; custom frame.
                 </span>
               </div>
             </div>

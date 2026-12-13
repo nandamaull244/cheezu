@@ -18,6 +18,7 @@ function createCode(): string {
 export class LdrService {
   /** In-memory SSE subscriber registry keyed by uppercase room code -> (peerId -> Response). */
   private readonly roomSubscribers = new Map<string, Map<string, Response>>();
+  private readonly roomStyles = new Map<string, Record<string, unknown>>();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -107,6 +108,11 @@ export class LdrService {
     // Notify any existing peers that this peer connected to the signaling channel
     res.write(`event: ready\ndata: ${JSON.stringify({ code: normalized, peerId })}\n\n`);
 
+    const savedStyle = this.roomStyles.get(normalized);
+    if (savedStyle) {
+      res.write(`data: ${JSON.stringify(savedStyle)}\n\n`);
+    }
+
     const keepAlive = setInterval(() => {
       if (!res.writableEnded) {
         res.write(': ping\n\n');
@@ -131,12 +137,17 @@ export class LdrService {
 
   broadcastSignal(code: string, senderPeerId: string, event: Record<string, unknown>) {
     const normalized = code.trim().toUpperCase();
+    const envelope = { ...event, _originPeerId: senderPeerId };
+    if (event.type === 'ROOM_STYLE') {
+      this.roomStyles.set(normalized, envelope);
+    }
+
     const peers = this.roomSubscribers.get(normalized);
     if (!peers || peers.size === 0) {
       return { delivered: 0 };
     }
 
-    const payload = JSON.stringify({ ...event, _originPeerId: senderPeerId });
+    const payload = JSON.stringify(envelope);
     let delivered = 0;
 
     for (const [peerId, targetRes] of peers.entries()) {
