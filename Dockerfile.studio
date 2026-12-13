@@ -1,0 +1,56 @@
+# syntax=docker/dockerfile:1
+
+FROM node:24-bookworm-slim AS base
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/* \
+  && corepack enable && corepack prepare pnpm@12.29.0 --activate
+
+FROM base AS builder
+WORKDIR /app
+
+ARG INTERNAL_API_URL=http://api:4000
+ARG NEXT_PUBLIC_API_URL=""
+ENV INTERNAL_API_URL=${INTERNAL_API_URL}
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.json ./
+COPY apps/studio/package.json ./apps/studio/
+COPY services/api/package.json ./services/api/
+COPY packages/database/package.json ./packages/database/
+COPY packages/storage/package.json ./packages/storage/
+COPY packages/image-engine/package.json ./packages/image-engine/
+COPY packages/ui-kit/package.json ./packages/ui-kit/
+COPY packages/webrtc-sync/package.json ./packages/webrtc-sync/
+
+RUN pnpm install --frozen-lockfile
+
+COPY packages/ui-kit ./packages/ui-kit
+COPY packages/image-engine ./packages/image-engine
+COPY packages/webrtc-sync ./packages/webrtc-sync
+COPY apps/studio ./apps/studio
+
+RUN pnpm --filter @cheezu/studio build
+
+FROM node:24-bookworm-slim AS runner
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+
+COPY --from=builder /app/apps/studio/.next/standalone ./
+COPY --from=builder /app/apps/studio/.next/static ./apps/studio/.next/static
+COPY --from=builder /app/apps/studio/public ./apps/studio/public
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:3000/ || exit 1
+
+CMD ["node", "apps/studio/server.js"]

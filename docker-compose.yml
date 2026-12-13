@@ -1,0 +1,78 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      DATABASE_URL: ${DATABASE_URL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@cheezu.id}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-cheezu-admin-2026}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:-cheezu-dev-admin-secret-change-me}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-cheezu-assets}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-cheezu-assets}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY:-}
+      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
+      ENABLE_DEMO_PAYMENT: ${ENABLE_DEMO_PAYMENT:-true}
+    volumes:
+      - cheezu_storage:/app/services/api/.cheezu-storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4000/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  studio:
+    build:
+      context: .
+      dockerfile: Dockerfile.studio
+      args:
+        INTERNAL_API_URL: http://api:4000
+        NEXT_PUBLIC_API_URL: ""
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${STUDIO_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      INTERNAL_API_URL: http://api:4000
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Opsional jika VPS memakai PostgreSQL lokal (jalankan: docker compose --profile local-db up -d --build)
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cheezu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cheezu123}
+      POSTGRES_DB: ${POSTGRES_DB:-cheezu}
+    ports:
+      - "5432:5432"
+    volumes:
+      - cheezu_pgdata:/var/lib/postgresql/data
+
+volumes:
+  cheezu_storage:
+  cheezu_pgdata:

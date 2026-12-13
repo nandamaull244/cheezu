@@ -1,0 +1,17 @@
+node_modules
+.git
+.gitignore
+.turbo
+**/.next
+**/dist
+**/out
+.env
+.env.*
+!.env.example
+!.env.docker.example
+.cheezu-storage
+certificates
+*.log
+*.tsbuildinfo
+docs
+**/*.pdf
