@@ -244,7 +244,7 @@ function ResultEditInner() {
           await navigator.share({
             files: [file],
             title: 'Cheezu Studio Online',
-            text: 'Say Cheezu, Jepret, dan Hidupkan Momenmu!',
+            text: 'Hai, Cheezu! Your Cute Moment Starts Here',
           });
           return;
         }

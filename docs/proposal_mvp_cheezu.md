@@ -1,8 +1,10 @@
 # PROPOSAL PERENCANAAN MVP (MINIMUM VIABLE PRODUCT)
+
 ## CHEEZU
+
 ### Studio Online Photo Booth Berbasis Web untuk Generasi Z
 
-> *"Say Cheezu, Jepret, dan Hidupkan Momenmu!"*
+> _"Hai, Cheezu! Your Cute Moment Starts Here"_
 
 **Nama** : Nanda Maulana
 **NIM** : 5520124001
@@ -42,24 +44,24 @@ Semua profil ini memiliki kesamaan: mereka sudah terbiasa dengan layanan berbasi
 
 Berdasarkan analisis terhadap kebiasaan target pengguna Cheezu saat menggunakan photo booth atau layanan foto digital lain:
 
-| Kebiasaan Pengguna | Hambatan yang Dialami | Kebutuhan yang Muncul |
-|---|---|---|
-| Datang ke photobox mal (PhotoBebaz, OURStudio) untuk foto bareng teman | Harus antre, bayar tunai atau QRIS di tempat, foto hanya bisa dilakukan saat datang langsung ke lokasi | Layanan yang bisa diakses kapan saja dari browser tanpa harus ke lokasi fisik |
-| Foto selfie biasa di kamera HP lalu diedit manual | Hasil kurang estetik, tidak ada frame/layout photobooth yang khas, proses editing memakan waktu | Frame photobooth yang langsung bisa dipilih dan diunduh tanpa skill editing |
-| Kirim foto ke teman lewat WA/Instagram untuk "foto bareng" virtual | Tidak tersinkron, hasilnya tidak terlihat seperti foto booth sesungguhnya, tidak ada layout bersama | Ruang foto virtual realtime (LDR Room) untuk foto bareng dari dua tempat yang berbeda |
-| Beli frame Canva atau preset Instagram berbayar | Perlu berlangganan, tidak spesifik untuk photobooth, sulit dipakai langsung | Frame premium photobooth dengan harga satuan terjangkau (Rp5.000–Rp20.000) |
-| Berbagi foto di Instagram & TikTok | Foto dari photo booth biasa tidak ada identitas merek yang menarik | Foto dengan watermark Cheezu yang estetis (gratis) atau tanpa watermark (berbayar) |
+| Kebiasaan Pengguna                                                     | Hambatan yang Dialami                                                                                  | Kebutuhan yang Muncul                                                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Datang ke photobox mal (PhotoBebaz, OURStudio) untuk foto bareng teman | Harus antre, bayar tunai atau QRIS di tempat, foto hanya bisa dilakukan saat datang langsung ke lokasi | Layanan yang bisa diakses kapan saja dari browser tanpa harus ke lokasi fisik         |
+| Foto selfie biasa di kamera HP lalu diedit manual                      | Hasil kurang estetik, tidak ada frame/layout photobooth yang khas, proses editing memakan waktu        | Frame photobooth yang langsung bisa dipilih dan diunduh tanpa skill editing           |
+| Kirim foto ke teman lewat WA/Instagram untuk "foto bareng" virtual     | Tidak tersinkron, hasilnya tidak terlihat seperti foto booth sesungguhnya, tidak ada layout bersama    | Ruang foto virtual realtime (LDR Room) untuk foto bareng dari dua tempat yang berbeda |
+| Beli frame Canva atau preset Instagram berbayar                        | Perlu berlangganan, tidak spesifik untuk photobooth, sulit dipakai langsung                            | Frame premium photobooth dengan harga satuan terjangkau (Rp5.000–Rp20.000)            |
+| Berbagi foto di Instagram & TikTok                                     | Foto dari photo booth biasa tidak ada identitas merek yang menarik                                     | Foto dengan watermark Cheezu yang estetis (gratis) atau tanpa watermark (berbayar)    |
 
 ### 2.3 Kebutuhan Pengguna terhadap Produk
 
-| Kebutuhan Pengguna | Wujud Fitur pada MVP Studio Online |
-|---|---|
-| Foto photobooth dari mana saja tanpa perlu ke lokasi fisik | Studio Online di browser (studio.cheezu.id) berbasis WebRTC — akses langsung via kamera perangkat |
-| Pilihan tampilan foto yang khas dan estetik | Pilihan layout: strip vertikal (1×4), horizontal, dan grid 2×2 dengan berbagai frame gratis dan premium |
+| Kebutuhan Pengguna                                              | Wujud Fitur pada MVP Studio Online                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Foto photobooth dari mana saja tanpa perlu ke lokasi fisik      | Studio Online di browser (studio.cheezu.id) berbasis WebRTC — akses langsung via kamera perangkat            |
+| Pilihan tampilan foto yang khas dan estetik                     | Pilihan layout: strip vertikal (1×4), horizontal, dan grid 2×2 dengan berbagai frame gratis dan premium      |
 | Berfoto bersama teman atau pasangan yang sedang berjauhan (LDR) | Realtime LDR Room — dua kamera dari dua perangkat berbeda tersinkronisasi dan menghasilkan satu foto bersama |
-| Bayar mudah via QRIS, harga terjangkau | Pembelian frame premium atau akses tanpa watermark mulai Rp5.000 via Midtrans QRIS |
-| Unduh dan bagikan langsung ke media sosial | Unduh foto hasil dengan/tanpa watermark, format JPEG siap share ke Stories (9:16) |
-| Tidak mau instal aplikasi tambahan | Seluruh layanan berjalan di browser (Chrome, Safari) tanpa perlu install apapun |
+| Bayar mudah via QRIS, harga terjangkau                          | Pembelian frame premium atau akses tanpa watermark mulai Rp5.000 via Midtrans QRIS                           |
+| Unduh dan bagikan langsung ke media sosial                      | Unduh foto hasil dengan/tanpa watermark, format JPEG siap share ke Stories (9:16)                            |
+| Tidak mau instal aplikasi tambahan                              | Seluruh layanan berjalan di browser (Chrome, Safari) tanpa perlu install apapun                              |
 
 ### 2.4 Mengapa Studio Online sebagai MVP
 
@@ -73,34 +75,34 @@ Membangun kiosk fisik membutuhkan investasi awal ≈ Rp29 juta dan belum bisa di
 
 Tim Cheezu melakukan uji coba awal (beta testing) terhadap prototype Studio Online kepada 5 profil responden dari target segmen pengguna di Cianjur dan sekitarnya:
 
-| Pengguna (Asumsi) | Kebiasaan Sebelumnya | Review terhadap Produk |
-|---|---|---|
-| **Rara, 19 tahun**, mahasiswi UNSUR Cianjur | Foto selfie dengan teman di kafe, diposting ke TikTok | "Langsung bisa pilih frame dan foto dari HP tanpa instal apa-apa, seru banget! Cuma saya mau ada lebih banyak pilihan frame yang tema-nya aesthetic Korea." |
-| **Dimas, 21 tahun**, mahasiswa UNPI, punya pacar LDR di Bandung | Kirim foto masing-masing ke WA lalu edit manual di Canva | "LDR Room-nya gila banget, pertama kali bisa foto bareng pacar secara realtime dari Cianjur dan Bandung. Sempat lag sedikit tapi fotonya bagus. Harga frame Rp5.000 masuk akal." |
-| **Kirana, 22 tahun**, kreator konten Instagram | Beli preset Lightroom dan frame Canva berlangganan | "Konsepnya segar. Watermark Cheezu-nya cukup estetis jadi tidak terlalu mengganggu. Tapi saya mau ada fitur langsung share ke Instagram Stories dengan rasio 9:16." |
-| **Bagas, 24 tahun**, panitia BEM kampus | Sewa photo booth konvensional untuk event kampus | "Ini cocok banget buat event kampus online atau hybrid! Kita bisa kirim link ke peserta, mereka foto sendiri dengan bingkai tema acara. Tapi perlu ada fitur admin untuk upload frame custom sendiri." |
-| **Ibu Leni, 35 tahun**, calon pengantin yang sedang survei vendor | Mencari vendor photo booth di Instagram dan WA | "Saya tidak tahu ada studio online seperti ini. Menarik untuk gladi resik digital tamu. Tapi saya perlu lihat tampilan frame weddingnya lebih elegan dulu sebelum pesan paket." |
+| Pengguna (Asumsi)                                                 | Kebiasaan Sebelumnya                                     | Review terhadap Produk                                                                                                                                                                                 |
+| ----------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Rara, 19 tahun**, mahasiswi UNSUR Cianjur                       | Foto selfie dengan teman di kafe, diposting ke TikTok    | "Langsung bisa pilih frame dan foto dari HP tanpa instal apa-apa, seru banget! Cuma saya mau ada lebih banyak pilihan frame yang tema-nya aesthetic Korea."                                            |
+| **Dimas, 21 tahun**, mahasiswa UNPI, punya pacar LDR di Bandung   | Kirim foto masing-masing ke WA lalu edit manual di Canva | "LDR Room-nya gila banget, pertama kali bisa foto bareng pacar secara realtime dari Cianjur dan Bandung. Sempat lag sedikit tapi fotonya bagus. Harga frame Rp5.000 masuk akal."                       |
+| **Kirana, 22 tahun**, kreator konten Instagram                    | Beli preset Lightroom dan frame Canva berlangganan       | "Konsepnya segar. Watermark Cheezu-nya cukup estetis jadi tidak terlalu mengganggu. Tapi saya mau ada fitur langsung share ke Instagram Stories dengan rasio 9:16."                                    |
+| **Bagas, 24 tahun**, panitia BEM kampus                           | Sewa photo booth konvensional untuk event kampus         | "Ini cocok banget buat event kampus online atau hybrid! Kita bisa kirim link ke peserta, mereka foto sendiri dengan bingkai tema acara. Tapi perlu ada fitur admin untuk upload frame custom sendiri." |
+| **Ibu Leni, 35 tahun**, calon pengantin yang sedang survei vendor | Mencari vendor photo booth di Instagram dan WA           | "Saya tidak tahu ada studio online seperti ini. Menarik untuk gladi resik digital tamu. Tapi saya perlu lihat tampilan frame weddingnya lebih elegan dulu sebelum pesan paket."                        |
 
 ### 3.2 Ringkasan Review
 
-| Isi Review | Jumlah | Jenis |
-|---|---|---|
-| Studio Online mudah diakses dari HP tanpa instal aplikasi | 5 dari 5 | ✅ Positif |
-| LDR Room berhasil menghubungkan dua kamera berbeda secara realtime | 4 dari 5 | ✅ Positif |
-| Pilihan frame / tema masih terbatas, ingin lebih banyak variasi | 4 dari 5 | ⚠️ Masalah konten |
-| Belum ada fitur share langsung ke Instagram Stories (rasio 9:16) | 3 dari 5 | ⚠️ Masalah aplikasi |
-| LDR Room kadang lag, perlu optimasi koneksi WebRTC | 2 dari 5 | ⚠️ Masalah teknis |
-| Belum ada fitur upload frame custom untuk organizer event | 1 dari 5 | ⚠️ Masalah aplikasi |
+| Isi Review                                                         | Jumlah   | Jenis               |
+| ------------------------------------------------------------------ | -------- | ------------------- |
+| Studio Online mudah diakses dari HP tanpa instal aplikasi          | 5 dari 5 | ✅ Positif          |
+| LDR Room berhasil menghubungkan dua kamera berbeda secara realtime | 4 dari 5 | ✅ Positif          |
+| Pilihan frame / tema masih terbatas, ingin lebih banyak variasi    | 4 dari 5 | ⚠️ Masalah konten   |
+| Belum ada fitur share langsung ke Instagram Stories (rasio 9:16)   | 3 dari 5 | ⚠️ Masalah aplikasi |
+| LDR Room kadang lag, perlu optimasi koneksi WebRTC                 | 2 dari 5 | ⚠️ Masalah teknis   |
+| Belum ada fitur upload frame custom untuk organizer event          | 1 dari 5 | ⚠️ Masalah aplikasi |
 
 ### 3.3 Evaluasi Review terhadap Produk
 
-| Temuan Review | Jumlah | Dampak | Tindak Lanjut pada MVP |
-|---|---|---|---|
-| Variasi frame/tema terbatas | 4 dari 5 | Tinggi | Tambah minimal 10 frame gratis (tema: aesthetic Korea, retro, minimalis, birthday, event) + paket frame premium tiap bulan |
-| Belum bisa share ke Instagram Stories 9:16 | 3 dari 5 | Tinggi | Tambah tombol "Export ke Stories" dengan crop otomatis ke rasio 9:16 |
-| LDR Room kadang lag | 2 dari 5 | Sedang | Optimasi WebRTC peer-to-peer; tambah indikator kualitas koneksi dan opsi fallback resolusi rendah |
-| Tidak ada fitur upload frame custom organizer | 1 dari 5 | Sedang | Jadikan fitur roadmap Tahap 2 (Portal Event) — bukan prioritas MVP |
-| Akses mudah & LDR Room disukai | 5 dari 5 | — | Dipertahankan dan dijadikan USP utama konten pemasaran TikTok & Instagram |
+| Temuan Review                                 | Jumlah   | Dampak | Tindak Lanjut pada MVP                                                                                                     |
+| --------------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Variasi frame/tema terbatas                   | 4 dari 5 | Tinggi | Tambah minimal 10 frame gratis (tema: aesthetic Korea, retro, minimalis, birthday, event) + paket frame premium tiap bulan |
+| Belum bisa share ke Instagram Stories 9:16    | 3 dari 5 | Tinggi | Tambah tombol "Export ke Stories" dengan crop otomatis ke rasio 9:16                                                       |
+| LDR Room kadang lag                           | 2 dari 5 | Sedang | Optimasi WebRTC peer-to-peer; tambah indikator kualitas koneksi dan opsi fallback resolusi rendah                          |
+| Tidak ada fitur upload frame custom organizer | 1 dari 5 | Sedang | Jadikan fitur roadmap Tahap 2 (Portal Event) — bukan prioritas MVP                                                         |
+| Akses mudah & LDR Room disukai                | 5 dari 5 | —      | Dipertahankan dan dijadikan USP utama konten pemasaran TikTok & Instagram                                                  |
 
 ---
 
@@ -156,13 +158,13 @@ Alur penggunaan Studio Online Cheezu melibatkan tiga pihak utama: **Pengguna (Us
 
 ![Gambar 5.1 — Diagram Alur Penggunaan Studio Online Cheezu](images/fig_5_1_alur_swimlane.svg)
 
-*Gambar 5.1 Diagram Alur Penggunaan Studio Online Cheezu (Swimlane 3 Pihak: Pengguna / Platform / Midtrans)*
+_Gambar 5.1 Diagram Alur Penggunaan Studio Online Cheezu (Swimlane 3 Pihak: Pengguna / Platform / Midtrans)_
 
 ### 5.2 Alur Khusus: LDR Room (Foto Bersama Jarak Jauh)
 
 ![Gambar 5.6 — Tampilan LDR Room Cheezu](images/fig_5_6_ldr_room.svg)
 
-*Gambar 5.6 Tampilan LDR Room — Dua Kamera Tersambung Realtime (Split View)*
+_Gambar 5.6 Tampilan LDR Room — Dua Kamera Tersambung Realtime (Split View)_
 
 ### 5.3 Prototype Tampilan MVP Studio Online
 
@@ -172,7 +174,7 @@ Halaman utama menampilkan branding Cheezu yang playful dan colorful, pilihan mod
 
 ![Gambar 5.2 — Tampilan Halaman Utama Studio Online Cheezu](images/fig_5_2_home.svg)
 
-*Gambar 5.2 Tampilan Halaman Utama Studio Online — studio.cheezu.id (Mobile View)*
+_Gambar 5.2 Tampilan Halaman Utama Studio Online — studio.cheezu.id (Mobile View)_
 
 ---
 
@@ -182,7 +184,7 @@ Pengguna memilih layout (Strip 1×4 | Horizontal | Grid 2×2) dan frame. Frame g
 
 ![Gambar 5.3 — Tampilan Halaman Pilih Layout & Frame](images/fig_5_3_layout_frame.svg)
 
-*Gambar 5.3 Tampilan Halaman Pilih Layout & Frame (Frame Gratis vs Premium + QRIS)*
+_Gambar 5.3 Tampilan Halaman Pilih Layout & Frame (Frame Gratis vs Premium + QRIS)_
 
 ---
 
@@ -192,7 +194,7 @@ Preview kamera realtime penuh layar dengan overlay frame yang dipilih. Hitung mu
 
 ![Gambar 5.4 — Tampilan Halaman Sesi Foto](images/fig_5_4_sesi_foto.svg)
 
-*Gambar 5.4 Tampilan Halaman Sesi Foto (Kamera Aktif + Overlay Frame + Countdown 3-2-1)*
+_Gambar 5.4 Tampilan Halaman Sesi Foto (Kamera Aktif + Overlay Frame + Countdown 3-2-1)_
 
 ---
 
@@ -202,17 +204,17 @@ Foto hasil ditampilkan besar. Tombol "Unduh Foto" (dengan watermark jika gratis,
 
 ![Gambar 5.5 — Tampilan Halaman Hasil & Unduh](images/fig_5_5_hasil_unduh.svg)
 
-*Gambar 5.5 Tampilan Halaman Hasil & Unduh (Foto Jadi + Tombol Download + Share ke Stories)*
+_Gambar 5.5 Tampilan Halaman Hasil & Unduh (Foto Jadi + Tombol Download + Share ke Stories)_
 
 ### 5.4 Nilai yang Dihasilkan (Value Creation)
 
-| Aspek | Nilai bagi Pengguna | Nilai bagi Cheezu |
-|---|---|---|
-| **Akses Tanpa Batas** | Bisa photo booth kapan saja dari HP, tanpa perlu ke lokasi fisik, tanpa instal aplikasi | Menjangkau pengguna di seluruh Indonesia sejak hari pertama tanpa modal fisik |
-| **Koneksi Jarak Jauh** | Pasangan LDR dan teman yang berjauhan bisa berfoto bersama secara realtime | Fitur unik yang membedakan Cheezu dari photo booth manapun; viral potential tinggi |
-| **Harga Terjangkau** | Frame gratis tersedia; frame premium mulai Rp5.000 — masuk kantong pelajar | Pendapatan pertama dari frame premium membuktikan willingness to pay sebelum kiosk dibangun |
-| **Konten Siap Share** | Hasil foto langsung bisa diunduh dan dibagikan ke Instagram/TikTok | Setiap foto ber-watermark Cheezu yang dibagikan = iklan gratis (UGC marketing) |
-| **Validasi Teknologi** | Pengguna merasakan langsung WebRTC, QRIS, dan image compositor | Tim mendapat data nyata: fitur mana yang paling diminati sebelum bangun kiosk |
+| Aspek                  | Nilai bagi Pengguna                                                                     | Nilai bagi Cheezu                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Akses Tanpa Batas**  | Bisa photo booth kapan saja dari HP, tanpa perlu ke lokasi fisik, tanpa instal aplikasi | Menjangkau pengguna di seluruh Indonesia sejak hari pertama tanpa modal fisik               |
+| **Koneksi Jarak Jauh** | Pasangan LDR dan teman yang berjauhan bisa berfoto bersama secara realtime              | Fitur unik yang membedakan Cheezu dari photo booth manapun; viral potential tinggi          |
+| **Harga Terjangkau**   | Frame gratis tersedia; frame premium mulai Rp5.000 — masuk kantong pelajar              | Pendapatan pertama dari frame premium membuktikan willingness to pay sebelum kiosk dibangun |
+| **Konten Siap Share**  | Hasil foto langsung bisa diunduh dan dibagikan ke Instagram/TikTok                      | Setiap foto ber-watermark Cheezu yang dibagikan = iklan gratis (UGC marketing)              |
+| **Validasi Teknologi** | Pengguna merasakan langsung WebRTC, QRIS, dan image compositor                          | Tim mendapat data nyata: fitur mana yang paling diminati sebelum bangun kiosk               |
 
 ### 5.5 Strategi Penjualan Digital Studio Online
 
@@ -232,24 +234,24 @@ Berdasarkan analisis review pengguna yang mengutamakan konten visual, kemudahan 
 
 ### 6.1 Jadwal dan Indikator Keberhasilan MVP
 
-| Tahapan | Waktu | Kegiatan Utama | Target / Indikator Capaian |
-|---|---|---|---|
-| **Tahap 1 — Fondasi** | Minggu 1–2 | Setup monorepo Turborepo + pnpm; NestJS backend; Prisma + PostgreSQL schema; Cloudflare R2 (lifecycle 15 hari); integrasi Midtrans QRIS | Backend API siap; schema tervalidasi; QRIS bisa menerima pembayaran test |
-| **Tahap 2 — Studio Core** | Minggu 3–5 | Bangun `apps/studio`: WebRTC camera capture, Canvas compositor (Strip 1×4, Horizontal, Grid 2×2), sistem frame gratis (10 frame awal) + frame premium, watermark engine, unduh & share Stories | Prototype Studio Online live di `studio.cheezu.id`; bisa foto dan unduh dari HP |
-| **Tahap 3 — LDR Room** | Minggu 6–7 | WebSocket server untuk sinkronisasi dua kamera; signaling WebRTC P2P; generate link unik LDR Room; sinkronisasi countdown dan pengambilan foto | LDR Room bisa menghubungkan dua HP dari dua lokasi berbeda dan menghasilkan 1 foto bersama |
-| **Tahap 4 — Beta Testing** | Minggu 8 | Uji terbatas kepada 30–50 pengguna (kampus UNSUR, UNPI Cianjur, komunitas kreator konten); kumpulkan review; perbaiki bug kritis | Minimal 30 pengguna aktif; skor kepuasan ≥ 4,0/5 |
-| **Tahap 5 — Peluncuran** | Minggu 9–10 | Perbaikan dari beta; optimasi performa mobile; produksi konten TikTok & Instagram perdana; peluncuran resmi | Studio Online live; target 100 sesi foto aktif di bulan pertama |
+| Tahapan                    | Waktu       | Kegiatan Utama                                                                                                                                                                                 | Target / Indikator Capaian                                                                 |
+| -------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Tahap 1 — Fondasi**      | Minggu 1–2  | Setup monorepo Turborepo + pnpm; NestJS backend; Prisma + PostgreSQL schema; Cloudflare R2 (lifecycle 15 hari); integrasi Midtrans QRIS                                                        | Backend API siap; schema tervalidasi; QRIS bisa menerima pembayaran test                   |
+| **Tahap 2 — Studio Core**  | Minggu 3–5  | Bangun `apps/studio`: WebRTC camera capture, Canvas compositor (Strip 1×4, Horizontal, Grid 2×2), sistem frame gratis (10 frame awal) + frame premium, watermark engine, unduh & share Stories | Prototype Studio Online live di `studio.cheezu.id`; bisa foto dan unduh dari HP            |
+| **Tahap 3 — LDR Room**     | Minggu 6–7  | WebSocket server untuk sinkronisasi dua kamera; signaling WebRTC P2P; generate link unik LDR Room; sinkronisasi countdown dan pengambilan foto                                                 | LDR Room bisa menghubungkan dua HP dari dua lokasi berbeda dan menghasilkan 1 foto bersama |
+| **Tahap 4 — Beta Testing** | Minggu 8    | Uji terbatas kepada 30–50 pengguna (kampus UNSUR, UNPI Cianjur, komunitas kreator konten); kumpulkan review; perbaiki bug kritis                                                               | Minimal 30 pengguna aktif; skor kepuasan ≥ 4,0/5                                           |
+| **Tahap 5 — Peluncuran**   | Minggu 9–10 | Perbaikan dari beta; optimasi performa mobile; produksi konten TikTok & Instagram perdana; peluncuran resmi                                                                                    | Studio Online live; target 100 sesi foto aktif di bulan pertama                            |
 
 ### 6.2 Indikator Keberhasilan MVP (Setelah Rilis)
 
-| Indikator | Target Bulan Pertama | Target Bulan 1–2 (Sebelum Kiosk) |
-|---|---|---|
-| Jumlah sesi foto | 100+ sesi | 500+ sesi |
-| Transaksi frame premium | 20+ transaksi | 100+ transaksi |
-| Rating kepuasan pengguna | ≥ 4,0/5 | ≥ 4,5/5 |
-| Pengikut Instagram & TikTok | 300+ | 1.000+ |
-| Konten UGC yang dibagikan pengguna | 20+ postingan | 100+ postingan |
-| LDR Room session | 10+ sesi | 50+ sesi |
+| Indikator                          | Target Bulan Pertama | Target Bulan 1–2 (Sebelum Kiosk) |
+| ---------------------------------- | -------------------- | -------------------------------- |
+| Jumlah sesi foto                   | 100+ sesi            | 500+ sesi                        |
+| Transaksi frame premium            | 20+ transaksi        | 100+ transaksi                   |
+| Rating kepuasan pengguna           | ≥ 4,0/5              | ≥ 4,5/5                          |
+| Pengikut Instagram & TikTok        | 300+                 | 1.000+                           |
+| Konten UGC yang dibagikan pengguna | 20+ postingan        | 100+ postingan                   |
+| LDR Room session                   | 10+ sesi             | 50+ sesi                         |
 
 > [!IMPORTANT]
 > Jika target Bulan 1–2 tercapai, Cheezu memiliki bukti validasi pasar yang cukup untuk memulai investasi kiosk fisik pertama (Pilot Kiosk, Bulan 3–6, estimasi modal Rp29 juta).
@@ -258,11 +260,11 @@ Berdasarkan analisis review pengguna yang mengutamakan konten visual, kemudahan 
 
 Setelah Studio Online divalidasi, pengembangan dilanjutkan sesuai tahapan bisnis:
 
-| Tahap | Waktu | Fokus |
-|---|---|---|
-| **Pilot Kiosk** | Bulan 3–6 | Bangun 1 kiosk fisik (layar sentuh 15,6", Polaroid Hi-Print ×2, QRIS); tempatkan di kafe/kampus Cianjur; target 100 sesi/bulan |
-| **Growth** | Bulan 7–12 | Tambah kiosk jika sudah profitable; kembangkan Wedding Portal; perluas mitra kafe, kampus, WO |
-| **Scale Up** | Tahun Kedua | Masuk mal; kelola jaringan kiosk dengan Fleet Management Dashboard; ekspansi ke kota lain |
+| Tahap           | Waktu       | Fokus                                                                                                                          |
+| --------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Pilot Kiosk** | Bulan 3–6   | Bangun 1 kiosk fisik (layar sentuh 15,6", Polaroid Hi-Print ×2, QRIS); tempatkan di kafe/kampus Cianjur; target 100 sesi/bulan |
+| **Growth**      | Bulan 7–12  | Tambah kiosk jika sudah profitable; kembangkan Wedding Portal; perluas mitra kafe, kampus, WO                                  |
+| **Scale Up**    | Tahun Kedua | Masuk mal; kelola jaringan kiosk dengan Fleet Management Dashboard; ekspansi ke kota lain                                      |
 
 ### 6.4 Kesimpulan
 
@@ -272,5 +274,5 @@ Berdasarkan hasil asumsi review pengguna, penyempurnaan variasi frame, optimasi 
 
 ---
 
-*Cheezu — "Say Cheezu, Jepret, dan Hidupkan Momenmu!"*
-*studio.cheezu.id | @cheezu.id*
+_Cheezu — "Hai, Cheezu! Your Cute Moment Starts Here"_
+_studio.cheezu.id | @cheezu.id_

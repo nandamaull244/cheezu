@@ -77,7 +77,7 @@ model StickerAsset {
 
 model LandingConfig {
   id               String   @id @default("default")
-  heroTitle        String   @default("Say Cheezu, Jepret, dan Hidupkan Momenmu!")
+  heroTitle        String   @default("Hai, Cheezu! Your Cute Moment Starts Here")
   heroSubtitle     String   @default("Photo booth langsung di browser. Tanpa instal aplikasi, tanpa antre.")
   announcementText String   @default("Studio Online")
   promoEnabled     Boolean  @default(true)

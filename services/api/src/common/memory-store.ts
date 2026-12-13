@@ -200,7 +200,7 @@ export const memoryStore = {
   sessionDevices: new Map<string, SessionDeviceInfo>(),
   landingConfig: {
     id: 'default',
-    heroTitle: 'Say Cheezu, Jepret, dan Hidupkan Momenmu!',
+    heroTitle: 'Hai, Cheezu! Your Cute Moment Starts Here',
     heroSubtitle: 'Photo booth langsung di browser. Tanpa instal aplikasi, tanpa antre.',
     announcementText: 'Studio Online',
     promoEnabled: true,

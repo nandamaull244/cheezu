@@ -1,8 +1,9 @@
 # Rencana Implementasi & Spesifikasi Final: CHEEZU — Photo Booth Digital Terintegrasi (V8)
 
-> **"Say Cheezu, Jepret, dan Hidupkan Momenmu!"**
+> **"Hai, Cheezu! Your Cute Moment Starts Here"**
 >
 > Dokumen ini diselaraskan dengan:
+>
 > 1. **Proposal Bisnis Technopreneurship** oleh Nanda Maulana (NIM: 5520124001, IF A 24, Universitas Suryakencana).
 > 2. **UI/UX Master Prompt & Design Specification** (`ui_ux_master_prompt_cheezu_studio_online.md`).
 > 3. **Proposal Perencanaan MVP Cheezu** (`proposal_mvp_cheezu.md`).
@@ -59,6 +60,7 @@ sequenceDiagram
 ```
 
 ### 1.3 Poin Penting Alur Operasional
+
 - **Self-service di layar sentuh**: Pelanggan mengoperasikan sesi mandiri di layar sentuh kiosk (tanpa perlu HP saat sesi).
 - **Pembayaran QRIS di layar kiosk**: Didukung oleh integrasi Midtrans QRIS dinamis.
 - **Akun sekali pakai 15 hari**: Akses galeri digital sementara tanpa registrasi rumit via QR Code.
@@ -71,6 +73,7 @@ sequenceDiagram
 ## 2. Rincian Produk, Layanan & Model Harga
 
 ### 2.1 Paket Kiosk — Rp35.000/sesi
+
 - 6–8 foto per sesi dengan hitung mundur dan pilihan layout.
 - 1 foto cetak fisik polaroid (2×3 inci).
 - Pembayaran QRIS otomatis di layar.
@@ -85,12 +88,13 @@ sequenceDiagram
 | Foto AR Live Photo (per foto) | Rp10.000 | Unggah video 5–15 detik, aktif pada foto cetak via WebAR |
 
 ### 2.2 Paket Studio Online (`studio.cheezu.id`) — Gratis (Dasar) & Mikrotransaksi
-- **Akses Langsung Tanpa Unduh/Login**: PWA *mobile-first* & responsif desktop.
+
+- **Akses Langsung Tanpa Unduh/Login**: PWA _mobile-first_ & responsif desktop.
 - **Layout Foto**: Strip vertikal 1×4, Horizontal, dan Grid 2×2.
-- **Screen Studio Lighting & Pro Optics**: Pilihan pencahayaan layar (`Warm Ring Light`, `Softbox Daylight`, `Golden Hour`, `Sunset Glow`) + slider kecerahan, efek *Soft Skin*, *Pro-Mist Bloom*, *Studio Vignette*, dan *Film Grain*.
-- **9 Filter Smartphone Populer**: *Original*, *Vivid*, *Natural Glow*, *Warm Latte*, *Seoul Soft*, *Golden Film*, *Retro 90s*, *Dramatic B&W*, *Soft Mono*.
+- **Screen Studio Lighting & Pro Optics**: Pilihan pencahayaan layar (`Warm Ring Light`, `Softbox Daylight`, `Golden Hour`, `Sunset Glow`) + slider kecerahan, efek _Soft Skin_, _Pro-Mist Bloom_, _Studio Vignette_, dan _Film Grain_.
+- **9 Filter Smartphone Populer**: _Original_, _Vivid_, _Natural Glow_, _Warm Latte_, _Seoul Soft_, _Golden Film_, _Retro 90s_, _Dramatic B&W_, _Soft Mono_.
 - **Canva PNG Layout + Custom User**: Template overlay PNG transparan dari Canva yang dikelola via CMS (`/admin`) + opsi user custom warna, teks footer, atau upload PNG sendiri.
-- **Penyuntingan Cepat & Stiker Bebas**: Tempel, geser, perbesar/perkecil (*resize*), dan putar (*rotate*) stiker khas Cheezu & aset stiker dari CMS di posisi mana saja.
+- **Penyuntingan Cepat & Stiker Bebas**: Tempel, geser, perbesar/perkecil (_resize_), dan putar (_rotate_) stiker khas Cheezu & aset stiker dari CMS di posisi mana saja.
 - **Slot Unggah Hibrida (Desktop)**: Ganti foto jepretan kamera tertentu dengan file galeri lokal.
 - **Ekspor Stories 9:16**: Tombol instan export ke rasio Instagram Stories tanpa crop manual.
 - **Realtime LDR Room**: Sinkronisasi kamera ganda P2P WebRTC untuk berfoto bareng jarak jauh.
@@ -104,13 +108,15 @@ sequenceDiagram
 | Frame Custom / Wedding Theme | **Rp20.000** | Desain premium custom + resolusi tinggi |
 
 ### 2.3 Paket Wedding & Event (`wedding.cheezu.id`)
-| Paket | Harga Normal | Promo (Diskon 20%) | Layanan |
-|---|---|---|---|
-| Kiosk Saja | Rp300.000 | Rp240.000 | Sewa kiosk 3 jam, bingkai standar, galeri digital 15 hari; cetak Rp20.000/lembar |
-| Paket Standar | Rp600.000 | Rp480.000 | 4 jam, operator, bingkai custom, 20 cetak fisik, galeri digital 15 hari |
-| Paket Lengkap | Rp1.000.000 | Rp800.000 | 5 jam, operator, bingkai tema pernikahan, 40 cetak fisik, galeri privat & album ZIP, fitur Teman Virtual (*AI Cutout* / *LDR Room*) |
+
+| Paket         | Harga Normal | Promo (Diskon 20%) | Layanan                                                                                                                             |
+| ------------- | ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Kiosk Saja    | Rp300.000    | Rp240.000          | Sewa kiosk 3 jam, bingkai standar, galeri digital 15 hari; cetak Rp20.000/lembar                                                    |
+| Paket Standar | Rp600.000    | Rp480.000          | 4 jam, operator, bingkai custom, 20 cetak fisik, galeri digital 15 hari                                                             |
+| Paket Lengkap | Rp1.000.000  | Rp800.000          | 5 jam, operator, bingkai tema pernikahan, 40 cetak fisik, galeri privat & album ZIP, fitur Teman Virtual (_AI Cutout_ / _LDR Room_) |
 
 **Mode Billing Kiosk:**
+
 - `PAY_PER_USE`: Mode komersial publik (wajib scan QRIS di layar kiosk).
 - `EVENT_SPONSORED`: Mode sewa/event (pembayaran di layar dilewati, tamu cetak gratis).
 
@@ -121,22 +127,24 @@ sequenceDiagram
 Sesuai spesifikasi **UI/UX Master Prompt Cheezu Studio Online**, seluruh aplikasi mengadopsi identitas visual bertema editorial kafe Korea yang hangat dan ceria:
 
 ### 3.1 Design Tokens
+
 ```css
 :root {
-  --bg-canvas: #FAF6F0;           /* Warm Cream — latar belakang utama */
-  --bg-surface: #FFFDF9;          /* Butter White — permukaan kartu & modal */
-  --ink-primary: #4A3B32;         /* Warm Caramel Brown — teks utama & border */
-  --ink-secondary: #8C7A6B;       /* Muted Cocoa — teks sekunder & keterangan */
-  --accent-cheddar: #F59E0B;      /* Cheddar Yellow — tombol CTA utama & harga */
-  --accent-cheddar-soft: #FEF3C7; /* Soft Butter — sorotan kartu aktif */
-  --accent-matcha: #84A98C;       /* Soft Matcha Green — lencana FREE & online */
-  --accent-berry: #F28482;        /* Pastel Strawberry Pink — aksen sekunder */
-  --accent-plum: #6D597A;         /* Warm Plum Indigo — tombol IG Stories 9:16 */
-  --shadow-warm: #E6D8C5;         /* Bayangan taktil hangat */
+  --bg-canvas: #faf6f0; /* Warm Cream — latar belakang utama */
+  --bg-surface: #fffdf9; /* Butter White — permukaan kartu & modal */
+  --ink-primary: #4a3b32; /* Warm Caramel Brown — teks utama & border */
+  --ink-secondary: #8c7a6b; /* Muted Cocoa — teks sekunder & keterangan */
+  --accent-cheddar: #f59e0b; /* Cheddar Yellow — tombol CTA utama & harga */
+  --accent-cheddar-soft: #fef3c7; /* Soft Butter — sorotan kartu aktif */
+  --accent-matcha: #84a98c; /* Soft Matcha Green — lencana FREE & online */
+  --accent-berry: #f28482; /* Pastel Strawberry Pink — aksen sekunder */
+  --accent-plum: #6d597a; /* Warm Plum Indigo — tombol IG Stories 9:16 */
+  --shadow-warm: #e6d8c5; /* Bayangan taktil hangat */
 }
 ```
 
 ### 3.2 Tipografi & Geometri Komponen
+
 - **Headline & Counter Display**: `Fredoka` / `Fraunces` (tebal, membulat, ramah).
 - **Body & UI**: `Plus Jakarta Sans` (tajam, bersih, mudah dibaca).
 - **Border & Shadow**: `2px solid #4A3B32` dipadukan dengan elevasi taktil `box-shadow: 0 6px 0 #E6D8C5` (efek tekan ke bawah saat aktif).
@@ -146,18 +154,18 @@ Sesuai spesifikasi **UI/UX Master Prompt Cheezu Studio Online**, seluruh aplikas
 
 ## 4. Spesifikasi Perangkat Kiosk Fisik
 
-| Komponen | Spesifikasi Teknis | Estimasi Harga |
-|---|---|---|
-| Layar Sentuh | 15,6 inci FHD Touch (ASUS VT169HE) | Rp3.300.000 |
-| Mini PC | Intel Core i3/i5 Mini PC, 8GB RAM, SSD 256GB | Rp6.000.000 |
-| Webcam | Logitech C920 Pro USB Full HD 1080p | Rp1.500.000 |
-| Printer Foto | 2× Polaroid Hi-Print (Dye-Sublimation 2×3 inci) | Rp4.200.000 |
-| Pencahayaan | Studio Ring Light & LED Panel Warm White | Rp2.000.000 |
-| Casing Kiosk | Custom Wooden/Metal Enclosure bertema Cheezu | Rp1.500.000 |
-| Aksesori & Kabel | USB Hubs, Power Supply, Kabel & Bracket | Rp2.000.000 |
-| **Total Investasi Perangkat** | | **Rp20.500.000** |
+| Komponen                      | Spesifikasi Teknis                              | Estimasi Harga   |
+| ----------------------------- | ----------------------------------------------- | ---------------- |
+| Layar Sentuh                  | 15,6 inci FHD Touch (ASUS VT169HE)              | Rp3.300.000      |
+| Mini PC                       | Intel Core i3/i5 Mini PC, 8GB RAM, SSD 256GB    | Rp6.000.000      |
+| Webcam                        | Logitech C920 Pro USB Full HD 1080p             | Rp1.500.000      |
+| Printer Foto                  | 2× Polaroid Hi-Print (Dye-Sublimation 2×3 inci) | Rp4.200.000      |
+| Pencahayaan                   | Studio Ring Light & LED Panel Warm White        | Rp2.000.000      |
+| Casing Kiosk                  | Custom Wooden/Metal Enclosure bertema Cheezu    | Rp1.500.000      |
+| Aksesori & Kabel              | USB Hubs, Power Supply, Kabel & Bracket         | Rp2.000.000      |
+| **Total Investasi Perangkat** |                                                 | **Rp20.500.000** |
 
-*Catatan: Total modal awal operasional kiosk pertama (termasuk legalitas, domain, VPS 6 bulan, dan stok kertas foto Polaroid) adalah sebesar **Rp29.150.000**.*
+_Catatan: Total modal awal operasional kiosk pertama (termasuk legalitas, domain, VPS 6 bulan, dan stok kertas foto Polaroid) adalah sebesar **Rp29.150.000**._
 
 ---
 
@@ -189,6 +197,7 @@ photo-workspace/
 ## 6. Rencana Eksekusi Berdasarkan Tahapan Bisnis
 
 ### Tahap 1: Launching — Studio Online MVP (`studio.cheezu.id`) (Bulan 1–2)
+
 > **Tujuan**: Rilis platform web tanpa modal fisik, validasi minat pasar Gen-Z, peroleh pendapatan digital awal dari frame premium & hapus watermark, bangun brand awareness via Instagram & TikTok.
 
 1. **Inisialisasi Monorepo & UI System**:
@@ -204,12 +213,13 @@ photo-workspace/
    - **Layar 2 (`/select`)**: Katalog layout Canva PNG & filter kategori dari CMS + opsi Custom Frame (warna, teks, upload PNG) + Modal/Bottom Sheet QRIS Midtrans.
    - **Layar 3 (`/booth`)**: Antarmuka kamera WebRTC dengan koordinat slot dinamis, Studio Lighting (Warm Ring Light, Softbox, Golden Hour, Sunset), exposure, 9 filter smartphone, countdown 3-2-1, slot foto hibrida.
    - **Layar 4 (`/ldr/[roomId]`)**: Split view WebRTC P2P dual-cam dengan synchronized countdown trigger.
-   - **Layar 5 (`/result`)**: Pratinjau hasil, 9 Filter Smartphone, Pro Effects (*Bloom*, *Vignette*, *Grain*), stiker bebas (drag, resize, rotate) dari CMS, tombol unduh, tombol ekspor Instagram Stories (9:16).
+   - **Layar 5 (`/result`)**: Pratinjau hasil, 9 Filter Smartphone, Pro Effects (_Bloom_, _Vignette_, _Grain_), stiker bebas (drag, resize, rotate) dari CMS, tombol unduh, tombol ekspor Instagram Stories (9:16).
    - **CMS Admin (`/admin`)**: Upload PNG Canva + **Visual Slot Mapper** (auto-detect area transparan), kelola aset stiker awal, dan kelola konten Landing Page.
 4. **Penerbitan Landing Page (`apps/landing`)**:
    - Promosi 3 pilar layanan Cheezu dan integrasi CTA ke Studio Online.
 
 ### Tahap 2: Pilot Kiosk — 1 Unit Kiosk Fisik di Cianjur (Bulan 3–6)
+
 > **Tujuan**: Tempatkan 1 kiosk di kafe/kampus Cianjur, kejar minimal 100 sesi/bulan, uji cetak Polaroid & aktivasi AR Live Photo.
 
 1. **Pengembangan `apps/kiosk` (Aplikasi Layar Sentuh)**:
@@ -219,22 +229,24 @@ photo-workspace/
    - Tampilan QR Code di akhir sesi untuk klaim akun digital 15 hari.
 2. **Pengembangan `apps/customer-portal`**:
    - Akses galeri mobile sementara berbasis token URL/QR Code.
-   - Opsi *Jadikan Foto Hidup (AR Photo)*: upload video 5–15 detik, bayar Rp10.000 QRIS.
+   - Opsi _Jadikan Foto Hidup (AR Photo)_: upload video 5–15 detik, bayar Rp10.000 QRIS.
 3. **Penyelesaian `packages/ar-engine`**:
    - Kompilasi foto cetak menjadi target pelacakan MindAR di backend.
    - WebAR viewer via browser HP (Safari/Chrome) tanpa instal aplikasi.
 
 ### Tahap 3: Growth — Tambah Kiosk & Wedding Portal (Bulan 7–12)
+
 > **Tujuan**: Penambahan unit kiosk kedua, kemitraan WO/EO, peluncuran portal pernikahan.
 
 1. **Pengembangan `apps/wedding`**:
    - Portal tamu via scan QR meja resepsi bertema pernikahan.
-   - Fitur Teman Virtual: *AI Cutout* (penghapusan background otomatis) & *LDR Room*.
+   - Fitur Teman Virtual: _AI Cutout_ (penghapusan background otomatis) & _LDR Room_.
    - Dasbor privat mempelai untuk unduh seluruh album digital berformat ZIP.
 2. **Admin Portal CMS (`apps/admin` v1)**:
    - Manajemen paket sewa event & upload bingkai bertema khusus.
 
 ### Tahap 4: Scale Up — Fleet Management & Ekspansi Mal (Tahun Kedua)
+
 > **Tujuan**: Ekspansi ke mal dan jaringan multi-kota dengan monitoring terpusat.
 
 1. **Ekspansi `apps/admin` (Multi-Kiosk Fleet Management)**:
@@ -335,12 +347,12 @@ enum BillingMode { PAY_PER_USE; EVENT_SPONSORED }
 
 ## 8. Indikator Keberhasilan Bisnis & Teknis
 
-| Indikator | Target Tahun Pertama |
-|---|---|
-| Rilis Studio Online MVP | Sebelum kiosk beroperasi (Bulan 1–2) |
-| Total Sesi Foto Kiosk | 1.500+ sesi |
-| Jumlah Unit Kiosk Aktif | 1–2 unit (unit kedua diproduksi dari hasil laba) |
-| Event Sewa Wedding & Kampus | 10+ event |
-| Followers Instagram & TikTok (@cheezu.id) | 2.000+ pengikut |
-| Retensi Pengguna Ulang | ≥ 30% |
-| Skor Kepuasan Pengguna | ≥ 4,5 / 5,0 |
+| Indikator                                 | Target Tahun Pertama                             |
+| ----------------------------------------- | ------------------------------------------------ |
+| Rilis Studio Online MVP                   | Sebelum kiosk beroperasi (Bulan 1–2)             |
+| Total Sesi Foto Kiosk                     | 1.500+ sesi                                      |
+| Jumlah Unit Kiosk Aktif                   | 1–2 unit (unit kedua diproduksi dari hasil laba) |
+| Event Sewa Wedding & Kampus               | 10+ event                                        |
+| Followers Instagram & TikTok (@cheezu.id) | 2.000+ pengikut                                  |
+| Retensi Pengguna Ulang                    | ≥ 30%                                            |
+| Skor Kepuasan Pengguna                    | ≥ 4,5 / 5,0                                      |

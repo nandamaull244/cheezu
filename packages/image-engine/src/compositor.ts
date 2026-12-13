@@ -475,7 +475,7 @@ export async function exportInstagramStory(composedDataUrl: string): Promise<str
 
   ctx.fillStyle = '#8C7A6B';
   ctx.font = '600 26px sans-serif';
-  ctx.fillText('Say Cheezu, Jepret, dan Hidupkan Momenmu!', 540, 1830);
+  ctx.fillText('Hai, Cheezu! Your Cute Moment Starts Here', 540, 1830);
 
   return canvas.toDataURL('image/png');
 }

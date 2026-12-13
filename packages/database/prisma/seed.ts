@@ -139,7 +139,7 @@ async function main() {
     update: {},
     create: {
       id: 'default',
-      heroTitle: 'Say Cheezu, Jepret, dan Hidupkan Momenmu!',
+      heroTitle: 'Hai, Cheezu! Your Cute Moment Starts Here',
       heroSubtitle:
         'Photo booth langsung di browser. Tanpa instal aplikasi, tanpa antre.',
       announcementText: 'Studio Online',
