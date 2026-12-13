@@ -4,7 +4,7 @@ import {
   type FrameTheme,
 } from '@cheezu/image-engine';
 
-const API_BASE =
+export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') ?? 'http://localhost:4000';
 
 const ADMIN_TOKEN_KEY = 'cheezu_admin_token';
@@ -79,6 +79,48 @@ export async function fetchAdminMe(): Promise<AdminProfile | null> {
   } catch {
     return null;
   }
+}
+
+export interface AdminDashboardStats {
+  activeFrames: number;
+  activeStickers: number;
+  activeSessions: number;
+  settledTransactions: number;
+  totalRevenueIdr: number;
+  databaseMode: 'postgresql' | 'memory-fallback';
+  storageProvider: 'supabase' | 'r2' | 'local';
+}
+
+export async function fetchAdminStats(): Promise<AdminDashboardStats | null> {
+  const token = getAdminToken();
+  if (!token) return null;
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/admin/stats`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as AdminDashboardStats;
+  } catch {
+    return null;
+  }
+}
+
+export async function triggerRetentionCleanup(): Promise<{
+  deletedSessions: number;
+  deletedFiles: number;
+  deletedLdrRooms: number;
+}> {
+  const res = await fetch(`${API_BASE}/api/v1/admin/cleanup`, {
+    method: 'POST',
+    headers: { ...adminAuthHeaders() },
+  });
+  if (!res.ok) throw new Error('Gagal menjalankan cleanup retensi 15 hari');
+  return (await res.json()) as {
+    deletedSessions: number;
+    deletedFiles: number;
+    deletedLdrRooms: number;
+  };
 }
 
 export interface BackendSession {
@@ -350,15 +392,35 @@ export async function uploadComposedPhoto(
   }
 }
 
-export async function createBackendLdrRoom(): Promise<{ code: string } | null> {
+export async function createBackendLdrRoom(hostLabel?: string): Promise<{ code: string } | null> {
   try {
     const res = await fetch(`${API_BASE}/api/v1/ldr/rooms`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ hostLabel }),
     });
     if (!res.ok) return null;
     return (await res.json()) as { code: string };
+  } catch {
+    return null;
+  }
+}
+
+export async function joinBackendLdrRoom(
+  code: string,
+  guestLabel: string
+): Promise<{ code: string; hostLabel: string; guestLabel: string | null } | null> {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/v1/ldr/rooms/${encodeURIComponent(code)}/join`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guestLabel }),
+      }
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as { code: string; hostLabel: string; guestLabel: string | null };
   } catch {
     return null;
   }

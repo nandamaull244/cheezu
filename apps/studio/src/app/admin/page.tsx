@@ -21,10 +21,13 @@ import {
   deleteCmsFrame,
   deleteCmsSticker,
   fetchAdminMe,
+  fetchAdminStats,
   fetchCmsStickers,
   fetchLandingConfig,
+  triggerRetentionCleanup,
   updateCmsFrame,
   updateLandingConfig,
+  type AdminDashboardStats,
   type AdminProfile,
   type CmsStickerAsset,
   type LandingConfigData,
@@ -73,6 +76,10 @@ export default function CmsAdminPage() {
   const [landingConfig, setLandingConfig] = useState<LandingConfigData>(DEFAULT_LANDING_CONFIG);
   const [savingLanding, setSavingLanding] = useState(false);
 
+  // --- Studio Stats & 15-day Retention Cleanup ---
+  const [adminStats, setAdminStats] = useState<AdminDashboardStats | null>(null);
+  const [cleaningUp, setCleaningUp] = useState(false);
+
   const notify = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => setToast(null), 3000);
@@ -90,7 +97,24 @@ export default function CmsAdminPage() {
     if (!adminProfile) return;
     void fetchCmsStickers().then(setStickers);
     void fetchLandingConfig().then(setLandingConfig);
+    void fetchAdminStats().then(setAdminStats);
   }, [adminProfile]);
+
+  const handleManualCleanup = async () => {
+    setCleaningUp(true);
+    try {
+      const report = await triggerRetentionCleanup();
+      const updated = await fetchAdminStats();
+      if (updated) setAdminStats(updated);
+      notify(
+        `Cleanup selesai: ${report.deletedSessions} sesi, ${report.deletedFiles} file, ${report.deletedLdrRooms} room dihapus.`
+      );
+    } catch {
+      notify('Gagal menjalankan cleanup 15 hari.');
+    } finally {
+      setCleaningUp(false);
+    }
+  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -464,6 +488,43 @@ export default function CmsAdminPage() {
       </header>
 
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-xl">
+        {/* Compact Studio Overview & 15-Day Cleanup Bar */}
+        {adminStats && (
+          <section
+            aria-label="Ringkasan Studio"
+            className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_4px_0_#E6D8C5] px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md"
+          >
+            <div className="flex flex-wrap items-center gap-gutter-lg">
+              <div className="flex flex-col">
+                <span className="font-label text-label-sm text-on-surface-variant">Sesi Aktif (&lt;15 Hari)</span>
+                <span className="font-display text-title-lg tabular-nums">{adminStats.activeSessions}</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-label text-label-sm text-on-surface-variant">Transaksi QRIS Lunas</span>
+                <span className="font-display text-title-lg tabular-nums">
+                  {adminStats.settledTransactions} (Rp{adminStats.totalRevenueIdr.toLocaleString('id-ID')})
+                </span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-label text-label-sm text-on-surface-variant">Database Mode</span>
+                <span className="font-label text-label-md">
+                  {adminStats.databaseMode === 'postgresql' ? 'Supabase PostgreSQL' : 'Memory Fallback'}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={cleaningUp}
+              onClick={() => void handleManualCleanup()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-warm-cream border-2 border-caramel-brown hover:bg-primary-container font-label text-label-sm disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[16px]">cleaning_services</span>
+              <span>{cleaningUp ? 'Membersihkan...' : 'Jalankan Cleanup >15 Hari'}</span>
+            </button>
+          </section>
+        )}
+
         {/* ==================== TAB 1: CANVA PNG LAYOUTS (DRAG & DROP CROPPER) ==================== */}
         {tab === 'frames' && (
           <>

@@ -1,6 +1,11 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export const RETENTION_DAYS = 15;
@@ -168,6 +173,70 @@ export class CheezuStorageClient {
     } catch {
       return null;
     }
+  }
+
+  /** Extracts an internal object key (e.g. sessions/...) from a stored URL. */
+  extractKeyFromUrl(url: string): string | null {
+    const supabaseMarker = `/storage/v1/object/public/${encodeURIComponent(this.supabaseBucket)}/`;
+    const idxSupa = url.indexOf(supabaseMarker);
+    if (idxSupa !== -1) {
+      return decodeURIComponent(url.slice(idxSupa + supabaseMarker.length));
+    }
+    const localMarker = '/api/v1/storage/local/';
+    const idxLocal = url.indexOf(localMarker);
+    if (idxLocal !== -1) {
+      return decodeURIComponent(url.slice(idxLocal + localMarker.length));
+    }
+    if (this.publicBaseUrl && url.startsWith(this.publicBaseUrl)) {
+      return url.slice(this.publicBaseUrl.replace(/\/+$/, '').length + 1);
+    }
+    return null;
+  }
+
+  /** Deletes expired objects from Supabase Storage, Cloudflare R2, or local fallback. */
+  async deleteKeys(keys: string[]): Promise<number> {
+    const cleanKeys = Array.from(
+      new Set(keys.map((k) => k.replace(/^\/+/, '').replace(/\.\./g, '')).filter(Boolean))
+    );
+    if (cleanKeys.length === 0) return 0;
+
+    if (this.supabaseUrl && this.supabaseServiceKey) {
+      const endpoint = `${this.supabaseUrl}/storage/v1/object/${encodeURIComponent(this.supabaseBucket)}`;
+      const res = await fetch(endpoint, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${this.supabaseServiceKey}`,
+          apikey: this.supabaseServiceKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ prefixes: cleanKeys }),
+      });
+      if (!res.ok) return 0;
+      return cleanKeys.length;
+    }
+
+    if (this.s3) {
+      await this.s3.send(
+        new DeleteObjectsCommand({
+          Bucket: this.bucket,
+          Delete: { Objects: cleanKeys.map((Key) => ({ Key })) },
+        })
+      );
+      return cleanKeys.length;
+    }
+
+    let removed = 0;
+    for (const key of cleanKeys) {
+      const fullPath = path.resolve(this.localDir, key);
+      if (!fullPath.startsWith(path.resolve(this.localDir))) continue;
+      try {
+        await unlink(fullPath);
+        removed += 1;
+      } catch {
+        // Ignore missing file
+      }
+    }
+    return removed;
   }
 }
 

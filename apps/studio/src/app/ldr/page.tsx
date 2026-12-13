@@ -1,22 +1,40 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { generateLdrRoomCode } from '@cheezu/webrtc-sync';
 import { StudioStatusBadge } from '@cheezu/ui-kit';
-import { createBackendLdrRoom } from '@/lib/api';
+import { createBackendLdrRoom, joinBackendLdrRoom } from '@/lib/api';
+
+const LDR_LABEL_KEY = 'cheezu_ldr_label';
 
 export default function LdrEntryPage() {
   const router = useRouter();
+  const [myLabel, setMyLabel] = useState('');
   const [joinCode, setJoinCode] = useState('');
   const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const saved = window.localStorage.getItem(LDR_LABEL_KEY);
+    if (saved) setMyLabel(saved);
+  }, []);
+
+  const persistLabel = () => {
+    const clean = myLabel.trim() || 'Kamu';
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LDR_LABEL_KEY, clean);
+    }
+    return clean;
+  };
 
   const handleCreateRoom = async () => {
     if (creating) return;
     setCreating(true);
     try {
-      const created = await createBackendLdrRoom();
+      const label = persistLabel();
+      const created = await createBackendLdrRoom(label);
       const code = created?.code ?? generateLdrRoomCode();
       router.push(`/ldr/${code}`);
     } finally {
@@ -24,9 +42,11 @@ export default function LdrEntryPage() {
     }
   };
 
-  const handleJoinRoom = (e: React.FormEvent) => {
+  const handleJoinRoom = async (e: React.FormEvent) => {
     e.preventDefault();
+    const label = persistLabel();
     const cleaned = joinCode.trim().toUpperCase() || 'CZ-4F8K';
+    await joinBackendLdrRoom(cleaned, label);
     router.push(`/ldr/${cleaned}`);
   };
 
@@ -40,7 +60,7 @@ export default function LdrEntryPage() {
           <span className="material-symbols-outlined text-[18px]">arrow_back</span>
           <span>Kembali</span>
         </Link>
-        <StudioStatusBadge variant="matcha" label="WebRTC P2P Ready" />
+        <StudioStatusBadge variant="matcha" label="WebRTC P2P Lintas Kota" />
       </header>
 
       <main className="flex-1 max-w-[720px] w-full mx-auto px-page-margin py-gutter-lg flex flex-col items-center justify-center gap-gutter-lg">
@@ -55,9 +75,23 @@ export default function LdrEntryPage() {
               Foto Bareng dari Dua Lokasi Berbeda
             </h1>
             <p className="font-body text-body-lg text-on-surface-variant">
-              Buat ruang, bagikan kode ke pasangan atau temanmu, dan foto bersama dengan hitung mundur tersinkron.
+              Buat ruang, bagikan tautan atau kode ke pasangan atau temanmu, dan foto bersama dengan video WebRTC real-time.
             </p>
           </div>
+
+          <label className="w-full max-w-sm flex flex-col items-start gap-1">
+            <span className="font-label text-label-md text-caramel-brown">
+              Nama &amp; Kotamu (tampil di frame)
+            </span>
+            <input
+              type="text"
+              value={myLabel}
+              onChange={(e) => setMyLabel(e.target.value)}
+              placeholder="Contoh: Nanda - Cianjur"
+              maxLength={32}
+              className="w-full px-4 py-2.5 rounded-full bg-warm-cream border-2 border-caramel-brown font-body text-body-md text-caramel-brown"
+            />
+          </label>
 
           <button
             type="button"

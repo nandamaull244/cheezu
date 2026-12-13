@@ -234,6 +234,16 @@ export class FramesService {
     return list.sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
+  async findById(id: string) {
+    if (this.prisma.isConnected) {
+      const row = await this.prisma.client.frameTemplate.findUnique({ where: { id } });
+      if (row && row.isActive) return this.mapPrismaRow(row);
+    }
+    const mem = memoryStore.frames.get(id);
+    if (mem && mem.isActive) return mem;
+    return FALLBACK_FRAMES.find((f) => f.id === id) ?? null;
+  }
+
   async create(input: CreateFrameInput) {
     if (!input.name?.trim()) {
       throw new BadRequestException('Nama frame wajib diisi');

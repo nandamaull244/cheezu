@@ -33,4 +33,12 @@ export class StorageService {
   async readLocalFile(key: string): Promise<Buffer | null> {
     return this.client.readLocalFile(key);
   }
+
+  extractKeyFromUrl(url: string): string | null {
+    return this.client.extractKeyFromUrl(url);
+  }
+
+  async deleteKeys(keys: string[]): Promise<number> {
+    return this.client.deleteKeys(keys);
+  }
 }

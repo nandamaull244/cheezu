@@ -1,10 +1,13 @@
 'use client';
 
-import React, { use, useEffect, useRef, useState } from 'react';
+import React, { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { composeLdrCombined } from '@cheezu/image-engine';
-import { createLdrChannel } from '@cheezu/webrtc-sync';
+import { composeLdrCombined, exportInstagramStory } from '@cheezu/image-engine';
+import { createLdrChannel, createLdrPeerConnection } from '@cheezu/webrtc-sync';
 import { DEFAULT_SAMPLE_PHOTOS } from '@/context/StudioContext';
+import { API_BASE } from '@/lib/api';
+
+const LDR_LABEL_KEY = 'cheezu_ldr_label';
 
 export default function LdrRoomPage({
   params,
@@ -15,124 +18,304 @@ export default function LdrRoomPage({
   const normalizedCode = decodeURIComponent(roomId).toUpperCase();
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
   const channelRef = useRef<ReturnType<typeof createLdrChannel> | null>(null);
+  const peerIdRef = useRef<string>(`chz-${Math.random().toString(36).slice(2, 9)}`);
 
   const [cameraReady, setCameraReady] = useState(false);
+  const [remoteStreamReady, setRemoteStreamReady] = useState(false);
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState<number>(3);
   const [isCounting, setIsCounting] = useState(false);
   const [localCapture, setLocalCapture] = useState<string>(DEFAULT_SAMPLE_PHOTOS[0]);
   const [remoteCapture, setRemoteCapture] = useState<string>(DEFAULT_SAMPLE_PHOTOS[1]);
   const [peerConnected, setPeerConnected] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  const [webrtcState, setWebrtcState] = useState<string>('waiting');
+  const [downloading, setDownloading] = useState<'strip' | 'story' | null>(null);
 
-  const [localLabel] = useState('Dimas - Cianjur');
-  const [remoteLabel] = useState('Pasangan - Bandung');
+  const [localLabel, setLocalLabel] = useState('Kamu');
+  const [remoteLabel, setRemoteLabel] = useState('Menunggu Teman...');
 
-  useEffect(() => {
-    let cancelled = false;
-    async function initCam() {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) return;
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1350 } },
-          audio: false,
-        });
-        if (cancelled) {
-          stream.getTracks().forEach((t) => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (localVideoRef.current) {
-          localVideoRef.current.srcObject = stream;
-        }
-        setCameraReady(true);
-      } catch {
-        setCameraReady(false);
-      }
+  const bindLocalVideo = useCallback((el: HTMLVideoElement | null) => {
+    localVideoRef.current = el;
+    if (el && localStreamRef.current) {
+      el.srcObject = localStreamRef.current;
+      void el.play().catch(() => {});
     }
-    initCam();
-
-    return () => {
-      cancelled = true;
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-    };
   }, []);
 
-  const captureLocalSnapshot = (): string => {
+  const bindRemoteVideo = useCallback((el: HTMLVideoElement | null) => {
+    remoteVideoRef.current = el;
+    if (el && remoteStreamRef.current) {
+      el.srcObject = remoteStreamRef.current;
+      void el.play().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = window.localStorage.getItem(LDR_LABEL_KEY);
+      if (saved?.trim()) {
+        setLocalLabel(saved.trim());
+      }
+    }
+  }, []);
+
+  const captureLocalSnapshot = useCallback((): string => {
     const video = localVideoRef.current;
     if (video && cameraReady && video.videoWidth > 0) {
+      const targetRatio = 4 / 5;
+      const w = 640;
+      const h = 800;
       const canvas = document.createElement('canvas');
-      canvas.width = 640;
-      canvas.height = 800;
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.translate(canvas.width, 0);
+        ctx.save();
+        ctx.translate(w, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL('image/jpeg', 0.92);
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const videoRatio = vw / vh;
+        let cropW = vw;
+        let cropH = vh;
+        if (videoRatio > targetRatio) {
+          cropW = vh * targetRatio;
+        } else {
+          cropH = vw / targetRatio;
+        }
+        const sx = (vw - cropW) / 2;
+        const sy = (vh - cropH) / 2;
+        ctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, w, h);
+        ctx.restore();
+        return canvas.toDataURL('image/jpeg', 0.9);
       }
     }
     return DEFAULT_SAMPLE_PHOTOS[0];
-  };
+  }, [cameraReady]);
 
-  const runSyncedCountdown = (seconds: number, broadcast: boolean) => {
-    if (isCounting) return;
-    if (broadcast) {
-      channelRef.current?.send({
-        type: 'START_COUNTDOWN',
-        seconds,
-        startedAt: Date.now(),
+  const runSyncedCountdown = useCallback(
+    (seconds: number, broadcast: boolean) => {
+      if (isCounting) return;
+      if (broadcast) {
+        channelRef.current?.send({
+          type: 'START_COUNTDOWN',
+          senderId: peerIdRef.current,
+          seconds,
+          startedAt: Date.now(),
+        });
+      }
+      setIsCounting(true);
+      let current = seconds;
+      setCountdown(current);
+
+      const interval = window.setInterval(() => {
+        current -= 1;
+        if (current <= 0) {
+          window.clearInterval(interval);
+          setCountdown(3);
+          setIsCounting(false);
+          const snap = captureLocalSnapshot();
+          setLocalCapture(snap);
+          channelRef.current?.send({
+            type: 'CAPTURED_FRAME',
+            participantId: peerIdRef.current,
+            label: localLabel,
+            dataUrl: snap,
+          });
+        } else {
+          setCountdown(current);
+        }
+      }, 1000);
+    },
+    [captureLocalSnapshot, isCounting, localLabel]
+  );
+
+  // Initialize local camera + cross-device SSE signaling + WebRTC PeerConnection
+  useEffect(() => {
+    let cancelled = false;
+    const myPeerId = peerIdRef.current;
+
+    const ensurePeerConnection = () => {
+      if (pcRef.current) return pcRef.current;
+      const pc = createLdrPeerConnection({
+        localStream: localStreamRef.current,
+        onRemoteStream: (stream) => {
+          remoteStreamRef.current = stream;
+          if (remoteVideoRef.current) {
+            remoteVideoRef.current.srcObject = stream;
+            void remoteVideoRef.current.play().catch(() => {});
+          }
+          setRemoteStreamReady(true);
+          setPeerConnected(true);
+        },
+        onIceCandidate: (candidate) => {
+          channelRef.current?.send({
+            type: 'RTC_ICE',
+            senderId: myPeerId,
+            candidate,
+          });
+        },
+        onConnectionStateChange: (state) => {
+          setWebrtcState(state);
+          if (state === 'connected') setPeerConnected(true);
+        },
+      });
+      pcRef.current = pc;
+      return pc;
+    };
+
+    async function boot() {
+      try {
+        if (navigator.mediaDevices?.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1200 } },
+            audio: false,
+          });
+          if (cancelled) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          localStreamRef.current = stream;
+          if (localVideoRef.current) {
+            localVideoRef.current.srcObject = stream;
+            void localVideoRef.current.play().catch(() => {});
+          }
+          setCameraReady(true);
+
+          // Add tracks if peer connection already initialized
+          if (pcRef.current) {
+            const existingSenders = pcRef.current.getSenders();
+            for (const track of stream.getTracks()) {
+              if (!existingSenders.some((s) => s.track?.id === track.id)) {
+                pcRef.current.addTrack(track, stream);
+              }
+            }
+          }
+        }
+      } catch {
+        setCameraReady(false);
+      }
+
+      if (cancelled) return;
+
+      const ch = createLdrChannel(
+        normalizedCode,
+        async (event) => {
+          if (event.type === 'JOIN') {
+            if (event.participant.id === myPeerId) return;
+            setPeerConnected(true);
+            setRemoteLabel(event.participant.label || 'Temanmu');
+
+            // Deterministic offer initiation: lexicographically higher peerId initiates
+            const pc = ensurePeerConnection();
+            if (pc && myPeerId > event.participant.id) {
+              try {
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                ch.send({ type: 'RTC_OFFER', senderId: myPeerId, sdp: offer });
+              } catch {
+                // Ignore glare/transient error
+              }
+            } else {
+              // Reply with JOIN so initiator knows we are here too
+              ch.send({
+                type: 'JOIN',
+                participant: {
+                  id: myPeerId,
+                  label: localLabel,
+                  cameraActive: true,
+                  resolution: 'HD',
+                },
+              });
+            }
+          } else if (event.type === 'RTC_OFFER' && event.senderId !== myPeerId) {
+            const pc = ensurePeerConnection();
+            if (!pc) return;
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(event.sdp));
+              const answer = await pc.createAnswer();
+              await pc.setLocalDescription(answer);
+              ch.send({ type: 'RTC_ANSWER', senderId: myPeerId, sdp: answer });
+            } catch {
+              // Ignore signaling race
+            }
+          } else if (event.type === 'RTC_ANSWER' && event.senderId !== myPeerId) {
+            const pc = pcRef.current;
+            if (!pc) return;
+            try {
+              if (pc.signalingState !== 'stable') {
+                await pc.setRemoteDescription(new RTCSessionDescription(event.sdp));
+              }
+            } catch {
+              // Ignore
+            }
+          } else if (event.type === 'RTC_ICE' && event.senderId !== myPeerId) {
+            const pc = pcRef.current;
+            if (pc) {
+              try {
+                await pc.addIceCandidate(new RTCIceCandidate(event.candidate));
+              } catch {
+                // Ignore late ICE candidate
+              }
+            }
+          } else if (event.type === 'START_COUNTDOWN') {
+            runSyncedCountdown(event.seconds, false);
+          } else if (event.type === 'CAPTURED_FRAME' && event.participantId !== myPeerId) {
+            setPeerConnected(true);
+            setRemoteCapture(event.dataUrl);
+            if (event.label) setRemoteLabel(event.label);
+          } else if (event.type === 'LEAVE' && event.participantId !== myPeerId) {
+            setRemoteStreamReady(false);
+            setPeerConnected(false);
+          }
+        },
+        { apiBase: API_BASE, peerId: myPeerId }
+      );
+
+      channelRef.current = ch;
+      ch.send({
+        type: 'JOIN',
+        participant: {
+          id: myPeerId,
+          label: localLabel,
+          cameraActive: true,
+          resolution: 'HD',
+        },
       });
     }
-    setIsCounting(true);
-    let current = seconds;
-    setCountdown(current);
 
-    const interval = window.setInterval(() => {
-      current -= 1;
-      if (current <= 0) {
-        window.clearInterval(interval);
-        setCountdown(3);
-        setIsCounting(false);
-        const snap = captureLocalSnapshot();
-        setLocalCapture(snap);
-        channelRef.current?.send({
-          type: 'CAPTURED_FRAME',
-          participantId: 'local',
-          dataUrl: snap,
-        });
-      } else {
-        setCountdown(current);
-      }
-    }, 1000);
-  };
+    void boot();
 
-  useEffect(() => {
-    const ch = createLdrChannel(normalizedCode, (event) => {
-      if (event.type === 'JOIN') {
-        setPeerConnected(true);
-      } else if (event.type === 'START_COUNTDOWN') {
-        runSyncedCountdown(event.seconds, false);
-      } else if (event.type === 'CAPTURED_FRAME') {
-        setPeerConnected(true);
-        setRemoteCapture(event.dataUrl);
-      }
-    });
-    channelRef.current = ch;
-    ch.send({
-      type: 'JOIN',
-      participant: {
-        id: 'local',
-        label: localLabel,
-        cameraActive: true,
-        resolution: 'HD 1080p',
-      },
-    });
-    return () => ch.close();
+    return () => {
+      cancelled = true;
+      channelRef.current?.close();
+      pcRef.current?.close();
+      pcRef.current = null;
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [normalizedCode]);
+
+  const handleLabelChange = (nextVal: string) => {
+    setLocalLabel(nextVal);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LDR_LABEL_KEY, nextVal);
+    }
+    channelRef.current?.send({
+      type: 'JOIN',
+      participant: {
+        id: peerIdRef.current,
+        label: nextVal.trim() || 'Kamu',
+        cameraActive: cameraReady,
+        resolution: 'HD',
+      },
+    });
+  };
 
   const handleCopyCode = async () => {
     const shareText =
@@ -142,21 +325,25 @@ export default function LdrRoomPage({
     window.setTimeout(() => setCopied(false), 1800);
   };
 
-  const handleDownloadCombined = async () => {
-    setDownloading(true);
+  const handleDownloadCombined = async (format: 'strip' | 'story') => {
+    setDownloading(format);
     try {
       const merged = await composeLdrCombined(
         localCapture,
         remoteCapture,
-        localLabel,
-        remoteLabel
+        localLabel.trim() || 'Kamu',
+        remoteLabel === 'Menunggu Teman...' ? 'Temanmu' : remoteLabel
       );
+      const output = format === 'story' ? await exportInstagramStory(merged) : merged;
       const a = document.createElement('a');
-      a.href = merged;
-      a.download = `cheezu-ldr-${normalizedCode.toLowerCase()}.png`;
+      a.href = output;
+      a.download =
+        format === 'story'
+          ? `cheezu-ldr-${normalizedCode.toLowerCase()}-story.png`
+          : `cheezu-ldr-${normalizedCode.toLowerCase()}.png`;
       a.click();
     } finally {
-      setDownloading(false);
+      setDownloading(null);
     }
   };
 
@@ -167,8 +354,8 @@ export default function LdrRoomPage({
         <div className="bg-butter-white border-2 border-caramel-brown rounded-full shadow-[0_6px_0_#E6D8C5] px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-md">
             <Link
-              href="/"
-              aria-label="Kembali ke beranda"
+              href="/ldr"
+              aria-label="Kembali ke lobi LDR"
               className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container transition-colors duration-shutter-press"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -183,25 +370,33 @@ export default function LdrRoomPage({
               <button
                 type="button"
                 onClick={handleCopyCode}
-                aria-label={`Salin kode room ${normalizedCode}`}
-                className="inline-flex items-center justify-center gap-1 px-2.5 h-8 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow transition-colors duration-shutter-press font-label text-label-sm"
+                aria-label={`Salin link room ${normalizedCode}`}
+                className="inline-flex items-center justify-center gap-1 px-3 h-8 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow transition-colors duration-shutter-press font-label text-label-sm"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   {copied ? 'check' : 'content_copy'}
                 </span>
-                {copied && <span>Tersalin</span>}
+                <span>{copied ? 'Link Tersalin' : 'Salin Link'}</span>
               </button>
             </div>
           </div>
 
-          <div className="flex items-center">
+          <div className="flex items-center gap-2">
             <span
               role="status"
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown"
+              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-2 border-caramel-brown ${
+                peerConnected
+                  ? 'bg-matcha-green text-on-secondary'
+                  : 'bg-primary-container text-on-primary-container'
+              }`}
             >
               <span className="w-2.5 h-2.5 rounded-full bg-butter-white border border-caramel-brown" aria-hidden="true" />
               <span className="font-label text-label-md tabular-nums">
-                {peerConnected ? 'Tersambung (2 Tab) - 18 ms' : 'Tersambung - 42 ms'}
+                {remoteStreamReady || webrtcState === 'connected'
+                  ? 'WebRTC P2P Tersambung'
+                  : peerConnected
+                    ? 'Teman Bergabung (Sinkronisasi Aktif)'
+                    : 'Menunggu Teman Masuk...'}
               </span>
             </span>
           </div>
@@ -215,13 +410,17 @@ export default function LdrRoomPage({
           aria-label="Panggung Kamera Ganda LDR"
           className="grid grid-cols-1 lg:grid-cols-11 gap-gutter-md items-center"
         >
-          {/* Left Card (Strawberry Pink Border) */}
+          {/* Left Card (Local User) */}
           <article className="lg:col-span-4 bg-butter-white border-2 border-strawberry-pink ring-2 ring-strawberry-pink rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown font-label text-label-md">
-                <span className="w-2.5 h-2.5 rounded-full bg-error border border-caramel-brown" aria-hidden="true" />
-                <span>{localLabel}</span>
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <input
+                type="text"
+                value={localLabel}
+                onChange={(e) => handleLabelChange(e.target.value)}
+                maxLength={28}
+                aria-label="Nama dan kota kamu"
+                className="px-3.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown font-label text-label-md max-w-[210px]"
+              />
               <span className="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">
                 videocam
               </span>
@@ -230,7 +429,7 @@ export default function LdrRoomPage({
             <div className="w-full aspect-[4/5] rounded-lg border-2 border-caramel-brown overflow-hidden bg-surface-container">
               {cameraReady ? (
                 <video
-                  ref={localVideoRef}
+                  ref={bindLocalVideo}
                   autoPlay
                   playsInline
                   muted
@@ -239,7 +438,7 @@ export default function LdrRoomPage({
               ) : (
                 <img
                   src={localCapture}
-                  alt="Pratinjau kamera Dimas di Cianjur"
+                  alt={`Pratinjau kamera ${localLabel}`}
                   className="w-full h-full object-cover"
                 />
               )}
@@ -248,11 +447,11 @@ export default function LdrRoomPage({
             <div className="flex items-center justify-between pt-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm">
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  check_circle
+                  {cameraReady ? 'check_circle' : 'photo_camera'}
                 </span>
-                <span>Kamera aktif</span>
+                <span>{cameraReady ? 'Kamera aktif' : 'Mode Pratinjau'}</span>
               </span>
-              <span className="font-label text-label-sm text-on-surface-variant">HD 1080p</span>
+              <span className="font-label text-label-sm text-on-surface-variant">Kamera Kamu</span>
             </div>
           </article>
 
@@ -273,20 +472,20 @@ export default function LdrRoomPage({
               type="button"
               disabled={isCounting}
               onClick={() => runSyncedCountdown(3, true)}
-              title="Tekan untuk mulai hitung mundur tersinkron"
+              title="Tekan untuk mulai hitung mundur tersinkron di kedua HP"
               className="w-24 h-24 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_6px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_2px_0_#4A3B32] flex items-center justify-center transition-all"
             >
               <span className="font-display text-display-lg tabular-nums">{countdown}</span>
             </button>
 
-            <p className="font-body text-body-sm text-on-surface-variant text-center max-w-[200px] text-pretty">
+            <p className="font-body text-body-sm text-on-surface-variant text-center max-w-[220px] text-pretty">
               {isCounting
                 ? 'Tahan senyum... Cheezu!'
-                : 'Klik angka untuk hitung mundur tersinkron di kedua HP'}
+                : 'Klik angka untuk jepret bersamaan dengan hitung mundur tersinkron'}
             </p>
           </div>
 
-          {/* Right Card (Matcha Green Border) */}
+          {/* Right Card (Remote Friend WebRTC Live Stream or Snapshot) */}
           <article className="lg:col-span-4 bg-butter-white border-2 border-matcha-green ring-2 ring-matcha-green rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-md">
@@ -299,21 +498,31 @@ export default function LdrRoomPage({
             </div>
 
             <div className="w-full aspect-[4/5] rounded-lg border-2 border-caramel-brown overflow-hidden bg-surface-container">
-              <img
-                src={remoteCapture}
-                alt="Pratinjau kamera Pasangan di Bandung"
-                className="w-full h-full object-cover"
-              />
+              {remoteStreamReady ? (
+                <video
+                  ref={bindRemoteVideo}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover scale-x-[-1]"
+                />
+              ) : (
+                <img
+                  src={remoteCapture}
+                  alt={`Pratinjau kamera ${remoteLabel}`}
+                  className="w-full h-full object-cover"
+                />
+              )}
             </div>
 
             <div className="flex items-center justify-between pt-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm">
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  check_circle
+                  {remoteStreamReady ? 'check_circle' : 'hourglass_empty'}
                 </span>
-                <span>Kamera aktif</span>
+                <span>{remoteStreamReady ? 'Live Stream Aktif' : 'Siap Terima Foto'}</span>
               </span>
-              <span className="font-label text-label-sm text-on-surface-variant">HD 1080p</span>
+              <span className="font-label text-label-sm text-on-surface-variant">Kamera Teman</span>
             </div>
           </article>
         </section>
@@ -325,22 +534,22 @@ export default function LdrRoomPage({
         >
           <div className="flex flex-col gap-1 text-center md:text-left">
             <h1 className="font-title text-title-lg text-caramel-brown">
-              Hasil foto gabungan — 1 foto, 2 lokasi berbeda
+              Hasil foto gabungan — 1 frame, 2 lokasi berbeda
             </h1>
             <p className="font-body text-body-md text-on-surface-variant">
-              Cianjur &amp; Bandung tersimpan dalam satu frame 4-cut secara realtime.
+              {localLabel} &amp; {remoteLabel === 'Menunggu Teman...' ? 'Temanmu' : remoteLabel} digabung dalam satu strip kenangan.
             </p>
           </div>
 
           <div className="relative flex items-center gap-2 bg-surface-container border-2 border-caramel-brown rounded-lg p-gutter-sm">
             <img
               src={localCapture}
-              alt="Gabungan foto Dimas"
+              alt={`Foto ${localLabel}`}
               className="w-24 h-20 object-cover rounded-sm border-2 border-caramel-brown bg-butter-white"
             />
             <img
               src={remoteCapture}
-              alt="Gabungan foto Pasangan"
+              alt={`Foto ${remoteLabel}`}
               className="w-24 h-20 object-cover rounded-sm border-2 border-caramel-brown bg-butter-white"
             />
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown font-display text-label-md -rotate-6 shadow-[0_2px_0_#4A3B32]">
@@ -348,19 +557,31 @@ export default function LdrRoomPage({
             </span>
           </div>
 
-          <button
-            type="button"
-            disabled={downloading}
-            onClick={handleDownloadCombined}
-            className="shrink-0 inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 transition-all duration-shutter-press ease-shutter-press"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              download
-            </span>
-            <span className="font-label text-label-lg">
-              {downloading ? 'Menyiapkan...' : 'Unduh Bersama'}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={downloading !== null}
+              onClick={() => void handleDownloadCombined('strip')}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 font-label text-label-md"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                download
+              </span>
+              <span>{downloading === 'strip' ? 'Menyiapkan...' : 'Unduh Bersama'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={downloading !== null}
+              onClick={() => void handleDownloadCombined('story')}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-plum-indigo text-butter-white border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:translate-y-[3px] disabled:opacity-60 font-label text-label-md"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                share
+              </span>
+              <span>{downloading === 'story' ? 'Membuat...' : 'Story 9:16'}</span>
+            </button>
+          </div>
         </section>
       </main>
     </div>

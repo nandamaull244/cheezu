@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { memoryStore } from '../common/memory-store';
-import { FALLBACK_FRAMES } from '../frames/frames.service';
+import { FramesService } from '../frames/frames.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface CreateQrisChargeInput {
@@ -29,13 +29,22 @@ export interface MidtransWebhookPayload {
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly framesService: FramesService
+  ) {}
 
-  private resolveAmount(purpose: CreateQrisChargeInput['purpose'], frameId?: string): number {
+  private async resolveAmount(
+    purpose: CreateQrisChargeInput['purpose'],
+    frameId?: string
+  ): Promise<number> {
     if (purpose === 'WATERMARK_REMOVAL') {
       return 5000;
     }
-    const frame = FALLBACK_FRAMES.find((item) => item.id === frameId);
+    if (!frameId) {
+      throw new BadRequestException('frameId is required for FRAME_PREMIUM');
+    }
+    const frame = await this.framesService.findById(frameId);
     if (!frame || !frame.isPremium || frame.price <= 0) {
       throw new BadRequestException('Selected frame does not require payment');
     }
@@ -101,7 +110,7 @@ export class PaymentsService {
     if (!input.sessionId) {
       throw new BadRequestException('sessionId is required');
     }
-    const amount = this.resolveAmount(input.purpose, input.frameId);
+    const amount = await this.resolveAmount(input.purpose, input.frameId);
     const orderId = `CHZ-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
     const charge = await this.requestMidtransQris(orderId, amount);

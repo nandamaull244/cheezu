@@ -12,6 +12,7 @@ import { LdrService } from './ldr/ldr.service';
 import { PaymentsController } from './payments/payments.controller';
 import { PaymentsService } from './payments/payments.service';
 import { PrismaService } from './prisma/prisma.service';
+import { CleanupService } from './sessions/cleanup.service';
 import { SessionsController } from './sessions/sessions.controller';
 import { SessionsService } from './sessions/sessions.service';
 import { StorageController } from './storage/storage.controller';
@@ -36,6 +37,7 @@ import { StorageService } from './storage/storage.service';
     FramesService,
     CmsService,
     SessionsService,
+    CleanupService,
     PaymentsService,
     LdrService,
   ],

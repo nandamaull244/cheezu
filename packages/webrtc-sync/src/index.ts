@@ -9,10 +9,19 @@ export interface LdrParticipant {
 
 export type LdrSyncEvent =
   | { type: 'JOIN'; participant: LdrParticipant }
-  | { type: 'START_COUNTDOWN'; seconds: number; startedAt: number }
-  | { type: 'CAPTURED_FRAME'; participantId: string; dataUrl: string }
+  | { type: 'LEAVE'; participantId: string }
+  | { type: 'START_COUNTDOWN'; senderId?: string; seconds: number; startedAt: number }
+  | { type: 'CAPTURED_FRAME'; participantId: string; label?: string; dataUrl: string }
+  | { type: 'RTC_OFFER'; senderId: string; sdp: RTCSessionDescriptionInit }
+  | { type: 'RTC_ANSWER'; senderId: string; sdp: RTCSessionDescriptionInit }
+  | { type: 'RTC_ICE'; senderId: string; candidate: RTCIceCandidateInit }
   | { type: 'PING'; sentAt: number }
   | { type: 'PONG'; sentAt: number };
+
+export interface LdrChannelOptions {
+  apiBase?: string;
+  peerId?: string;
+}
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -26,28 +35,117 @@ export function generateLdrRoomCode(): string {
 }
 
 /**
- * Lightweight local BroadcastChannel signaling adapter.
- * Allows real two-tab LDR Room synchronization during Wave 1 before
- * upgrading transport to the NestJS WebSocket gateway in Wave 3.
+ * Dual-transport LDR Room signaling adapter:
+ * - Backend SSE + HTTP POST relay (`apiBase`) for cross-device / cross-city WebRTC P2P connections
+ * - Local `BroadcastChannel` for instant same-browser multi-tab sync / offline demo
  */
 export function createLdrChannel(
   roomCode: string,
-  onMessage: (event: LdrSyncEvent) => void
+  onMessage: (event: LdrSyncEvent) => void,
+  options: LdrChannelOptions = {}
 ): {
   send: (event: LdrSyncEvent) => void;
   close: () => void;
 } {
-  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') {
+  if (typeof window === 'undefined') {
     return { send: () => {}, close: () => {} };
   }
 
-  const channel = new BroadcastChannel(`cheezu-ldr-${roomCode.toUpperCase()}`);
-  channel.onmessage = (ev: MessageEvent<LdrSyncEvent>) => {
-    onMessage(ev.data);
-  };
+  const normalized = roomCode.trim().toUpperCase();
+  const peerId = options.peerId || `peer-${Math.random().toString(36).slice(2, 10)}`;
+  const apiBase = options.apiBase?.replace(/\/+$/, '');
+
+  const channel =
+    typeof BroadcastChannel !== 'undefined'
+      ? new BroadcastChannel(`cheezu-ldr-${normalized}`)
+      : null;
+
+  if (channel) {
+    channel.onmessage = (ev: MessageEvent<LdrSyncEvent & { _originPeerId?: string }>) => {
+      if (ev.data?._originPeerId === peerId) return;
+      onMessage(ev.data);
+    };
+  }
+
+  let eventSource: EventSource | null = null;
+  if (apiBase && typeof EventSource !== 'undefined') {
+    try {
+      const url = `${apiBase}/api/v1/ldr/rooms/${encodeURIComponent(normalized)}/events?peerId=${encodeURIComponent(peerId)}`;
+      eventSource = new EventSource(url);
+      eventSource.onmessage = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.data) as LdrSyncEvent & { _originPeerId?: string };
+          if (parsed?._originPeerId === peerId) return;
+          onMessage(parsed);
+        } catch {
+          // Ignore keepalive or malformed event
+        }
+      };
+    } catch {
+      eventSource = null;
+    }
+  }
 
   return {
-    send: (event: LdrSyncEvent) => channel.postMessage(event),
-    close: () => channel.close(),
+    send: (event: LdrSyncEvent) => {
+      const envelope = { ...event, _originPeerId: peerId };
+      channel?.postMessage(envelope);
+
+      if (apiBase) {
+        void fetch(`${apiBase}/api/v1/ldr/rooms/${encodeURIComponent(normalized)}/signal`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ peerId, event }),
+        }).catch(() => {});
+      }
+    },
+    close: () => {
+      channel?.close();
+      eventSource?.close();
+    },
   };
+}
+
+/** Standard public STUN servers for browser-to-browser WebRTC NAT traversal. */
+export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+];
+
+export function createLdrPeerConnection(params: {
+  localStream: MediaStream | null;
+  onRemoteStream: (stream: MediaStream) => void;
+  onIceCandidate: (candidate: RTCIceCandidateInit) => void;
+  onConnectionStateChange?: (state: RTCPeerConnectionState) => void;
+}): RTCPeerConnection | null {
+  if (typeof window === 'undefined' || typeof RTCPeerConnection === 'undefined') {
+    return null;
+  }
+
+  const pc = new RTCPeerConnection({ iceServers: DEFAULT_ICE_SERVERS });
+
+  if (params.localStream) {
+    for (const track of params.localStream.getTracks()) {
+      pc.addTrack(track, params.localStream);
+    }
+  }
+
+  pc.ontrack = (ev) => {
+    const [remoteStream] = ev.streams;
+    if (remoteStream) {
+      params.onRemoteStream(remoteStream);
+    }
+  };
+
+  pc.onicecandidate = (ev) => {
+    if (ev.candidate) {
+      params.onIceCandidate(ev.candidate.toJSON());
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    params.onConnectionStateChange?.(pc.connectionState);
+  };
+
+  return pc;
 }
