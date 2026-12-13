@@ -1,0 +1,13 @@
+node_modules/
+.turbo/
+.next/
+dist/
+out/
+.env
+.env.*
+!.env.example
+.cheezu-storage/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

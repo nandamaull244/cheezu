@@ -1,0 +1,40 @@
+<svg width="390" height="700" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="390" height="700" fill="#F7F7F7" rx="14"/>
+  <rect width="390" height="700" fill="none" stroke="#FFD600" stroke-width="3"
+        rx="14" stroke-dasharray="12,7"/>
+
+  <!-- Camera icon group, centered -->
+  <g transform="translate(171,260)">
+    <rect x="0" y="8" width="48" height="34" rx="5"
+          fill="none" stroke="#FFD600" stroke-width="3"/>
+    <circle cx="24" cy="25" r="10"
+            fill="none" stroke="#FFD600" stroke-width="2.5"/>
+    <circle cx="24" cy="25" r="4" fill="#FFD600"/>
+    <rect x="16" y="0" width="16" height="9" rx="3" fill="#FFD600"/>
+    <circle cx="40" cy="14" r="3" fill="#FFD600"/>
+  </g>
+
+  <!-- Fig label pill -->
+  <rect x="139" y="322" width="112" height="24" rx="12" fill="#FFD600"/>
+  <text x="195" y="339"
+        font-family="Arial, sans-serif" font-size="13" font-weight="bold"
+        fill="#1A1A1A" text-anchor="middle">Gambar 5.4</text>
+
+  <!-- Title -->
+  <text x="195" y="368"
+        font-family="Arial, sans-serif" font-size="16" font-weight="bold"
+        fill="#1A1A1A" text-anchor="middle">Tampilan Halaman Sesi Foto</text>
+
+  <!-- Subtitle -->
+  <text x="195" y="390"
+        font-family="Arial, sans-serif" font-size="13"
+        fill="#777777" text-anchor="middle">Kamera Aktif + Overlay Frame + Countdown 3-2-1</text>
+
+  <!-- PLACEHOLDER stamp -->
+  <text x="195" y="422"
+        font-family="Arial, sans-serif" font-size="11"
+        fill="#777777" text-anchor="middle" letter-spacing="2">
+    [ SCREENSHOT PLACEHOLDER ]
+  </text>
+</svg>

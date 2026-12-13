@@ -1,0 +1,1945 @@
+<!-- cheezu — Landing Page -->
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cheezu — Studio Photo Booth Online</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FAF6F0',
+        'butter-white': '#FFFDF9',
+        'caramel-brown': '#4A3B32',
+        'muted-cocoa': '#8C7A6B',
+        'cheddar-yellow': '#F59E0B',
+        'matcha-green': '#84A98C',
+        'strawberry-pink': '#F28482',
+        'oat-shadow': '#E6D8C5',
+        'primary': '#F59E0B',
+        'on-primary': '#2A1700',
+        'primary-container': '#FFDDB8',
+        'on-primary-container': '#2A1700',
+        'secondary': '#84A98C',
+        'on-secondary': '#153721',
+        'secondary-container': '#D3FBDA',
+        'on-secondary-container': '#00210E',
+        'tertiary': '#F28482',
+        'on-tertiary': '#410006',
+        'tertiary-container': '#FFDAD8',
+        'on-tertiary-container': '#410006',
+        'surface': '#FAF6F0',
+        'surface-card': '#FFFDF9',
+        'surface-container': '#FFEEDE',
+        'on-surface': '#4A3B32',
+        'on-surface-variant': '#6C5B51',
+        'outline': '#4A3B32',
+        'outline-variant': '#E6D8C5',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'shutter-press': '100ms',
+        'sticker-pop': '280ms',
+        'card-enter': '240ms',
+        'card-exit': '160ms',
+      },
+      transitionDelay: {
+        'shutter-press': '0ms',
+        'sticker-pop': '0ms',
+        'card-enter': '0ms',
+        'card-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'shutter-press': 'ease-out',
+        'sticker-pop': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-warm-cream text-caramel-brown font-body antialiased selection:bg-primary-container selection:text-caramel-brown">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full bg-warm-cream">
+      <div class="max-w-[1160px] mx-auto px-page-margin py-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="#" class="font-display text-headline-md text-caramel-brown tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown rounded-sm">
+            <span data-design-text-token="headline-md">cheezu</span>
+          </a>
+          <!-- COMPONENT: badge-status -->
+          <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown">
+            <span class="w-2 h-2 rounded-full bg-butter-white border border-caramel-brown" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Studio Online</span>
+          </span>
+        </div>
+
+        <nav aria-label="Navigasi utama" class="flex items-center gap-gutter-xl">
+          <a href="#contoh-frame" class="font-label text-label-lg text-caramel-brown hover:text-muted-cocoa transition-colors duration-shutter-press ease-shutter-press">
+            <span data-design-text-token="label-lg">Pilih Frame</span>
+          </a>
+          <a href="#ldr-room" class="font-label text-label-lg text-caramel-brown hover:text-muted-cocoa transition-colors duration-shutter-press ease-shutter-press">
+            <span data-design-text-token="label-lg">LDR Room</span>
+          </a>
+          <a href="#paket-wedding" class="font-label text-label-lg text-caramel-brown hover:text-muted-cocoa transition-colors duration-shutter-press ease-shutter-press">
+            <span data-design-text-token="label-lg">Paket Wedding</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1">
+
+      <!-- Hero Split-Screen Section -->
+      <section class="max-w-[1160px] mx-auto px-page-margin pt-gutter-lg pb-section">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl items-center">
+
+          <!-- Left Column (50% width): Centered Vertical Stack -->
+          <div class="flex flex-col items-center text-center gap-gutter-lg px-gutter-sm lg:px-gutter-md">
+
+            <!-- 4 Cute Circular Mascot Icons -->
+            <div class="flex items-center justify-center gap-gutter-md" aria-hidden="true">
+              <!-- Melted Cheese Character -->
+              <div class="w-12 h-12 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] flex items-center justify-center -rotate-6">
+                <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+                  <path d="M6 25L18 7L31 21L28 28H8L6 25Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                  <circle cx="15" cy="20" r="1.5" fill="#4A3B32"></circle>
+                  <circle cx="21" cy="20" r="1.5" fill="#4A3B32"></circle>
+                  <path d="M16.5 23C17.5 24 18.5 24 19.5 23" stroke="#4A3B32" stroke-width="1.6" stroke-linecap="round"></path>
+                  <circle cx="24" cy="16" r="1.8" fill="#FFDDB8"></circle>
+                </svg>
+              </div>
+              <!-- Retro Camera -->
+              <div class="w-12 h-12 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] flex items-center justify-center rotate-3">
+                <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+                  <rect x="6" y="11" width="24" height="16" rx="4" fill="#FFDDB8" stroke="#4A3B32" stroke-width="2"></rect>
+                  <path d="M13 11L15 8H21L23 11" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                  <circle cx="18" cy="19" r="5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+                  <circle cx="18" cy="19" r="2.2" fill="#4A3B32"></circle>
+                  <circle cx="25.5" cy="14.5" r="1.3" fill="#F28482"></circle>
+                </svg>
+              </div>
+              <!-- Daisy Flower -->
+              <div class="w-12 h-12 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] flex items-center justify-center -rotate-3">
+                <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+                  <circle cx="18" cy="9" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                  <circle cx="26.5" cy="15" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                  <circle cx="23.5" cy="24.5" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                  <circle cx="12.5" cy="24.5" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                  <circle cx="9.5" cy="15" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                  <circle cx="18" cy="18" r="4.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="1.8"></circle>
+                </svg>
+              </div>
+              <!-- Heart -->
+              <div class="w-12 h-12 rounded-full bg-butter-white border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] flex items-center justify-center rotate-6">
+                <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+                  <path d="M18 28.5C18 28.5 7 21.5 7 14C7 10.6 9.6 8 13 8C15.1 8 17 9.1 18 10.8C19 9.1 20.9 8 23 8C26.4 8 29 10.6 29 14C29 21.5 18 28.5 18 28.5Z" fill="#F28482" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Headline & Subtitle -->
+            <div class="flex flex-col items-center gap-gutter-md">
+              <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-md" class="font-display text-display-md-mobile md:text-display-md text-caramel-brown text-balance">Say Cheezu, Jepret, dan Hidupkan Momenmu!</h1>
+
+              <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface-variant text-pretty max-w-md">Photo booth langsung di browser. Tanpa instal aplikasi, tanpa antre.</p>
+            </div>
+
+            <!-- CTA Buttons Stack -->
+            <div class="flex flex-col items-center gap-gutter-md w-full max-w-sm">
+              <!-- COMPONENT: button-primary -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown focus-visible:ring-offset-2 focus-visible:ring-offset-warm-cream transition-all duration-shutter-press ease-shutter-press">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Mulai Foto Sekarang - Gratis!</span>
+              </button>
+
+              <!-- COMPONENT: button-secondary -->
+              <button id="ldr-room" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-butter-white text-caramel-brown border-2 border-matcha-green shadow-[0_4px_0_#E6D8C5] hover:bg-secondary-container active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown focus-visible:ring-offset-2 focus-visible:ring-offset-warm-cream transition-all duration-shutter-press ease-shutter-press">
+                <span class="material-symbols-outlined text-[20px] text-on-secondary" aria-hidden="true">group</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Foto Bareng Teman (LDR Room)</span>
+              </button>
+            </div>
+
+            <!-- Three Small Pastel Trust Badges -->
+            <div class="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Tanpa instal</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Gratis</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">qr_code_2</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Bayar via QRIS</span>
+              </span>
+            </div>
+
+          </div>
+
+          <!-- Right Column (50% width): Large Rounded Window Card with Cozy Booth Illustration -->
+          <div class="relative flex justify-center">
+            <div class="relative w-full max-w-[520px] bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md" style="border-radius: 32px;">
+              <!-- Decorative Daisy Sticker Top-Right -->
+              <svg class="w-12 h-12 -top-5 -right-4 absolute rotate-12 pointer-events-none z-10" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <circle cx="24" cy="11" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+                <circle cx="36" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+                <circle cx="32" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+                <circle cx="16" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+                <circle cx="12" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+                <circle cx="24" cy="23" r="6.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"></circle>
+              </svg>
+
+              <!-- Decorative Cheese Sticker Bottom-Left -->
+              <svg class="w-12 h-12 -bottom-4 -left-4 absolute -rotate-12 pointer-events-none z-10" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <path d="M8 34L24 10L42 28L38 38H10L8 34Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                <circle cx="20" cy="27" r="2.2" fill="#4A3B32"></circle>
+                <circle cx="28" cy="27" r="2.2" fill="#4A3B32"></circle>
+                <path d="M22 30.5C23 32 25 32 26 30.5" stroke="#4A3B32" stroke-width="1.8" stroke-linecap="round"></path>
+                <circle cx="33" cy="22" r="2.5" fill="#FFDDB8"></circle>
+              </svg>
+
+              <!-- Window Card Top Dots -->
+              <div class="flex items-center justify-between px-gutter-sm pb-gutter-sm">
+                <div class="flex items-center gap-1.5" aria-hidden="true">
+                  <span class="w-3 h-3 rounded-full bg-strawberry-pink border-2 border-caramel-brown"></span>
+                  <span class="w-3 h-3 rounded-full bg-cheddar-yellow border-2 border-caramel-brown"></span>
+                  <span class="w-3 h-3 rounded-full bg-matcha-green border-2 border-caramel-brown"></span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">studio.cheezu.id</span>
+              </div>
+
+              <!-- Cozy Outdoor Photo Booth Illustration -->
+              <div class="w-full aspect-square rounded-xl border-2 border-caramel-brown overflow-hidden bg-surface-container">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCJ35quxVR0nddLw0sPt17bhUTeNOtQHzQVdHpafRPBEiVeO2nNOFd8CJ8MLcc9kmzsMHCMTW7kvbhfobQ8GBovYKM1O-9LhUtgBNV-AZSVXzlKPoeyihES7PUYYDOo3BDAiutoVuj5xTA4njGCrQ4zI56XhBk0ursSaxtivVIewWdVDAU5JF96HWFIitBFhtl7cmkb9J7lJwmwipxBp9VY9hqzMv5Mnee4blgsBtACDNuAy1d0pdzfVw" alt="Ilustrasi photo booth outdoor bergaya kafe Korea dengan tirai biru langit, tanaman pot, dan bunga daisy" class="w-full h-full object-cover">
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Bottom Section Preview: Contoh Hasil Frame -->
+      <section id="contoh-frame" class="max-w-[1160px] mx-auto px-page-margin pt-gutter-md pb-section">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-sm mb-gutter-lg">
+          <div>
+            <h2 data-component-id="typography-headline" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-caramel-brown">Contoh Hasil Frame</h2>
+            <p class="font-body text-body-md text-on-surface-variant">
+              <span data-design-text-token="body-md">Tiga gaya 4-cut strip favorit yang siap langsung kamu pakai di browser.</span>
+            </p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown">
+            <span data-design-text-token="label-md" class="font-label text-label-md">1x4 Vertical Strip</span>
+          </span>
+        </div>
+
+        <!-- Three Tactile 1x4 Vertical Photo Strip Previews -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-xl items-stretch">
+
+          <!-- Strip 1: Aesthetic Korea -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-caramel-brown">Aesthetic Korea</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown font-label text-label-sm">Populer</span>
+            </header>
+
+            <!-- 1x4 Strip Frame -->
+            <div class="bg-surface-container border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col gap-gutter-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Selfie cafe gaya Korea 1" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Selfie cafe gaya Korea 2" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZhVkKGrfSPaCFTzReZpsUtSO_f8C4ESK0qztAXyRYu6-wW3h76L7lJxOjw4swicT7biu_x44nsGKz6NRjGwx8iuFrWh1nHNrdH5iyM3T7FjaUd0BoD8kGDZ_03qupU5AO3xj7YxS6QiL3VebF085fojP79qUjVKpMMjImkhecz_17qDNfwbOZatCtCSezRUfFVTLySruFGD35D4hrrywzBKEswoc962gSuO9-Ykvx4hH1cpgrtIEtzbMh-w" alt="Selfie cafe gaya Korea 3" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSclI4xvdvcx2GWtXJiwxJI5-HwhsZKGEiSSJ7bGnlUJURr8sUa9xkgh7wLrq-qLZON9xrvZKBJ2P8JDL-K__pVlpeAkWZnUfxg2dMwXk6oNPJ7aTsMPqQaGi5s3mR_86KQa3JdpLy4zmewPgTMDxVi6FiP8M6MFLBRT2jKayeS-p2nLwJbwlNO6ZTmgUSy1jbvVg39YnK2zIfakdzPKcyDBiS9qmq6i9F59F5NarNOYul__BWX5xOgVU2" alt="Selfie cafe gaya Korea 4" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <div class="flex items-center justify-between pt-gutter-xs px-1">
+                <span data-design-text-token="label-sm" class="font-display text-label-sm text-caramel-brown">cheezu · seoul cafe</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">30.11.26</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Strip 2: Retro -->
+          <article data-component-id="card-elevated-retro" data-component-type="card" data-component-variant="elevated" class="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-caramel-brown">Retro</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown font-label text-label-sm">90s Film</span>
+            </header>
+
+            <!-- 1x4 Strip Frame -->
+            <div class="bg-cheddar-yellow border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col gap-gutter-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBu9HrCM8fnL7IxGgPvAPCvmbbbNbLJU8KCMkztcSImZO2q9bc1OJivNzMoqH3QsI0jnZvIWPipZEnEozwxAK_ExyUEOwfBujXfAQQMXbqEQdqR_rpbEviryleM2ckPiLBxSEwCbIQLahnJ5alaroyj_dN9v-a3VOlRsZKSbCsCjzZRyShwaOYc_bleO9RheisxjfCO69wUvE3ZzaogSMXBc-7enejUzgv3AJFBq3oel17kjmsvD7xxffmd" alt="Selfie retro 1" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNKCDZPEnGb-uVxi2RV174YqlJoN9fRQGCG0BN-3KtrNSIlx6EW317Vt8ZRI_iGfX6HXu1fAUo-r7BxujRfghLAtuR7P4kkoAwHdEYV3UmMnkXxHKwalX78NW-J5jNONJ6vYPSPzKqfE9YspX_5JWoUrrN2KfzF1ajvli6OWX7JrODdnbfhRUA4Sf1CLcneWcOpEhka-uniDc0UUNIcYtkI5AxlC_w6obzh_Pv3HuObiRMVbRlnHt5qVM" alt="Selfie retro 2" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Selfie retro 3" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBu9HrCM8fnL7IxGgPvAPCvmbbbNbLJU8KCMkztcSImZO2q9bc1OJivNzMoqH3QsI0jnZvIWPipZEnEozwxAK_ExyUEOwfBujXfAQQMXbqEQdqR_rpbEviryleM2ckPiLBxSEwCbIQLahnJ5alaroyj_dN9v-a3VOlRsZKSbCsCjzZRyShwaOYc_bleO9RheisxjfCO69wUvE3ZzaogSMXBc-7enejUzgv3AJFBq3oel17kjmsvD7xxffmd" alt="Selfie retro 4" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <div class="flex items-center justify-between pt-gutter-xs px-1">
+                <span data-design-text-token="label-sm" class="font-display text-label-sm text-on-primary">cheezu · warm film</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">04 CUTS</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Strip 3: Minimalis -->
+          <article data-component-id="card-elevated-minimalis" data-component-type="card" data-component-variant="elevated" class="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-caramel-brown">Minimalis</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm">Clean</span>
+            </header>
+
+            <!-- 1x4 Strip Frame -->
+            <div class="bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col gap-gutter-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZhVkKGrfSPaCFTzReZpsUtSO_f8C4ESK0qztAXyRYu6-wW3h76L7lJxOjw4swicT7biu_x44nsGKz6NRjGwx8iuFrWh1nHNrdH5iyM3T7FjaUd0BoD8kGDZ_03qupU5AO3xj7YxS6QiL3VebF085fojP79qUjVKpMMjImkhecz_17qDNfwbOZatCtCSezRUfFVTLySruFGD35D4hrrywzBKEswoc962gSuO9-Ykvx4hH1cpgrtIEtzbMh-w" alt="Selfie minimalis 1" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSclI4xvdvcx2GWtXJiwxJI5-HwhsZKGEiSSJ7bGnlUJURr8sUa9xkgh7wLrq-qLZON9xrvZKBJ2P8JDL-K__pVlpeAkWZnUfxg2dMwXk6oNPJ7aTsMPqQaGi5s3mR_86KQa3JdpLy4zmewPgTMDxVi6FiP8M6MFLBRT2jKayeS-p2nLwJbwlNO6ZTmgUSy1jbvVg39YnK2zIfakdzPKcyDBiS9qmq6i9F59F5NarNOYul__BWX5xOgVU2" alt="Selfie minimalis 2" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Selfie minimalis 3" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNKCDZPEnGb-uVxi2RV174YqlJoN9fRQGCG0BN-3KtrNSIlx6EW317Vt8ZRI_iGfX6HXu1fAUo-r7BxujRfghLAtuR7P4kkoAwHdEYV3UmMnkXxHKwalX78NW-J5jNONJ6vYPSPzKqfE9YspX_5JWoUrrN2KfzF1ajvli6OWX7JrODdnbfhRUA4Sf1CLcneWcOpEhka-uniDc0UUNIcYtkI5AxlC_w6obzh_Pv3HuObiRMVbRlnHt5qVM" alt="Selfie minimalis 4" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <div class="flex items-center justify-between pt-gutter-xs px-1">
+                <span data-design-text-token="label-sm" class="font-display text-label-sm text-caramel-brown">studio.cheezu.id</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">oat edition</span>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+</body></html>
+
+<!-- cheezu — Pilih Layout & Frame -->
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cheezu — Pilih Layout &amp; Frame</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FAF6F0',
+        'butter-white': '#FFFDF9',
+        'caramel-brown': '#4A3B32',
+        'muted-cocoa': '#8C7A6B',
+        'cheddar-yellow': '#F59E0B',
+        'matcha-green': '#84A98C',
+        'strawberry-pink': '#F28482',
+        'oat-shadow': '#E6D8C5',
+        'primary': '#F59E0B',
+        'on-primary': '#2A1700',
+        'primary-container': '#FFDDB8',
+        'on-primary-container': '#2A1700',
+        'secondary': '#84A98C',
+        'on-secondary': '#153721',
+        'secondary-container': '#D3FBDA',
+        'on-secondary-container': '#00210E',
+        'tertiary': '#F28482',
+        'on-tertiary': '#410006',
+        'tertiary-container': '#FFDAD8',
+        'on-tertiary-container': '#410006',
+        'surface': '#FAF6F0',
+        'surface-card': '#FFFDF9',
+        'surface-container': '#FFEEDE',
+        'on-surface': '#4A3B32',
+        'on-surface-variant': '#6C5B51',
+        'outline': '#4A3B32',
+        'outline-variant': '#E6D8C5',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'shutter-press': '100ms',
+        'sticker-pop': '280ms',
+        'card-enter': '240ms',
+        'card-exit': '160ms',
+      },
+      transitionDelay: {
+        'shutter-press': '0ms',
+        'sticker-pop': '0ms',
+        'card-enter': '0ms',
+        'card-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'shutter-press': 'ease-out',
+        'sticker-pop': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-warm-cream text-caramel-brown font-body antialiased selection:bg-primary-container selection:text-caramel-brown">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Header Bar -->
+    <header class="w-full bg-warm-cream border-b-2 border-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-page-margin py-gutter-md grid grid-cols-3 items-center gap-gutter-md">
+        <div class="flex items-center justify-start">
+          <!-- COMPONENT: button-secondary -->
+          <a href="../landing/CheezuLanding.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Kembali</span>
+          </a>
+        </div>
+
+        <div class="flex items-center justify-center text-center">
+          <h1 data-component-id="typography-headline" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-md" class="font-headline text-headline-md text-caramel-brown">Pilih Layout &amp; Frame</h1>
+        </div>
+
+        <div class="flex items-center justify-end">
+          <!-- COMPONENT: badge-step -->
+          <span data-component-id="badge-step" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Langkah 1 dari 3</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Split Layout -->
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-page-margin pt-gutter-lg pb-section">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left Panel (40% width -> 5 of 12 cols) -->
+        <section aria-labelledby="heading-tata-letak" class="lg:col-span-5 flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 id="heading-tata-letak" data-design-text-token="headline-md" class="font-headline text-headline-md text-caramel-brown">Pilih Tata Letak</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">3 format tersedia</span>
+          </div>
+
+          <!-- Three Large Selectable Layout Cards -->
+          <div class="grid grid-cols-3 gap-gutter-md">
+            <!-- Selected: Strip 1x4 -->
+            <div role="button" tabindex="0" aria-pressed="true" data-component-id="card-layout-selected" data-component-type="card" data-component-variant="interactive" class="relative cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col items-center gap-gutter-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <span class="w-5 h-5 rounded-full bg-cheddar-yellow border-2 border-caramel-brown flex items-center justify-center absolute -top-2 -right-2" aria-hidden="true">
+                <span class="material-symbols-outlined text-[13px] text-on-primary">check</span>
+              </span>
+              <!-- Wireframe Icon: Strip 1x4 -->
+              <div class="w-10 h-20 rounded-sm bg-butter-white border-2 border-caramel-brown p-1 flex flex-col gap-1" aria-hidden="true">
+                <span class="flex-1 w-full rounded-sm bg-cheddar-yellow border border-caramel-brown"></span>
+                <span class="flex-1 w-full rounded-sm bg-cheddar-yellow border border-caramel-brown"></span>
+                <span class="flex-1 w-full rounded-sm bg-cheddar-yellow border border-caramel-brown"></span>
+                <span class="flex-1 w-full rounded-sm bg-cheddar-yellow border border-caramel-brown"></span>
+              </div>
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-primary-container">Strip 1x4</span>
+            </div>
+
+            <!-- Unselected: Horizontal -->
+            <div role="button" tabindex="0" aria-pressed="false" data-component-id="card-layout-horizontal" data-component-type="card" data-component-variant="interactive" class="cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col items-center justify-between gap-gutter-sm text-center hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_2px_0_#E6D8C5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <!-- Wireframe Icon: Horizontal -->
+              <div class="w-20 h-12 my-auto rounded-sm bg-warm-cream border-2 border-caramel-brown p-1 flex items-center gap-1" aria-hidden="true">
+                <span class="flex-1 h-full rounded-sm bg-surface-container border border-caramel-brown"></span>
+                <span class="flex-1 h-full rounded-sm bg-surface-container border border-caramel-brown"></span>
+                <span class="flex-1 h-full rounded-sm bg-surface-container border border-caramel-brown"></span>
+                <span class="flex-1 h-full rounded-sm bg-surface-container border border-caramel-brown"></span>
+              </div>
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown">Horizontal</span>
+            </div>
+
+            <!-- Unselected: Grid 2x2 -->
+            <div role="button" tabindex="0" aria-pressed="false" data-component-id="card-layout-grid" data-component-type="card" data-component-variant="interactive" class="cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col items-center justify-between gap-gutter-sm text-center hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_2px_0_#E6D8C5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <!-- Wireframe Icon: Grid 2x2 -->
+              <div class="w-16 h-16 my-auto rounded-sm bg-warm-cream border-2 border-caramel-brown p-1 grid grid-cols-2 gap-1" aria-hidden="true">
+                <span class="rounded-sm bg-surface-container border border-caramel-brown"></span>
+                <span class="rounded-sm bg-surface-container border border-caramel-brown"></span>
+                <span class="rounded-sm bg-surface-container border border-caramel-brown"></span>
+                <span class="rounded-sm bg-surface-container border border-caramel-brown"></span>
+              </div>
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown">Grid 2x2</span>
+            </div>
+          </div>
+
+          <!-- Live Miniature Preview of Selected 1x4 Strip Frame -->
+          <div class="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col items-center gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-caramel-brown">Pratinjau Strip 1x4</span>
+              <span data-design-text-token="label-sm" class="px-2.5 py-0.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm">Event · Rp10.000</span>
+            </div>
+
+            <div class="w-44 bg-tertiary-container border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col gap-2 shadow-[0_4px_0_#E6D8C5]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Slot foto 1" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Slot foto 2" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZhVkKGrfSPaCFTzReZpsUtSO_f8C4ESK0qztAXyRYu6-wW3h76L7lJxOjw4swicT7biu_x44nsGKz6NRjGwx8iuFrWh1nHNrdH5iyM3T7FjaUd0BoD8kGDZ_03qupU5AO3xj7YxS6QiL3VebF085fojP79qUjVKpMMjImkhecz_17qDNfwbOZatCtCSezRUfFVTLySruFGD35D4hrrywzBKEswoc962gSuO9-Ykvx4hH1cpgrtIEtzbMh-w" alt="Slot foto 3" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSclI4xvdvcx2GWtXJiwxJI5-HwhsZKGEiSSJ7bGnlUJURr8sUa9xkgh7wLrq-qLZON9xrvZKBJ2P8JDL-K__pVlpeAkWZnUfxg2dMwXk6oNPJ7aTsMPqQaGi5s3mR_86KQa3JdpLy4zmewPgTMDxVi6FiP8M6MFLBRT2jKayeS-p2nLwJbwlNO6ZTmgUSy1jbvVg39YnK2zIfakdzPKcyDBiS9qmq6i9F59F5NarNOYul__BWX5xOgVU2" alt="Slot foto 4" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <div class="flex items-center justify-between pt-1 px-0.5">
+                <span data-design-text-token="label-sm" class="font-display text-label-sm text-on-tertiary-container">cheezu · event</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-tertiary-container">2026</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Panel (60% width -> 7 of 12 cols) -->
+        <section aria-labelledby="heading-pilih-frame" class="lg:col-span-7 flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 id="heading-pilih-frame" data-design-text-token="headline-md" class="font-headline text-headline-md text-caramel-brown">Pilih Tema Frame</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">6 frame unggulan</span>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div class="flex flex-wrap items-center gap-gutter-sm" role="tablist" aria-label="Kategori frame">
+              <button type="button" role="tab" aria-selected="true" class="px-4 py-1.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-md">Semua</button>
+              <button type="button" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Korea</button>
+              <button type="button" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Retro</button>
+              <button type="button" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Minimalis</button>
+              <button type="button" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Birthday</button>
+              <button type="button" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Event</button>
+              <button type="button" role="tab" aria-selected="false" class="px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Wedding</button>
+            </div>
+          </div>
+
+          <!-- 3x2 Grid of Frame Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-gutter-md items-stretch">
+
+            <!-- Free Frame 1: Aesthetic Korea -->
+            <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left hover:-translate-y-0.5 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <div class="w-full aspect-[4/3] rounded-md bg-surface-container border-2 border-caramel-brown overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Frame Aesthetic Korea" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1.5 w-full">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-caramel-brown">Aesthetic Korea</h3>
+                <span class="self-start px-3 py-0.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown font-label text-label-sm">FREE</span>
+              </div>
+            </div>
+
+            <!-- Free Frame 2: Retro -->
+            <div role="button" tabindex="0" data-component-id="card-interactive-retro" data-component-type="card" data-component-variant="interactive" class="cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left hover:-translate-y-0.5 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <div class="w-full aspect-[4/3] rounded-md bg-primary-container border-2 border-caramel-brown overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBu9HrCM8fnL7IxGgPvAPCvmbbbNbLJU8KCMkztcSImZO2q9bc1OJivNzMoqH3QsI0jnZvIWPipZEnEozwxAK_ExyUEOwfBujXfAQQMXbqEQdqR_rpbEviryleM2ckPiLBxSEwCbIQLahnJ5alaroyj_dN9v-a3VOlRsZKSbCsCjzZRyShwaOYc_bleO9RheisxjfCO69wUvE3ZzaogSMXBc-7enejUzgv3AJFBq3oel17kjmsvD7xxffmd" alt="Frame Retro" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1.5 w-full">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-caramel-brown">Retro</h3>
+                <span class="self-start px-3 py-0.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown font-label text-label-sm">FREE</span>
+              </div>
+            </div>
+
+            <!-- Free Frame 3: Minimalis -->
+            <div role="button" tabindex="0" data-component-id="card-interactive-minimalis" data-component-type="card" data-component-variant="interactive" class="cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left hover:-translate-y-0.5 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <div class="w-full aspect-[4/3] rounded-md bg-warm-cream border-2 border-caramel-brown overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZhVkKGrfSPaCFTzReZpsUtSO_f8C4ESK0qztAXyRYu6-wW3h76L7lJxOjw4swicT7biu_x44nsGKz6NRjGwx8iuFrWh1nHNrdH5iyM3T7FjaUd0BoD8kGDZ_03qupU5AO3xj7YxS6QiL3VebF085fojP79qUjVKpMMjImkhecz_17qDNfwbOZatCtCSezRUfFVTLySruFGD35D4hrrywzBKEswoc962gSuO9-Ykvx4hH1cpgrtIEtzbMh-w" alt="Frame Minimalis" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1.5 w-full">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-caramel-brown">Minimalis</h3>
+                <span class="self-start px-3 py-0.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown font-label text-label-sm">FREE</span>
+              </div>
+            </div>
+
+            <!-- Premium Frame 4: Birthday - Rp5.000 -->
+            <div role="button" tabindex="0" data-component-id="card-interactive-birthday" data-component-type="card" data-component-variant="interactive" class="cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left hover:-translate-y-0.5 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <div class="w-full aspect-[4/3] rounded-md bg-tertiary-container border-2 border-caramel-brown overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNKCDZPEnGb-uVxi2RV174YqlJoN9fRQGCG0BN-3KtrNSIlx6EW317Vt8ZRI_iGfX6HXu1fAUo-r7BxujRfghLAtuR7P4kkoAwHdEYV3UmMnkXxHKwalX78NW-J5jNONJ6vYPSPzKqfE9YspX_5JWoUrrN2KfzF1ajvli6OWX7JrODdnbfhRUA4Sf1CLcneWcOpEhka-uniDc0UUNIcYtkI5AxlC_w6obzh_Pv3HuObiRMVbRlnHt5qVM" alt="Frame Birthday" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1.5 w-full">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-caramel-brown">Birthday</h3>
+                <span class="self-start px-3 py-0.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm tabular-nums">Rp5.000</span>
+              </div>
+            </div>
+
+            <!-- Premium Frame 5: Event - Rp10.000 (Selected) -->
+            <div role="button" tabindex="0" aria-pressed="true" data-component-id="card-interactive-event" data-component-type="card" data-component-variant="interactive" class="relative cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <span class="w-6 h-6 rounded-full bg-cheddar-yellow border-2 border-caramel-brown flex items-center justify-center absolute -top-2.5 -right-2.5 z-10" aria-hidden="true">
+                <span class="material-symbols-outlined text-[15px] text-on-primary">check</span>
+              </span>
+              <div class="w-full aspect-[4/3] rounded-md bg-butter-white border-2 border-caramel-brown overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Frame Event" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1.5 w-full">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-primary-container">Event</h3>
+                <span class="self-start px-3 py-0.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm tabular-nums">Rp10.000</span>
+              </div>
+            </div>
+
+            <!-- Premium Frame 6: Wedding - Rp20.000 -->
+            <div role="button" tabindex="0" data-component-id="card-interactive-wedding" data-component-type="card" data-component-variant="interactive" class="cursor-pointer bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col justify-between gap-gutter-sm text-left hover:-translate-y-0.5 hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <div class="w-full aspect-[4/3] rounded-md bg-secondary-container border-2 border-caramel-brown overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSclI4xvdvcx2GWtXJiwxJI5-HwhsZKGEiSSJ7bGnlUJURr8sUa9xkgh7wLrq-qLZON9xrvZKBJ2P8JDL-K__pVlpeAkWZnUfxg2dMwXk6oNPJ7aTsMPqQaGi5s3mR_86KQa3JdpLy4zmewPgTMDxVi6FiP8M6MFLBRT2jKayeS-p2nLwJbwlNO6ZTmgUSy1jbvVg39YnK2zIfakdzPKcyDBiS9qmq6i9F59F5NarNOYul__BWX5xOgVU2" alt="Frame Wedding" class="w-full h-full object-cover">
+              </div>
+              <div class="flex flex-col gap-1.5 w-full">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-caramel-brown">Wedding</h3>
+                <span class="self-start px-3 py-0.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm tabular-nums">Rp20.000</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Floating Checkout Card / Overlay Anchored Bottom-Right -->
+          <div class="flex justify-end pt-gutter-sm">
+            <aside aria-label="Pembayaran Frame Premium" class="w-full sm:w-[440px] bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex items-center gap-gutter-md">
+              <!-- Crisp Square QR Code Graphic -->
+              <div class="shrink-0 w-24 h-24 rounded-md bg-butter-white border-2 border-caramel-brown p-1.5 flex items-center justify-center" aria-label="Kode QRIS Midtrans">
+                <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
+                  <rect x="4" y="4" width="18" height="18" rx="2" stroke="#4A3B32" stroke-width="3" fill="#FFFDF9"></rect>
+                  <rect x="9" y="9" width="8" height="8" rx="1" fill="#4A3B32"></rect>
+                  <rect x="42" y="4" width="18" height="18" rx="2" stroke="#4A3B32" stroke-width="3" fill="#FFFDF9"></rect>
+                  <rect x="47" y="9" width="8" height="8" rx="1" fill="#4A3B32"></rect>
+                  <rect x="4" y="42" width="18" height="18" rx="2" stroke="#4A3B32" stroke-width="3" fill="#FFFDF9"></rect>
+                  <rect x="9" y="47" width="8" height="8" rx="1" fill="#4A3B32"></rect>
+                  <rect x="27" y="6" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="34" y="6" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="27" y="14" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="34" y="18" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="6" y="27" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="14" y="27" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="10" y="34" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="27" y="27" width="10" height="10" rx="2" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"></rect>
+                  <rect x="42" y="27" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="52" y="27" width="8" height="4" fill="#4A3B32"></rect>
+                  <rect x="46" y="34" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="27" y="42" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="34" y="46" width="4" height="4" fill="#4A3B32"></rect>
+                  <rect x="42" y="42" width="6" height="6" fill="#4A3B32"></rect>
+                  <rect x="54" y="42" width="6" height="4" fill="#4A3B32"></rect>
+                  <rect x="27" y="54" width="8" height="6" fill="#4A3B32"></rect>
+                  <rect x="42" y="54" width="4" height="6" fill="#4A3B32"></rect>
+                  <rect x="52" y="52" width="8" height="8" fill="#4A3B32"></rect>
+                </svg>
+              </div>
+
+              <div class="flex-1 flex flex-col gap-2 min-w-0">
+                <div>
+                  <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown leading-snug">Frame Premium Dipilih: Event - Rp10.000</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Bayar instan via QRIS Midtrans</p>
+                </div>
+
+                <!-- COMPONENT: button-primary -->
+                <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg">Lanjut - Mulai Foto</span>
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                </button>
+              </div>
+            </aside>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>
+
+<!-- cheezu — Studio Booth -->
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cheezu — Studio Booth</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FAF6F0',
+        'butter-white': '#FFFDF9',
+        'caramel-brown': '#4A3B32',
+        'muted-cocoa': '#8C7A6B',
+        'cheddar-yellow': '#F59E0B',
+        'matcha-green': '#84A98C',
+        'strawberry-pink': '#F28482',
+        'oat-shadow': '#E6D8C5',
+        'primary': '#F59E0B',
+        'on-primary': '#2A1700',
+        'primary-container': '#FFDDB8',
+        'on-primary-container': '#2A1700',
+        'secondary': '#84A98C',
+        'on-secondary': '#153721',
+        'secondary-container': '#D3FBDA',
+        'on-secondary-container': '#00210E',
+        'tertiary': '#F28482',
+        'on-tertiary': '#410006',
+        'tertiary-container': '#FFDAD8',
+        'on-tertiary-container': '#410006',
+        'surface': '#FAF6F0',
+        'surface-card': '#FFFDF9',
+        'surface-container': '#FFEEDE',
+        'on-surface': '#4A3B32',
+        'on-surface-variant': '#6C5B51',
+        'outline': '#4A3B32',
+        'outline-variant': '#E6D8C5',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'shutter-press': '100ms',
+        'sticker-pop': '280ms',
+        'card-enter': '240ms',
+        'card-exit': '160ms',
+      },
+      transitionDelay: {
+        'shutter-press': '0ms',
+        'sticker-pop': '0ms',
+        'card-enter': '0ms',
+        'card-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'shutter-press': 'ease-out',
+        'sticker-pop': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-warm-cream text-caramel-brown font-body antialiased selection:bg-primary-container selection:text-caramel-brown">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Minimal Studio Header -->
+    <header class="w-full bg-warm-cream border-b-2 border-outline-variant">
+      <div class="max-w-[1360px] mx-auto px-page-margin py-gutter-sm grid grid-cols-3 items-center gap-gutter-md">
+        <div class="flex items-center justify-start">
+          <a href="../select-frame/PilihLayoutFrame.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Kembali</span>
+          </a>
+        </div>
+
+        <div class="flex items-center justify-center gap-gutter-sm">
+          <span data-design-text-token="headline-md" class="font-display text-headline-md text-caramel-brown">cheezu</span>
+          <span class="px-3 py-0.5 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-sm text-caramel-brown">Frame: Event</span>
+        </div>
+
+        <div class="flex items-center justify-end">
+          <span data-component-id="badge-step" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Langkah 2 dari 3</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Studio Workspace -->
+    <main class="flex-1 max-w-[1360px] w-full mx-auto px-page-margin py-gutter-md flex flex-col gap-gutter-lg">
+
+      <!-- Upper Studio Grid: Left Floating Dock + Center Main Canvas -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- Left Floating Vertical Toolbar (2 cols) -->
+        <aside aria-label="Alat Studio" class="lg:col-span-2 flex justify-center lg:justify-start">
+          <div class="w-full max-w-[168px] bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm flex flex-col gap-1">
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard_customize</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kombo</span>
+            </div>
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">grid_on</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kisi</span>
+            </div>
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center justify-between gap-2 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">layers</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Lapisan</span>
+              </div>
+              <span class="inline-flex items-center justify-center min-w-6 h-5 px-1.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm">4</span>
+            </div>
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">auto_fix_high</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Filter</span>
+            </div>
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">face_retouching_natural</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Filter Wajah</span>
+            </div>
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">flare</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Pendar</span>
+            </div>
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sentiment_satisfied</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Stiker</span>
+            </div>
+            <div role="button" tabindex="0" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-surface-container text-caramel-brown transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">filter_frames</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Bingkai</span>
+            </div>
+            <div role="button" tabindex="0" aria-pressed="true" class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-md bg-primary-container border-2 border-cheddar-yellow text-on-primary-container transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">wb_sunny</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">Ring Light</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Main Canvas Area (10 cols) -->
+        <section aria-label="Kanvas Studio Kamera" class="lg:col-span-10 flex flex-col items-center gap-gutter-md">
+
+          <!-- Top Camera Control Bar -->
+          <div class="bg-butter-white border-2 border-caramel-brown rounded-full shadow-[0_4px_0_#E6D8C5] px-gutter-md py-gutter-sm flex flex-wrap items-center justify-center gap-gutter-sm">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown font-label text-label-md tabular-nums">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+              <span>2 / 4 Foto</span>
+            </span>
+            <button type="button" class="px-3.5 py-1 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md tabular-nums">1x</button>
+            <button type="button" aria-pressed="true" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">flip</span>
+              <span>Mirror</span>
+            </button>
+            <button type="button" class="px-3.5 py-1 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Auto</button>
+            <button type="button" aria-pressed="true" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-primary-container text-on-primary-container border-2 border-cheddar-yellow ring-2 ring-primary-container font-label text-label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">light_mode</span>
+              <span>Warm Ring Light</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">fullscreen</span>
+              <span>Layar Penuh</span>
+            </button>
+          </div>
+
+          <!-- Center Stage: Interactive 1x4 Vertical Photo Strip Frame -->
+          <div class="w-full flex justify-center py-gutter-xs">
+            <div class="w-80 bg-tertiary-container border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between px-1">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-tertiary-container">Frame: Event</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-tertiary-container">1x4 Strip</span>
+              </div>
+
+              <!-- Slot 1: Captured Warm-Toned Portrait -->
+              <div class="relative w-full aspect-[4/3] rounded-md border-2 border-caramel-brown overflow-hidden bg-butter-white">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Hasil foto slot 1" class="w-full h-full object-cover">
+                <span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown flex items-center justify-center" aria-label="Slot 1 selesai">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+                </span>
+              </div>
+
+              <!-- Slot 2: Active Live Webcam Preview + Countdown 3 -->
+              <div class="relative w-full aspect-[4/3] rounded-md border-2 border-cheddar-yellow ring-4 ring-primary-container overflow-hidden bg-butter-white">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Pratinjau kamera langsung slot 2" class="w-full h-full object-cover">
+                <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-2">
+                  <div class="w-16 h-16 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] flex items-center justify-center">
+                    <span data-design-text-token="display-md" class="font-display text-display-md tabular-nums">3</span>
+                  </div>
+                  <span data-design-text-token="label-md" class="px-3 py-1 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown font-label text-label-md">Siap-siap... Cheezu!</span>
+                </div>
+              </div>
+
+              <!-- Slot 3: Empty Cream Slot -->
+              <div class="w-full aspect-[4/3] rounded-md bg-warm-cream border-2 border-dashed border-caramel-brown flex flex-col items-center justify-center gap-1">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">photo_camera</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Slot 3</span>
+              </div>
+
+              <!-- Slot 4: Empty Cream Slot -->
+              <div class="w-full aspect-[4/3] rounded-md bg-warm-cream border-2 border-dashed border-caramel-brown flex flex-col items-center justify-center gap-1">
+                <span class="material-symbols-outlined text-[22px] text-on-surface-variant" aria-hidden="true">photo_camera</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Slot 4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Shutter Control Bar -->
+          <div class="bg-butter-white border-2 border-caramel-brown rounded-full shadow-[0_6px_0_#E6D8C5] px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-center gap-gutter-sm">
+            <button type="button" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md tabular-nums">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">timer</span>
+              <span>3 dtk</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md tabular-nums">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+              <span>1 dtk</span>
+            </button>
+
+            <!-- Central Cheddar Yellow Pill CTA: Say Cheezu! -->
+            <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Say Cheezu!</span>
+            </button>
+
+            <button type="button" class="px-3.5 py-2 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Foto Tunggal</button>
+            <button type="button" class="px-3.5 py-2 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Langsung</button>
+            <button type="button" class="px-3.5 py-2 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown hover:bg-matcha-green font-label text-label-md">Simpan</button>
+            <button type="button" class="px-3.5 py-2 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md">Baru</button>
+          </div>
+
+        </section>
+
+      </div>
+
+      <!-- Bottom Hybrid Slot Strip ("SLOT ANDA") -->
+      <section aria-labelledby="heading-slot-anda" class="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 id="heading-slot-anda" data-design-text-token="label-lg" class="font-label text-label-lg text-caramel-brown tracking-wider uppercase">SLOT ANDA</h2>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Jepret langsung atau unggah foto manual ke tiap slot</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <!-- Slot 1 Card -->
+          <div class="bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Thumbnail Slot 1" class="w-12 h-12 rounded-sm object-cover border-2 border-caramel-brown">
+              <div class="flex flex-col">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown">Slot 1</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-secondary-container">Terisi</span>
+              </div>
+            </div>
+            <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">upload</span>
+              <span>Unggah</span>
+            </button>
+          </div>
+
+          <!-- Slot 2 Card -->
+          <div class="bg-primary-container border-2 border-cheddar-yellow rounded-lg p-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Thumbnail Slot 2" class="w-12 h-12 rounded-sm object-cover border-2 border-caramel-brown">
+              <div class="flex flex-col">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-primary-container">Slot 2</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container">Aktif</span>
+              </div>
+            </div>
+            <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">upload</span>
+              <span>Unggah</span>
+            </button>
+          </div>
+
+          <!-- Slot 3 Card -->
+          <div class="bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-12 h-12 rounded-sm bg-butter-white border-2 border-dashed border-caramel-brown flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">add_photo_alternate</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown">Slot 3</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Kosong</span>
+              </div>
+            </div>
+            <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">upload</span>
+              <span>Unggah</span>
+            </button>
+          </div>
+
+          <!-- Slot 4 Card -->
+          <div class="bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-12 h-12 rounded-sm bg-butter-white border-2 border-dashed border-caramel-brown flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">add_photo_alternate</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown">Slot 4</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Kosong</span>
+              </div>
+            </div>
+            <button type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">upload</span>
+              <span>Unggah</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+</body></html>
+
+<!-- cheezu — Realtime LDR Room -->
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cheezu — Realtime LDR Room</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FAF6F0',
+        'butter-white': '#FFFDF9',
+        'caramel-brown': '#4A3B32',
+        'muted-cocoa': '#8C7A6B',
+        'cheddar-yellow': '#F59E0B',
+        'matcha-green': '#84A98C',
+        'strawberry-pink': '#F28482',
+        'oat-shadow': '#E6D8C5',
+        'primary': '#F59E0B',
+        'on-primary': '#2A1700',
+        'primary-container': '#FFDDB8',
+        'on-primary-container': '#2A1700',
+        'secondary': '#84A98C',
+        'on-secondary': '#153721',
+        'secondary-container': '#D3FBDA',
+        'on-secondary-container': '#00210E',
+        'tertiary': '#F28482',
+        'on-tertiary': '#410006',
+        'tertiary-container': '#FFDAD8',
+        'on-tertiary-container': '#410006',
+        'surface': '#FAF6F0',
+        'surface-card': '#FFFDF9',
+        'surface-container': '#FFEEDE',
+        'on-surface': '#4A3B32',
+        'on-surface-variant': '#6C5B51',
+        'outline': '#4A3B32',
+        'outline-variant': '#E6D8C5',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'shutter-press': '100ms',
+        'sticker-pop': '280ms',
+        'card-enter': '240ms',
+        'card-exit': '160ms',
+      },
+      transitionDelay: {
+        'shutter-press': '0ms',
+        'sticker-pop': '0ms',
+        'card-enter': '0ms',
+        'card-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'shutter-press': 'ease-out',
+        'sticker-pop': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-warm-cream text-caramel-brown font-body antialiased selection:bg-primary-container selection:text-caramel-brown">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Status Bar -->
+    <header class="w-full max-w-[1280px] mx-auto px-page-margin pt-gutter-lg pb-gutter-sm">
+      <div class="bg-butter-white border-2 border-caramel-brown rounded-full shadow-[0_6px_0_#E6D8C5] px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../landing/CheezuLanding.html" aria-label="Kembali ke beranda" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container transition-colors duration-shutter-press">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          </a>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-caramel-brown">LDR Room | Kode: CZ-4F8K</span>
+            <button type="button" aria-label="Salin kode room CZ-4F8K" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow transition-colors duration-shutter-press">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center">
+          <span data-component-id="badge-ldr-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown">
+            <span class="w-2.5 h-2.5 rounded-full bg-butter-white border border-caramel-brown" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Tersambung - 42 ms</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-gutter-md flex flex-col justify-between gap-gutter-lg">
+
+      <!-- Main Dual-Camera Stage -->
+      <section aria-label="Panggung Kamera Ganda LDR" class="grid grid-cols-1 lg:grid-cols-11 gap-gutter-md items-center">
+
+        <!-- Left Card: Dimas - Cianjur (Strawberry Pink Border) -->
+        <article class="lg:col-span-4 bg-butter-white border-2 border-strawberry-pink ring-2 ring-strawberry-pink rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown font-label text-label-md">
+              <span class="w-2.5 h-2.5 rounded-full bg-error border border-caramel-brown" aria-hidden="true"></span>
+              <span>Dimas - Cianjur</span>
+            </span>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">videocam</span>
+          </div>
+
+          <div class="w-full aspect-[4/5] rounded-lg border-2 border-caramel-brown overflow-hidden bg-surface-container">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBu9HrCM8fnL7IxGgPvAPCvmbbbNbLJU8KCMkztcSImZO2q9bc1OJivNzMoqH3QsI0jnZvIWPipZEnEozwxAK_ExyUEOwfBujXfAQQMXbqEQdqR_rpbEviryleM2ckPiLBxSEwCbIQLahnJ5alaroyj_dN9v-a3VOlRsZKSbCsCjzZRyShwaOYc_bleO9RheisxjfCO69wUvE3ZzaogSMXBc-7enejUzgv3AJFBq3oel17kjmsvD7xxffmd" alt="Pratinjau kamera Dimas di Cianjur" class="w-full h-full object-cover">
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+              <span>Kamera aktif</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">HD 1080p</span>
+          </div>
+        </article>
+
+        <!-- Center Connector: WebRTC P2P + Synced Countdown 3 -->
+        <div class="lg:col-span-3 flex flex-col items-center justify-center gap-gutter-md py-gutter-md">
+          <!-- Dotted Line & WebRTC P2P Badge -->
+          <div class="w-full flex items-center gap-gutter-xs">
+            <div class="flex-1 border-t-2 border-dashed border-caramel-brown" aria-hidden="true"></div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown font-label text-label-sm whitespace-nowrap">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">sync</span>
+              <span>WebRTC P2P</span>
+            </span>
+            <div class="flex-1 border-t-2 border-dashed border-caramel-brown" aria-hidden="true"></div>
+          </div>
+
+          <!-- Large Circular Cheddar Yellow Countdown Timer -->
+          <div class="w-24 h-24 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_6px_0_#4A3B32] flex items-center justify-center">
+            <span data-design-text-token="display-lg" class="font-display text-display-lg tabular-nums">3</span>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-center max-w-[200px] text-pretty">
+            Hitung mundur tersinkron di kedua HP
+          </p>
+        </div>
+
+        <!-- Right Card: Pasangan - Bandung (Matcha Green Border) -->
+        <article class="lg:col-span-4 bg-butter-white border-2 border-matcha-green ring-2 ring-matcha-green rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-md">
+              <span class="w-2.5 h-2.5 rounded-full bg-error border border-caramel-brown" aria-hidden="true"></span>
+              <span>Pasangan - Bandung</span>
+            </span>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">videocam</span>
+          </div>
+
+          <div class="w-full aspect-[4/5] rounded-lg border-2 border-caramel-brown overflow-hidden bg-surface-container">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Pratinjau kamera Pasangan di Bandung" class="w-full h-full object-cover">
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+              <span>Kamera aktif</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">HD 1080p</span>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- Bottom Combined Strip Dock -->
+      <section aria-label="Hasil Foto Gabungan" class="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-1 text-center md:text-left">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-caramel-brown">Hasil foto gabungan — 1 foto, 2 lokasi berbeda</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Cianjur &amp; Bandung tersimpan dalam satu frame 4-cut secara realtime.</p>
+        </div>
+
+        <!-- Side-by-Side Dual-Frame Preview with "<3" Sticker -->
+        <div class="relative flex items-center gap-2 bg-surface-container border-2 border-caramel-brown rounded-lg p-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBu9HrCM8fnL7IxGgPvAPCvmbbbNbLJU8KCMkztcSImZO2q9bc1OJivNzMoqH3QsI0jnZvIWPipZEnEozwxAK_ExyUEOwfBujXfAQQMXbqEQdqR_rpbEviryleM2ckPiLBxSEwCbIQLahnJ5alaroyj_dN9v-a3VOlRsZKSbCsCjzZRyShwaOYc_bleO9RheisxjfCO69wUvE3ZzaogSMXBc-7enejUzgv3AJFBq3oel17kjmsvD7xxffmd" alt="Gabungan foto Dimas" class="w-24 h-20 object-cover rounded-sm border-2 border-caramel-brown">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Gabungan foto Pasangan" class="w-24 h-20 object-cover rounded-sm border-2 border-caramel-brown">
+          <!-- Cute "<3" Sticker in the Center -->
+          <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown font-display text-label-md -rotate-6 shadow-[0_2px_0_#4A3B32]">
+            &lt;3
+          </span>
+        </div>
+
+        <!-- Primary Strawberry-Pink Pill Button: Unduh Bersama -->
+        <button data-component-id="button-with-icon-strawberry" data-component-type="button" data-component-variant="with-icon" type="button" class="shrink-0 inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Unduh Bersama</span>
+        </button>
+      </section>
+
+    </main>
+
+  </div>
+
+
+</body></html>
+
+<!-- cheezu — Hasil Foto & Edit -->
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cheezu — Hasil Foto &amp; Edit</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FAF6F0',
+        'butter-white': '#FFFDF9',
+        'caramel-brown': '#4A3B32',
+        'muted-cocoa': '#8C7A6B',
+        'cheddar-yellow': '#F59E0B',
+        'matcha-green': '#84A98C',
+        'strawberry-pink': '#F28482',
+        'oat-shadow': '#E6D8C5',
+        'primary': '#F59E0B',
+        'on-primary': '#2A1700',
+        'primary-container': '#FFDDB8',
+        'on-primary-container': '#2A1700',
+        'secondary': '#84A98C',
+        'on-secondary': '#153721',
+        'secondary-container': '#D3FBDA',
+        'on-secondary-container': '#00210E',
+        'tertiary': '#F28482',
+        'on-tertiary': '#410006',
+        'tertiary-container': '#FFDAD8',
+        'on-tertiary-container': '#410006',
+        'surface': '#FAF6F0',
+        'surface-card': '#FFFDF9',
+        'surface-container': '#FFEEDE',
+        'on-surface': '#4A3B32',
+        'on-surface-variant': '#6C5B51',
+        'outline': '#4A3B32',
+        'outline-variant': '#E6D8C5',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'shutter-press': '100ms',
+        'sticker-pop': '280ms',
+        'card-enter': '240ms',
+        'card-exit': '160ms',
+      },
+      transitionDelay: {
+        'shutter-press': '0ms',
+        'sticker-pop': '0ms',
+        'card-enter': '0ms',
+        'card-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'shutter-press': 'ease-out',
+        'sticker-pop': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-warm-cream text-caramel-brown font-body antialiased selection:bg-primary-container selection:text-caramel-brown">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Banner -->
+    <header class="w-full max-w-[1200px] mx-auto px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-center">
+      <div class="inline-flex items-center gap-gutter-md">
+        <!-- Left Celebratory Daisy -->
+        <svg class="w-10 h-10 -rotate-12 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="11" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="36" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="32" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="16" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="12" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="24" cy="23" r="6.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"></circle>
+        </svg>
+
+        <div class="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">celebration</span>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md">Foto Kamu Sudah Jadi!</h1>
+        </div>
+
+        <!-- Right Celebratory Daisy -->
+        <svg class="w-10 h-10 rotate-12 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="11" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="36" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="32" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="16" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="12" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="24" cy="23" r="6.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"></circle>
+        </svg>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Layout -->
+    <main class="flex-1 max-w-[1200px] w-full mx-auto px-page-margin py-gutter-md">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left Column (45% width -> 5 of 12 cols): 1x4 Vertical Photo Strip Preview -->
+        <section aria-label="Pratinjau Strip Foto" class="lg:col-span-5 flex flex-col items-center gap-gutter-md">
+          <div class="relative w-72 bg-tertiary-container border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm">
+            <!-- Placed Daisy Sticker Top-Right -->
+            <svg class="w-10 h-10 -top-4 -right-4 absolute rotate-12 pointer-events-none z-10" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <circle cx="24" cy="11" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+              <circle cx="36" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+              <circle cx="32" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+              <circle cx="16" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+              <circle cx="12" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+              <circle cx="24" cy="23" r="6.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"></circle>
+            </svg>
+
+            <!-- Placed Cheese Sticker Bottom-Left -->
+            <svg class="w-10 h-10 bottom-8 -left-4 absolute -rotate-12 pointer-events-none z-10" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path d="M8 34L24 10L42 28L38 38H10L8 34Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+              <circle cx="20" cy="27" r="2.2" fill="#4A3B32"></circle>
+              <circle cx="28" cy="27" r="2.2" fill="#4A3B32"></circle>
+              <path d="M22 30.5C23 32 25 32 26 30.5" stroke="#4A3B32" stroke-width="1.8" stroke-linecap="round"></path>
+              <circle cx="33" cy="22" r="2.5" fill="#FFDDB8"></circle>
+            </svg>
+
+            <div class="bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex flex-col gap-2">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Potret teman 1" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Potret teman 2" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSclI4xvdvcx2GWtXJiwxJI5-HwhsZKGEiSSJ7bGnlUJURr8sUa9xkgh7wLrq-qLZON9xrvZKBJ2P8JDL-K__pVlpeAkWZnUfxg2dMwXk6oNPJ7aTsMPqQaGi5s3mR_86KQa3JdpLy4zmewPgTMDxVi6FiP8M6MFLBRT2jKayeS-p2nLwJbwlNO6ZTmgUSy1jbvVg39YnK2zIfakdzPKcyDBiS9qmq6i9F59F5NarNOYul__BWX5xOgVU2" alt="Potret teman 3" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZhVkKGrfSPaCFTzReZpsUtSO_f8C4ESK0qztAXyRYu6-wW3h76L7lJxOjw4swicT7biu_x44nsGKz6NRjGwx8iuFrWh1nHNrdH5iyM3T7FjaUd0BoD8kGDZ_03qupU5AO3xj7YxS6QiL3VebF085fojP79qUjVKpMMjImkhecz_17qDNfwbOZatCtCSezRUfFVTLySruFGD35D4hrrywzBKEswoc962gSuO9-Ykvx4hH1cpgrtIEtzbMh-w" alt="Potret teman 4" class="w-full aspect-[4/3] object-cover rounded-sm border-2 border-caramel-brown">
+            </div>
+
+            <!-- Subtle cheezu Logo Watermark at Bottom -->
+            <div class="flex items-center justify-between px-1 pt-1">
+              <span data-design-text-token="title-sm" class="font-display text-title-sm text-on-tertiary-container">cheezu</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-tertiary-container">studio.cheezu.id</span>
+            </div>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+            Versi gratis: ber-watermark Cheezu
+          </p>
+        </section>
+
+        <!-- Right Column (55% width -> 7 of 12 cols) -->
+        <section aria-label="Edit Cepat dan Unduh" class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+          <!-- Quick Edit Card: Photo Effect & Stiker -->
+          <div class="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col gap-gutter-lg">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-caramel-brown">Photo Effect &amp; Stiker</h2>
+              <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-surface-container text-caramel-brown border-2 border-caramel-brown font-label text-label-sm">Edit Cepat</span>
+            </div>
+
+            <!-- 4 Warm Color Filter Swatches -->
+            <div class="flex flex-col gap-gutter-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown">Efek Warna</span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
+                <div role="button" tabindex="0" class="cursor-pointer bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col items-center gap-1.5 hover:bg-surface-container">
+                  <span class="w-8 h-8 rounded-full bg-butter-white border-2 border-caramel-brown" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-caramel-brown">Original</span>
+                </div>
+
+                <div role="button" tabindex="0" aria-pressed="true" class="cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-lg p-gutter-sm flex flex-col items-center gap-1.5">
+                  <span class="w-8 h-8 rounded-full bg-cheddar-yellow border-2 border-caramel-brown" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-primary-container">Warm Latte</span>
+                </div>
+
+                <div role="button" tabindex="0" class="cursor-pointer bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col items-center gap-1.5 hover:bg-surface-container">
+                  <span class="w-8 h-8 rounded-full bg-tertiary-container border-2 border-caramel-brown" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-caramel-brown">Seoul Soft</span>
+                </div>
+
+                <div role="button" tabindex="0" class="cursor-pointer bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col items-center gap-1.5 hover:bg-surface-container">
+                  <span class="w-8 h-8 rounded-full bg-secondary-container border-2 border-caramel-brown" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-caramel-brown">Retro Film</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 8 Cute Draggable Cheezu Stickers -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-caramel-brown">Stiker Cheezu (Seret ke Foto)</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">8 stiker lucu</span>
+              </div>
+
+              <div class="grid grid-cols-4 sm:grid-cols-8 gap-gutter-sm">
+                <!-- 1. Cheese Slice -->
+                <div role="button" tabindex="0" title="Cheese Slice" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M6 25L18 7L31 21L28 28H8L6 25Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                    <circle cx="15" cy="20" r="1.5" fill="#4A3B32"></circle>
+                    <circle cx="21" cy="20" r="1.5" fill="#4A3B32"></circle>
+                    <circle cx="24" cy="16" r="1.8" fill="#FFDDB8"></circle>
+                  </svg>
+                </div>
+
+                <!-- 2. Daisy -->
+                <div role="button" tabindex="0" title="Daisy" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <circle cx="18" cy="9" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                    <circle cx="26.5" cy="15" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                    <circle cx="23.5" cy="24.5" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                    <circle cx="12.5" cy="24.5" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                    <circle cx="9.5" cy="15" r="4" fill="#FFFDF9" stroke="#4A3B32" stroke-width="1.8"></circle>
+                    <circle cx="18" cy="18" r="4.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="1.8"></circle>
+                  </svg>
+                </div>
+
+                <!-- 3. Sparkle -->
+                <div role="button" tabindex="0" title="Sparkle" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M18 5L21 15L31 18L21 21L18 31L15 21L5 18L15 15L18 5Z" fill="#F59E0B" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                  </svg>
+                </div>
+
+                <!-- 4. Heart -->
+                <div role="button" tabindex="0" title="Heart" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M18 28.5C18 28.5 7 21.5 7 14C7 10.6 9.6 8 13 8C15.1 8 17 9.1 18 10.8C19 9.1 20.9 8 23 8C26.4 8 29 10.6 29 14C29 21.5 18 28.5 18 28.5Z" fill="#F28482" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                  </svg>
+                </div>
+
+                <!-- 5. Cat Ears -->
+                <div role="button" tabindex="0" title="Cat Ears" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M7 24L10 10L16 16H20L26 10L29 24C29 27 24 29 18 29C12 29 7 27 7 24Z" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                    <circle cx="14.5" cy="21.5" r="1.5" fill="#4A3B32"></circle>
+                    <circle cx="21.5" cy="21.5" r="1.5" fill="#4A3B32"></circle>
+                  </svg>
+                </div>
+
+                <!-- 6. Ribbon -->
+                <div role="button" tabindex="0" title="Ribbon" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M18 18C14 12 7 11 7 16C7 21 14 20 18 18ZM18 18C22 12 29 11 29 16C29 21 22 20 18 18Z" fill="#F28482" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                    <circle cx="18" cy="18" r="3" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+                  </svg>
+                </div>
+
+                <!-- 7. Matcha Cup -->
+                <div role="button" tabindex="0" title="Iced Matcha" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <path d="M11 14H25L23 29H13L11 14Z" fill="#84A98C" stroke="#4A3B32" stroke-width="2" stroke-linejoin="round"></path>
+                    <path d="M18 6V14" stroke="#4A3B32" stroke-width="2" stroke-linecap="round"></path>
+                    <rect x="10" y="12" width="16" height="3" rx="1.5" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></rect>
+                  </svg>
+                </div>
+
+                <!-- 8. Smiley Star -->
+                <div role="button" tabindex="0" title="Cheezu Star" class="cursor-grab bg-warm-cream border-2 border-caramel-brown rounded-lg p-2 flex items-center justify-center hover:bg-primary-container aspect-square">
+                  <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <circle cx="18" cy="18" r="11" fill="#FFDDB8" stroke="#4A3B32" stroke-width="2"></circle>
+                    <circle cx="14.5" cy="16" r="1.5" fill="#4A3B32"></circle>
+                    <circle cx="21.5" cy="16" r="1.5" fill="#4A3B32"></circle>
+                    <path d="M14.5 21C16 23 20 23 21.5 21" stroke="#4A3B32" stroke-width="1.8" stroke-linecap="round"></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons Stack -->
+          <div class="flex flex-col gap-gutter-sm">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Unduh Foto</span>
+            </button>
+
+            <button data-component-id="button-with-icon-strawberry" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel-brown transition-all duration-shutter-press ease-shutter-press">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">share</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Share ke Instagram Stories (9:16)</span>
+            </button>
+
+            <div class="flex flex-col sm:flex-row items-center gap-gutter-sm">
+              <a href="../select-frame/PilihLayoutFrame.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] transition-all duration-shutter-press ease-shutter-press">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Buat Foto Baru</span>
+              </a>
+
+              <button type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow transition-colors duration-shutter-press tabular-nums">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md">Hapus Watermark - Rp5.000 (QRIS)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Promo Banner -->
+          <a href="../ldr-room/LdrRoom.html" class="bg-cheddar-yellow text-on-primary border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_2px_0_#4A3B32] transition-all duration-shutter-press ease-shutter-press">
+            <div class="flex items-center gap-gutter-md">
+              <span class="w-10 h-10 rounded-full bg-butter-white border-2 border-caramel-brown flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[22px] text-caramel-brown">group</span>
+              </span>
+              <span data-design-text-token="title-md" class="font-title text-title-md">Coba LDR Room - Foto Bareng Temanmu!</span>
+            </div>
+            <span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>
+
+<!-- cheezu — Mobile PWA -->
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cheezu — Mobile PWA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FAF6F0',
+        'butter-white': '#FFFDF9',
+        'caramel-brown': '#4A3B32',
+        'muted-cocoa': '#8C7A6B',
+        'cheddar-yellow': '#F59E0B',
+        'matcha-green': '#84A98C',
+        'strawberry-pink': '#F28482',
+        'oat-shadow': '#E6D8C5',
+        'primary': '#F59E0B',
+        'on-primary': '#2A1700',
+        'primary-container': '#FFDDB8',
+        'on-primary-container': '#2A1700',
+        'secondary': '#84A98C',
+        'on-secondary': '#153721',
+        'secondary-container': '#D3FBDA',
+        'on-secondary-container': '#00210E',
+        'tertiary': '#F28482',
+        'on-tertiary': '#410006',
+        'tertiary-container': '#FFDAD8',
+        'on-tertiary-container': '#410006',
+        'surface': '#FAF6F0',
+        'surface-card': '#FFFDF9',
+        'surface-container': '#FFEEDE',
+        'on-surface': '#4A3B32',
+        'on-surface-variant': '#6C5B51',
+        'outline': '#4A3B32',
+        'outline-variant': '#E6D8C5',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'shutter-press': '100ms',
+        'sticker-pop': '280ms',
+        'card-enter': '240ms',
+        'card-exit': '160ms',
+      },
+      transitionDelay: {
+        'shutter-press': '0ms',
+        'sticker-pop': '0ms',
+        'card-enter': '0ms',
+        'card-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'shutter-press': 'ease-out',
+        'sticker-pop': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-warm-cream text-caramel-brown font-body antialiased selection:bg-primary-container selection:text-caramel-brown">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Browser URL Bar & Brand Header -->
+    <header class="w-full bg-warm-cream px-gutter-md pt-gutter-sm pb-gutter-xs flex flex-col gap-gutter-sm">
+      <!-- Mobile URL Bar -->
+      <div class="w-full bg-butter-white border-2 border-caramel-brown rounded-full px-gutter-md py-1.5 flex items-center justify-center gap-1.5 shadow-[0_2px_0_#E6D8C5]">
+        <span class="material-symbols-outlined text-[14px] text-on-surface-variant" aria-hidden="true">lock</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">studio.cheezu.id</span>
+      </div>
+
+      <!-- Brand Row -->
+      <div class="flex items-center justify-between py-1">
+        <a href="#" class="font-display text-headline-md text-caramel-brown tracking-tight">
+          <span data-design-text-token="headline-md">cheezu</span>
+        </a>
+        <span data-component-id="badge-status-mobile" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown">
+          <span class="w-2 h-2 rounded-full bg-butter-white border border-caramel-brown" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Studio Online</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-md py-gutter-sm flex flex-col gap-gutter-lg">
+
+      <!-- Hero Card -->
+      <section aria-label="Hero Photo Booth" class="relative bg-gradient-to-b from-primary-container to-surface-container border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col items-center text-center gap-gutter-md" style="border-radius: 28px;">
+        <!-- Mini Daisy Sticker Accent -->
+        <svg class="w-9 h-9 -top-4 -right-2 absolute rotate-12 pointer-events-none" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <circle cx="24" cy="11" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="36" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="32" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="16" cy="32" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="12" cy="18" r="6" fill="#FFFDF9" stroke="#4A3B32" stroke-width="2"></circle>
+          <circle cx="24" cy="23" r="6.5" fill="#F59E0B" stroke="#4A3B32" stroke-width="2"></circle>
+        </svg>
+
+        <!-- Cute Mini Illustration of Cheezu Kiosk -->
+        <div class="w-40 h-40 rounded-xl bg-butter-white border-2 border-caramel-brown overflow-hidden shadow-[0_4px_0_#E6D8C5]">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCJ35quxVR0nddLw0sPt17bhUTeNOtQHzQVdHpafRPBEiVeO2nNOFd8CJ8MLcc9kmzsMHCMTW7kvbhfobQ8GBovYKM1O-9LhUtgBNV-AZSVXzlKPoeyihES7PUYYDOo3BDAiutoVuj5xTA4njGCrQ4zI56XhBk0ursSaxtivVIewWdVDAU5JF96HWFIitBFhtl7cmkb9J7lJwmwipxBp9VY9hqzMv5Mnee4blgsBtACDNuAy1d0pdzfVw" alt="Ilustrasi mini kiosk photo booth Cheezu dengan bunga" class="w-full h-full object-cover">
+        </div>
+
+        <!-- Headline & Subtitle -->
+        <div class="flex flex-col items-center gap-gutter-xs">
+          <h1 data-component-id="typography-display-mobile" data-component-type="typography" data-component-variant="display" data-design-text-token="display-md-mobile" class="font-display text-display-md-mobile text-caramel-brown text-balance">Say Cheezu, Jepret, dan Hidupkan Momenmu!</h1>
+
+          <p data-component-id="typography-body-mobile" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-caramel-brown text-pretty">Photo booth di browser HP. Tanpa instal, tanpa antre.</p>
+        </div>
+
+        <!-- CTA Buttons -->
+        <div class="w-full flex flex-col gap-gutter-sm">
+          <button data-component-id="button-with-icon-strawberry" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] transition-all duration-shutter-press ease-shutter-press">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Mulai Foto Sekarang - Gratis!</span>
+          </button>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-matcha-green shadow-[0_4px_0_#E6D8C5] active:translate-y-[3px] active:shadow-[0_1px_0_#E6D8C5] transition-all duration-shutter-press ease-shutter-press">
+            <span class="material-symbols-outlined text-[18px] text-on-secondary" aria-hidden="true">group</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Foto Bareng Teman (LDR Room)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Frame Showcase Section -->
+      <section aria-labelledby="heading-contoh-mobile" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 id="heading-contoh-mobile" data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-caramel-brown">Contoh Hasil Frame</h2>
+        </div>
+
+        <!-- Three Side-by-Side 1x4 Mini Photo Strips -->
+        <div class="grid grid-cols-3 gap-gutter-sm items-stretch">
+          <!-- Strip 1: Aesthetic Korea -->
+          <article class="bg-butter-white border-2 border-caramel-brown rounded-lg shadow-[0_4px_0_#E6D8C5] p-1.5 flex flex-col gap-1.5">
+            <div class="bg-surface-container border border-caramel-brown rounded-sm p-1 flex flex-col gap-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Aesthetic Korea 1" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Aesthetic Korea 2" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZhVkKGrfSPaCFTzReZpsUtSO_f8C4ESK0qztAXyRYu6-wW3h76L7lJxOjw4swicT7biu_x44nsGKz6NRjGwx8iuFrWh1nHNrdH5iyM3T7FjaUd0BoD8kGDZ_03qupU5AO3xj7YxS6QiL3VebF085fojP79qUjVKpMMjImkhecz_17qDNfwbOZatCtCSezRUfFVTLySruFGD35D4hrrywzBKEswoc962gSuO9-Ykvx4hH1cpgrtIEtzbMh-w" alt="Aesthetic Korea 3" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSclI4xvdvcx2GWtXJiwxJI5-HwhsZKGEiSSJ7bGnlUJURr8sUa9xkgh7wLrq-qLZON9xrvZKBJ2P8JDL-K__pVlpeAkWZnUfxg2dMwXk6oNPJ7aTsMPqQaGi5s3mR_86KQa3JdpLy4zmewPgTMDxVi6FiP8M6MFLBRT2jKayeS-p2nLwJbwlNO6ZTmgUSy1jbvVg39YnK2zIfakdzPKcyDBiS9qmq6i9F59F5NarNOYul__BWX5xOgVU2" alt="Aesthetic Korea 4" class="w-full aspect-[4/3] object-cover rounded-sm">
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-caramel-brown text-center leading-tight">Aesthetic Korea</span>
+          </article>
+
+          <!-- Strip 2: Retro -->
+          <article class="bg-butter-white border-2 border-caramel-brown rounded-lg shadow-[0_4px_0_#E6D8C5] p-1.5 flex flex-col gap-1.5">
+            <div class="bg-cheddar-yellow border border-caramel-brown rounded-sm p-1 flex flex-col gap-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBu9HrCM8fnL7IxGgPvAPCvmbbbNbLJU8KCMkztcSImZO2q9bc1OJivNzMoqH3QsI0jnZvIWPipZEnEozwxAK_ExyUEOwfBujXfAQQMXbqEQdqR_rpbEviryleM2ckPiLBxSEwCbIQLahnJ5alaroyj_dN9v-a3VOlRsZKSbCsCjzZRyShwaOYc_bleO9RheisxjfCO69wUvE3ZzaogSMXBc-7enejUzgv3AJFBq3oel17kjmsvD7xxffmd" alt="Retro 1" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNKCDZPEnGb-uVxi2RV174YqlJoN9fRQGCG0BN-3KtrNSIlx6EW317Vt8ZRI_iGfX6HXu1fAUo-r7BxujRfghLAtuR7P4kkoAwHdEYV3UmMnkXxHKwalX78NW-J5jNONJ6vYPSPzKqfE9YspX_5JWoUrrN2KfzF1ajvli6OWX7JrODdnbfhRUA4Sf1CLcneWcOpEhka-uniDc0UUNIcYtkI5AxlC_w6obzh_Pv3HuObiRMVbRlnHt5qVM" alt="Retro 2" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDwkd70gio5t8E2GezYwoBtt8fCUXVPyis2pdkrTisRktkpjQKK90gymfsxM-kKEfRmfzLTBvE-iwJi8_GNXJwC3sDHgDzzizHDXZ51VGkM8seLdYnYBtmVYT9icP03w8JEHzIgHIuyD7XwDzxXvCNq4JVG-bW0G_lX7iadviC_Hy8XSfzfSjDDuT4UR5xQb_DzlzcsKePvTA14DBzdLkT47trszIxXu6hYKdQQusZolWvZ7uHdWcp6F1ke" alt="Retro 3" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBu9HrCM8fnL7IxGgPvAPCvmbbbNbLJU8KCMkztcSImZO2q9bc1OJivNzMoqH3QsI0jnZvIWPipZEnEozwxAK_ExyUEOwfBujXfAQQMXbqEQdqR_rpbEviryleM2ckPiLBxSEwCbIQLahnJ5alaroyj_dN9v-a3VOlRsZKSbCsCjzZRyShwaOYc_bleO9RheisxjfCO69wUvE3ZzaogSMXBc-7enejUzgv3AJFBq3oel17kjmsvD7xxffmd" alt="Retro 4" class="w-full aspect-[4/3] object-cover rounded-sm">
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-caramel-brown text-center leading-tight">Retro</span>
+          </article>
+
+          <!-- Strip 3: Minimalis -->
+          <article class="bg-butter-white border-2 border-caramel-brown rounded-lg shadow-[0_4px_0_#E6D8C5] p-1.5 flex flex-col gap-1.5">
+            <div class="bg-warm-cream border border-caramel-brown rounded-sm p-1 flex flex-col gap-1">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZhVkKGrfSPaCFTzReZpsUtSO_f8C4ESK0qztAXyRYu6-wW3h76L7lJxOjw4swicT7biu_x44nsGKz6NRjGwx8iuFrWh1nHNrdH5iyM3T7FjaUd0BoD8kGDZ_03qupU5AO3xj7YxS6QiL3VebF085fojP79qUjVKpMMjImkhecz_17qDNfwbOZatCtCSezRUfFVTLySruFGD35D4hrrywzBKEswoc962gSuO9-Ykvx4hH1cpgrtIEtzbMh-w" alt="Minimalis 1" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBSclI4xvdvcx2GWtXJiwxJI5-HwhsZKGEiSSJ7bGnlUJURr8sUa9xkgh7wLrq-qLZON9xrvZKBJ2P8JDL-K__pVlpeAkWZnUfxg2dMwXk6oNPJ7aTsMPqQaGi5s3mR_86KQa3JdpLy4zmewPgTMDxVi6FiP8M6MFLBRT2jKayeS-p2nLwJbwlNO6ZTmgUSy1jbvVg39YnK2zIfakdzPKcyDBiS9qmq6i9F59F5NarNOYul__BWX5xOgVU2" alt="Minimalis 2" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhBXlyXZHFDhNuwG0YN4k0mlrOoteUxm990hdtQTdJNis7D3nOojO2Q-Y_L_ecKPBILBpaKUp65CldXT_c9Ii88WZBHhMnwbtzFiojhmKpqno_1HCB6DQ8QQ3Y0Np9hgtmUW9qjJHAk_CTROoNZPYlAR1YjmJ6D5MIndYljCXdW-HpBpJKuI8aDDIxMe5Bi0fUlKTWekB5GybLYcbZ1pV_SNDwvgy27JUwyMhSohrbnwVitw0jH3zZM-o" alt="Minimalis 3" class="w-full aspect-[4/3] object-cover rounded-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNKCDZPEnGb-uVxi2RV174YqlJoN9fRQGCG0BN-3KtrNSIlx6EW317Vt8ZRI_iGfX6HXu1fAUo-r7BxujRfghLAtuR7P4kkoAwHdEYV3UmMnkXxHKwalX78NW-J5jNONJ6vYPSPzKqfE9YspX_5JWoUrrN2KfzF1ajvli6OWX7JrODdnbfhRUA4Sf1CLcneWcOpEhka-uniDc0UUNIcYtkI5AxlC_w6obzh_Pv3HuObiRMVbRlnHt5qVM" alt="Minimalis 4" class="w-full aspect-[4/3] object-cover rounded-sm">
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-caramel-brown text-center leading-tight">Minimalis</span>
+          </article>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer Trust Pills -->
+    <footer class="w-full px-gutter-md pt-gutter-xs pb-gutter-lg flex flex-wrap items-center justify-center gap-gutter-sm">
+      <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+        <span>Tanpa instal</span>
+      </span>
+      <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown font-label text-label-sm">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+        <span>Gratis</span>
+      </span>
+      <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown font-label text-label-sm">
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">qr_code_2</span>
+        <span>Bayar via QRIS</span>
+      </span>
+    </footer>
+
+  </div>
+
+
+</body></html>
