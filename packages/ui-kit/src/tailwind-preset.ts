@@ -1,0 +1,102 @@
+import type { Config } from 'tailwindcss';
+
+/**
+ * Cheezu Studio Online Tailwind preset matching the exact design tokens
+ * in contoh_syntax_ui.html and ui_ux_master_prompt_cheezu_studio_online.md.
+ */
+export const cheezuTailwindPreset: Partial<Config> = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-cream': '#FAF6F0',
+        'butter-white': '#FFFDF9',
+        'caramel-brown': '#4A3B32',
+        'muted-cocoa': '#8C7A6B',
+        'cheddar-yellow': '#F59E0B',
+        'matcha-green': '#84A98C',
+        'strawberry-pink': '#F28482',
+        'oat-shadow': '#E6D8C5',
+        primary: '#F59E0B',
+        'on-primary': '#2A1700',
+        'primary-container': '#FFDDB8',
+        'on-primary-container': '#2A1700',
+        secondary: '#84A98C',
+        'on-secondary': '#153721',
+        'secondary-container': '#D3FBDA',
+        'on-secondary-container': '#00210E',
+        tertiary: '#F28482',
+        'on-tertiary': '#410006',
+        'tertiary-container': '#FFDAD8',
+        'on-tertiary-container': '#410006',
+        surface: '#FAF6F0',
+        'surface-card': '#FFFDF9',
+        'surface-container': '#FFEEDE',
+        'on-surface': '#4A3B32',
+        'on-surface-variant': '#6C5B51',
+        outline: '#4A3B32',
+        'outline-variant': '#E6D8C5',
+        error: '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+      },
+      borderRadius: {
+        sm: '8px',
+        DEFAULT: '16px',
+        md: '12px',
+        lg: '16px',
+        xl: '24px',
+        full: '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        section: '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        display: ['var(--font-fraunces)', '"Fraunces"', 'Georgia', 'serif'],
+        headline: ['var(--font-fraunces)', '"Fraunces"', 'Georgia', 'serif'],
+        title: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'sans-serif'],
+        body: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'sans-serif'],
+        label: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'shutter-press': '100ms',
+        'sticker-pop': '280ms',
+        'card-enter': '240ms',
+        'card-exit': '160ms',
+      },
+      transitionTimingFunction: {
+        'shutter-press': 'ease-out',
+        'sticker-pop': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'card-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+
+export default cheezuTailwindPreset;
