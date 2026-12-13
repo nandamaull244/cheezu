@@ -1,0 +1,1314 @@
+'use client';
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  COLOR_FILTERS,
+  getDefaultSlotsForLayout,
+  getFramePatternCss,
+  getReadableTextColor,
+  LAYOUT_OPTIONS,
+  STUDIO_LIGHTING_MODES,
+  type LayoutType,
+  type PlacedSticker,
+} from '@cheezu/image-engine';
+import { STICKER_DEFINITIONS, StickerSvg } from '@cheezu/ui-kit';
+import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
+import { fetchCmsStickers, type CmsStickerAsset } from '@/lib/api';
+
+function MiniLayoutIcon({ id }: { id: LayoutType }) {
+  if (id === 'strip-1x2' || id === 'strip-1x3' || id === 'strip-1x4') {
+    const count = id === 'strip-1x2' ? 2 : id === 'strip-1x3' ? 3 : 4;
+    return (
+      <span className="w-5 h-7 rounded-[3px] border border-caramel-brown bg-butter-white p-[2px] flex flex-col gap-[1.5px]">
+        {Array.from({ length: count }).map((_, i) => (
+          <span key={i} className="flex-1 w-full rounded-[1px] bg-caramel-brown/70" />
+        ))}
+      </span>
+    );
+  }
+  if (id === 'horizontal') {
+    return (
+      <span className="w-7 h-5 rounded-[3px] border border-caramel-brown bg-butter-white p-[2px] flex gap-[1.5px]">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <span key={i} className="flex-1 h-full rounded-[1px] bg-caramel-brown/70" />
+        ))}
+      </span>
+    );
+  }
+  const count = id === 'grid-2x3' ? 6 : 4;
+  return (
+    <span className="w-6 h-7 rounded-[3px] border border-caramel-brown bg-butter-white p-[2px] grid grid-cols-2 gap-[1.5px]">
+      {Array.from({ length: count }).map((_, i) => (
+        <span key={i} className="rounded-[1px] bg-caramel-brown/70" />
+      ))}
+    </span>
+  );
+}
+
+export default function StudioBoothPage() {
+  const router = useRouter();
+  const {
+    layout,
+    setLayout,
+    frame,
+    slots,
+    setSlotPhoto,
+    resetSlots,
+    filterId,
+    setFilterId,
+    lightingId,
+    setLightingId,
+    lightingIntensity,
+    setLightingIntensity,
+    exposure,
+    setExposure,
+    proEffects,
+    setProEffects,
+    customBgHex,
+    customPattern,
+    stickers,
+    addSticker,
+    updateStickerPosition,
+    updateStickerTransform,
+    removeSticker,
+  } = useStudio();
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const stripStageRef = useRef<HTMLDivElement | null>(null);
+  const activeUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const timersRef = useRef<number[]>([]);
+
+  const [cameraReady, setCameraReady] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraRestartNonce, setCameraRestartNonce] = useState(0);
+
+  const [mirror, setMirror] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
+  const [zoom, setZoom] = useState<1 | 1.2 | 1.4>(1);
+  const [timerSec, setTimerSec] = useState<0 | 3 | 5>(3);
+  const [pauseSec] = useState<1 | 2>(1);
+  const [autoCombo, setAutoCombo] = useState(false);
+
+  const [rightTab, setRightTab] = useState<'slots' | 'frame-stickers'>('slots');
+  const [activeToolDrawer, setActiveToolDrawer] = useState<'none' | 'lighting' | 'filters' | 'stickers'>('none');
+
+  const [cmsStickers, setCmsStickers] = useState<CmsStickerAsset[]>([]);
+  const [draggingUid, setDraggingUid] = useState<string | null>(null);
+  const [selectedStickerUid, setSelectedStickerUid] = useState<string | null>(null);
+  const [stickerDropHover, setStickerDropHover] = useState(false);
+
+  const [activeSlot, setActiveSlot] = useState<number>(0);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [isShooting, setIsShooting] = useState(false);
+  const [flashActive, setFlashActive] = useState(false);
+
+  const totalSlots = slots.length;
+  const filledCount = slots.filter(Boolean).length;
+  const remainingCount = totalSlots - filledCount;
+  const activeFilter = COLOR_FILTERS.find((f) => f.id === filterId) ?? COLOR_FILTERS[0];
+  const activeLighting =
+    STUDIO_LIGHTING_MODES.find((m) => m.id === lightingId) ?? STUDIO_LIGHTING_MODES[0];
+  const activeBgHex = customBgHex ?? frame.frameBgHex;
+  const activeTextHex = customBgHex ? getReadableTextColor(activeBgHex) : frame.textColorHex;
+
+  const canvaSlots =
+    frame.slots && frame.slots.length > 0
+      ? frame.slots
+      : getDefaultSlotsForLayout(frame.layoutType ?? layout);
+
+  const bindVideoRef = useCallback((el: HTMLVideoElement | null) => {
+    videoRef.current = el;
+    if (el && streamRef.current) {
+      if (el.srcObject !== streamRef.current) {
+        el.srcObject = streamRef.current;
+      }
+      void el.play().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchCmsStickers().then(setCmsStickers);
+  }, []);
+
+  useEffect(() => {
+    const firstEmpty = slots.findIndex((item) => item === null);
+    if (firstEmpty !== -1) {
+      setActiveSlot(firstEmpty);
+    }
+  }, [slots]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setVideoPlaying(false);
+
+    async function startCamera(attempt = 0) {
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        setCameraError('Browser belum mendukung akses kamera. Gunakan tombol Unggah Foto atau Mode Demo.');
+        return;
+      }
+
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+
+        const videoTrack = stream.getVideoTracks()[0];
+        if (!videoTrack || videoTrack.readyState !== 'live') {
+          stream.getTracks().forEach((t) => t.stop());
+          if (attempt < 3) {
+            const id = window.setTimeout(() => void startCamera(attempt + 1), 450);
+            timersRef.current.push(id);
+          } else {
+            setCameraReady(false);
+            setCameraError('Kamera tidak terbaca. Klik "Reset Kamera" atau unggah foto.');
+          }
+          return;
+        }
+
+        videoTrack.addEventListener('ended', () => {
+          if (!cancelled) {
+            setCameraReady(false);
+            setVideoPlaying(false);
+            setCameraError('Koneksi kamera terputus. Klik "Reset Kamera".');
+          }
+        });
+
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => {});
+        }
+        setCameraReady(true);
+        setCameraError(null);
+      } catch (err) {
+        if (cancelled) return;
+        const errName = (err as Error)?.name || '';
+        if ((errName === 'NotReadableError' || errName === 'AbortError') && attempt < 3) {
+          const id = window.setTimeout(() => void startCamera(attempt + 1), 450);
+          timersRef.current.push(id);
+          return;
+        }
+        setCameraError('Izin kamera belum aktif atau dipakai tab lain. Bisa jepret Mode Demo atau Unggah Foto.');
+        setCameraReady(false);
+      }
+    }
+
+    const bootTimer = window.setTimeout(() => void startCamera(0), 120);
+    timersRef.current.push(bootTimer);
+
+    const timers = timersRef.current;
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    };
+  }, [cameraRestartNonce]);
+
+  const combinedLiveFilter = [
+    activeFilter.cssFilter !== 'none' ? activeFilter.cssFilter : '',
+    exposure !== 100 ? `brightness(${(exposure / 100).toFixed(2)})` : '',
+    proEffects.skinSmooth ? 'contrast(0.95) saturate(1.02)' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const captureFromVideoOrFallback = useCallback(
+    async (slotIdx: number): Promise<string> => {
+      setFlashActive(true);
+      window.setTimeout(() => setFlashActive(false), 180);
+
+      const video = videoRef.current;
+      if (video && cameraReady && video.videoWidth > 0) {
+        let targetRatio = layout === 'horizontal' ? 3 / 4 : 4 / 3;
+        if (frame.overlayUrl) {
+          const slotDef = canvaSlots[slotIdx];
+          if (slotDef) {
+            const cw = frame.canvasWidth ?? 600;
+            const ch = frame.canvasHeight ?? 1800;
+            targetRatio = Math.max(0.3, Math.min(2.5, (slotDef.width * cw) / (slotDef.height * ch)));
+          }
+        }
+        const w = targetRatio >= 1 ? 960 : Math.round(960 * targetRatio);
+        const h = targetRatio >= 1 ? Math.round(960 / targetRatio) : 960;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.save();
+          if (mirror) {
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+          }
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const videoRatio = vw / vh;
+          let baseW = vw;
+          let baseH = vh;
+          if (videoRatio > targetRatio) {
+            baseW = vh * targetRatio;
+          } else {
+            baseH = vw / targetRatio;
+          }
+          const cropW = baseW / zoom;
+          const cropH = baseH / zoom;
+          const sx = (vw - cropW) / 2;
+          const sy = (vh - cropH) / 2;
+
+          ctx.filter = exposure !== 100 ? `brightness(${(exposure / 100).toFixed(2)})` : 'none';
+          ctx.drawImage(video, sx, sy, cropW, cropH, 0, 0, w, h);
+          ctx.restore();
+          return canvas.toDataURL('image/jpeg', 0.92);
+        }
+      }
+
+      return DEFAULT_SAMPLE_PHOTOS[slotIdx % DEFAULT_SAMPLE_PHOTOS.length];
+    },
+    [cameraReady, canvaSlots, exposure, frame.canvasHeight, frame.canvasWidth, frame.overlayUrl, layout, mirror, zoom]
+  );
+
+  const runCountdown = (seconds: number) =>
+    new Promise<void>((resolve) => {
+      if (seconds <= 0) {
+        resolve();
+        return;
+      }
+      let remaining = seconds;
+      setCountdown(remaining);
+      const tick = () => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          setCountdown(null);
+          resolve();
+        } else {
+          setCountdown(remaining);
+          const id = window.setTimeout(tick, 1000);
+          timersRef.current.push(id);
+        }
+      };
+      const id = window.setTimeout(tick, 1000);
+      timersRef.current.push(id);
+    });
+
+  const handleCapture = async () => {
+    if (isShooting) return;
+    setIsShooting(true);
+
+    try {
+      if (!autoCombo) {
+        const target = slots[activeSlot] === null ? activeSlot : slots.findIndex((s) => s === null);
+        const idx = target === -1 ? activeSlot : target;
+        setActiveSlot(idx);
+        await runCountdown(timerSec);
+        const dataUrl = await captureFromVideoOrFallback(idx);
+        setSlotPhoto(idx, dataUrl);
+      } else {
+        const targets =
+          filledCount === totalSlots
+            ? Array.from({ length: totalSlots }, (_, i) => i)
+            : Array.from({ length: totalSlots }, (_, i) => i).filter((i) => slots[i] === null);
+
+        if (filledCount === totalSlots) resetSlots();
+
+        for (let tIdx = 0; tIdx < targets.length; tIdx++) {
+          const slotIndex = targets[tIdx];
+          setActiveSlot(slotIndex);
+          await runCountdown(timerSec > 0 ? timerSec : 1);
+          const dataUrl = await captureFromVideoOrFallback(slotIndex);
+          setSlotPhoto(slotIndex, dataUrl);
+
+          if (tIdx < targets.length - 1) {
+            await new Promise<void>((r) => {
+              const id = window.setTimeout(r, pauseSec * 1000);
+              timersRef.current.push(id);
+            });
+          }
+        }
+      }
+    } finally {
+      setCountdown(null);
+      setIsShooting(false);
+    }
+  };
+
+  const handleFileUpload = (slotIndex: number, file?: File) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setSlotPhoto(slotIndex, reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveAndProceed = () => {
+    slots.forEach((item, idx) => {
+      if (!item) setSlotPhoto(idx, DEFAULT_SAMPLE_PHOTOS[idx % DEFAULT_SAMPLE_PHOTOS.length]);
+    });
+    router.push('/result');
+  };
+
+  const toggleFullscreen = () => {
+    if (typeof document === 'undefined') return;
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  const handleStickerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingUid || !stripStageRef.current) return;
+    const rect = stripStageRef.current.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    updateStickerPosition(
+      draggingUid,
+      (e.clientX - rect.left) / rect.width,
+      (e.clientY - rect.top) / rect.height
+    );
+  };
+
+  const handleDropStickerOnStage = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setStickerDropHover(false);
+    const raw = e.dataTransfer.getData('application/x-cheezu-sticker');
+    if (!raw || !stripStageRef.current) return;
+    try {
+      const parsed = JSON.parse(raw) as {
+        stickerId?: PlacedSticker['stickerId'];
+        imageUrl?: string;
+      };
+      const rect = stripStageRef.current.getBoundingClientRect();
+      addSticker(parsed, {
+        x: (e.clientX - rect.left) / rect.width,
+        y: (e.clientY - rect.top) / rect.height,
+      });
+    } catch {
+      // Ignore malformed drop payload
+    }
+  };
+
+  const renderBoothStickersLayer = () =>
+    stickers.map((sticker) => {
+      const scale = sticker.scale ?? 1;
+      const isSelected = selectedStickerUid === sticker.uid;
+      return (
+        <div
+          key={sticker.uid}
+          role="button"
+          tabIndex={0}
+          aria-label="Seret untuk atur posisi stiker"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            setDraggingUid(sticker.uid);
+            setSelectedStickerUid(sticker.uid);
+          }}
+          className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing group z-30 rounded-md p-0.5 select-none ${
+            isSelected ? 'ring-2 ring-cheddar-yellow bg-butter-white/30' : ''
+          }`}
+          style={{
+            left: `${sticker.x * 100}%`,
+            top: `${sticker.y * 100}%`,
+            transform: `translate(-50%, -50%) rotate(${sticker.rotationDeg}deg) scale(${scale})`,
+          }}
+        >
+          {sticker.imageUrl ? (
+            <img
+              src={sticker.imageUrl}
+              alt="Stiker"
+              draggable={false}
+              className="w-8 h-8 object-contain drop-shadow-sm"
+            />
+          ) : sticker.stickerId ? (
+            <StickerSvg id={sticker.stickerId} className="w-8 h-8 drop-shadow-sm" />
+          ) : null}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              removeSticker(sticker.uid);
+              if (isSelected) setSelectedStickerUid(null);
+            }}
+            aria-label="Hapus stiker"
+            className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-caramel-brown text-butter-white text-[10px] flex items-center justify-center"
+          >
+            ×
+          </button>
+        </div>
+      );
+    });
+
+  const activeLiveFilterStyle: React.CSSProperties = {
+    filter: combinedLiveFilter || 'none',
+    transform: `${mirror ? 'scaleX(-1)' : ''} scale(${zoom})`.trim(),
+  };
+
+  const ringPx = lightingIntensity === 'low' ? 8 : lightingIntensity === 'max' ? 20 : 14;
+  const glowSpread = lightingIntensity === 'low' ? 24 : lightingIntensity === 'max' ? 68 : 42;
+  const screenLightingStyle: React.CSSProperties =
+    lightingId === 'off'
+      ? {}
+      : {
+          boxShadow: `inset 0 0 0 ${ringPx}px ${activeLighting.ringColor}, inset 0 0 ${glowSpread}px ${Math.round(
+            glowSpread / 3
+          )}px ${activeLighting.glowColor}`,
+        };
+
+  const selectedSticker = stickers.find((s) => s.uid === selectedStickerUid) ?? null;
+  const displayPhotoNum = Math.min(totalSlots, activeSlot + 1);
+
+  return (
+    <div
+      className="min-h-screen lg:h-screen lg:overflow-hidden pb-24 lg:pb-0 flex flex-col bg-warm-cream text-caramel-brown transition-all duration-200"
+      style={screenLightingStyle}
+    >
+      {/* Compact Studio Header */}
+      <header className="w-full bg-warm-cream/95 border-b-2 border-outline-variant shrink-0">
+        <div className="max-w-[1380px] mx-auto px-gutter-md lg:px-page-margin py-2 grid grid-cols-3 items-center gap-2">
+          <div className="flex items-center justify-start">
+            <Link
+              href="/select"
+              className="min-h-[36px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_3px_0_#E6D8C5] hover:bg-surface-container font-label text-label-md"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                arrow_back
+              </span>
+              <span className="hidden sm:inline">Ganti Frame</span>
+            </Link>
+          </div>
+
+          <div className="flex items-center justify-center gap-2">
+            <span className="font-display text-title-lg sm:text-headline-md text-caramel-brown">
+              cheezu
+            </span>
+            <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-butter-white border-2 border-caramel-brown font-label text-label-sm whitespace-nowrap">
+              {frame.name}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-end">
+            <span
+              role="status"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown font-label text-label-sm"
+            >
+              Langkah 2 dari 3
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Split-Screen Studio Workspace (Desktop fits 1 screen without scrolling!) */}
+      <main className="flex-1 min-h-0 max-w-[1380px] w-full mx-auto px-gutter-md lg:px-page-margin py-gutter-sm lg:py-gutter-md flex flex-col gap-2">
+        {cameraError && (
+          <div className="shrink-0 bg-primary-container border-2 border-caramel-brown rounded-full px-4 py-1.5 flex flex-wrap items-center justify-center gap-2 text-center font-body text-body-sm text-on-primary-container">
+            <span>{cameraError}</span>
+            <button
+              type="button"
+              onClick={() => setCameraRestartNonce((n) => n + 1)}
+              className="px-2.5 py-0.5 rounded-full bg-cheddar-yellow text-on-primary border border-caramel-brown font-label text-label-sm"
+            >
+              Reset Kamera
+            </button>
+          </div>
+        )}
+
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-lg items-stretch">
+          {/* ==================== LEFT COLUMN (7 cols): LARGE LIVE CAMERA STAGE ==================== */}
+          <section
+            aria-label="Kamera Studio Langsung"
+            className="lg:col-span-7 bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm lg:p-gutter-md flex flex-col gap-2 min-h-0"
+          >
+            {/* Camera Card Header + Compact Tools */}
+            <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="font-title text-title-sm text-caramel-brown">Ambil Foto</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-warm-cream border border-caramel-brown font-label text-label-sm tabular-nums">
+                  Slot {displayPhotoNum} / {totalSlots}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => (z === 1 ? 1.2 : z === 1.2 ? 1.4 : 1))}
+                  className="px-2.5 py-1 rounded-full bg-warm-cream border border-caramel-brown font-label text-label-sm tabular-nums"
+                >
+                  {zoom}x
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mirror}
+                  onClick={() => setMirror((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                    mirror ? 'bg-cheddar-yellow text-on-primary' : 'bg-warm-cream text-caramel-brown'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">flip</span>
+                  <span>Mirror</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showGrid}
+                  onClick={() => setShowGrid((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                    showGrid ? 'bg-primary-container text-on-primary-container' : 'bg-warm-cream'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">grid_on</span>
+                  <span className="hidden sm:inline">Kisi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveToolDrawer((d) => (d === 'filters' ? 'none' : 'filters'))
+                  }
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                    activeToolDrawer === 'filters' ? 'bg-primary-container' : 'bg-warm-cream'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">auto_fix_high</span>
+                  <span>{activeFilter.name}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveToolDrawer((d) => (d === 'lighting' ? 'none' : 'lighting'))
+                  }
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                    lightingId !== 'off' || activeToolDrawer === 'lighting'
+                      ? 'bg-primary-container text-on-primary-container'
+                      : 'bg-warm-cream'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">light_mode</span>
+                  <span>{activeLighting.shortName}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveToolDrawer((d) => (d === 'stickers' ? 'none' : 'stickers'));
+                    setRightTab('frame-stickers');
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                    activeToolDrawer === 'stickers' ? 'bg-strawberry-pink text-on-tertiary' : 'bg-warm-cream'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[14px]">sentiment_satisfied</span>
+                  <span>Stiker ({stickers.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCameraRestartNonce((n) => n + 1)}
+                  title="Reset kamera"
+                  className="w-7 h-7 rounded-full bg-warm-cream border border-caramel-brown inline-flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[15px]">refresh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  title="Layar penuh"
+                  className="hidden sm:inline-flex w-7 h-7 rounded-full bg-warm-cream border border-caramel-brown items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[15px]">fullscreen</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Live Webcam Viewfinder Container (Fixed mount -> Zero flicker between slots!) */}
+            <div className="relative flex-1 min-h-[260px] lg:min-h-0 rounded-xl border-2 border-caramel-brown overflow-hidden bg-warm-cream flex items-center justify-center">
+              {cameraReady ? (
+                <>
+                  <video
+                    ref={bindVideoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    onLoadedMetadata={(e) => {
+                      void e.currentTarget.play().catch(() => {});
+                      setVideoPlaying(true);
+                    }}
+                    onPlaying={() => setVideoPlaying(true)}
+                    className="w-full h-full object-cover transition-transform duration-150"
+                    style={activeLiveFilterStyle}
+                  />
+                  {!videoPlaying && (
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-warm-cream/90 text-caramel-brown font-label text-label-md">
+                      <span className="material-symbols-outlined text-[28px] animate-pulse">
+                        videocam
+                      </span>
+                      <span>Menghubungkan kamera...</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="relative w-full h-full">
+                  <img
+                    src={DEFAULT_SAMPLE_PHOTOS[activeSlot % DEFAULT_SAMPLE_PHOTOS.length]}
+                    alt={`Pratinjau demo slot ${activeSlot + 1}`}
+                    className="w-full h-full object-cover"
+                    style={activeLiveFilterStyle}
+                  />
+                  <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-butter-white/90 border border-caramel-brown font-label text-label-sm">
+                    Mode Demo (Kamera Nonaktif)
+                  </span>
+                </div>
+              )}
+
+              {lightingId !== 'off' && (
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{ backgroundColor: activeLighting.tintOverlay }}
+                />
+              )}
+
+              {showGrid && (
+                <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+                  {Array.from({ length: 9 }).map((_, cell) => (
+                    <div key={cell} className="border border-butter-white/60" />
+                  ))}
+                </div>
+              )}
+
+              {flashActive && <div className="pointer-events-none absolute inset-0 bg-butter-white/95" />}
+
+              {countdown !== null && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-caramel-brown/20">
+                  <div className="w-20 h-20 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] flex items-center justify-center">
+                    <span className="font-display text-display-md tabular-nums">{countdown}</span>
+                  </div>
+                  <span className="px-4 py-1 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown font-label text-label-md">
+                    Siap-siap... Cheezu!
+                  </span>
+                </div>
+              )}
+
+              {/* Floating Quick Drawers Inside Stage (Never pushes shutter off screen!) */}
+              {activeToolDrawer === 'lighting' && (
+                <div className="absolute inset-x-3 bottom-3 z-20 bg-butter-white/95 border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-title text-title-sm">Studio Lighting &amp; Soft Skin</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveToolDrawer('none')}
+                      className="font-label text-label-sm underline"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {STUDIO_LIGHTING_MODES.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setLightingId(m.id)}
+                        className={`px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                          lightingId === m.id ? 'bg-cheddar-yellow text-on-primary' : 'bg-warm-cream'
+                        }`}
+                      >
+                        {m.name}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setProEffects((p) => ({ ...p, skinSmooth: !p.skinSmooth }))}
+                      className={`px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                        proEffects.skinSmooth ? 'bg-matcha-green text-on-secondary' : 'bg-warm-cream'
+                      }`}
+                    >
+                      Soft Skin {proEffects.skinSmooth ? 'ON' : 'OFF'}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-label-sm font-label">
+                    <div className="flex items-center gap-1">
+                      <span>Intensitas:</span>
+                      {(['low', 'medium', 'max'] as const).map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          onClick={() => setLightingIntensity(lvl)}
+                          className={`px-2 py-0.5 rounded-full border border-caramel-brown ${
+                            lightingIntensity === lvl ? 'bg-primary-container' : 'bg-warm-cream'
+                          }`}
+                        >
+                          {lvl === 'low' ? 'Redup' : lvl === 'medium' ? 'Sedang' : 'Terang'}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="flex items-center gap-2 flex-1 min-w-[160px]">
+                      <span>Exposure {exposure}%</span>
+                      <input
+                        type="range"
+                        min={85}
+                        max={130}
+                        value={exposure}
+                        onChange={(e) => setExposure(Number(e.target.value))}
+                        className="flex-1"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {activeToolDrawer === 'filters' && (
+                <div className="absolute inset-x-3 bottom-3 z-20 bg-butter-white/95 border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-title text-title-sm">9 Filter Smartphone</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveToolDrawer('none')}
+                      className="font-label text-label-sm underline"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {COLOR_FILTERS.map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFilterId(f.id)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                          filterId === f.id ? 'bg-cheddar-yellow text-on-primary' : 'bg-warm-cream'
+                        }`}
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full border border-caramel-brown"
+                          style={{ backgroundColor: f.swatchHex }}
+                        />
+                        <span>{f.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeToolDrawer === 'stickers' && (
+                <div className="absolute inset-x-3 bottom-3 z-20 bg-butter-white/95 border-2 border-caramel-brown rounded-xl p-3 shadow-[0_4px_0_#4A3B32] flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-title text-title-sm">
+                      Stiker Tambahan (Klik atau Tarik ke Bingkai di Kanan)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveToolDrawer('none')}
+                      className="font-label text-label-sm underline"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
+                    {STICKER_DEFINITIONS.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData(
+                            'application/x-cheezu-sticker',
+                            JSON.stringify({ stickerId: st.id })
+                          );
+                          setRightTab('frame-stickers');
+                        }}
+                        onClick={() => {
+                          addSticker({ stickerId: st.id });
+                          setRightTab('frame-stickers');
+                        }}
+                        className="cursor-grab bg-warm-cream hover:bg-primary-container border border-caramel-brown rounded-lg p-1 flex items-center justify-center"
+                      >
+                        <StickerSvg id={st.id} className="w-7 h-7 pointer-events-none" />
+                      </button>
+                    ))}
+                    {cmsStickers.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData(
+                            'application/x-cheezu-sticker',
+                            JSON.stringify({ imageUrl: st.imageUrl })
+                          );
+                          setRightTab('frame-stickers');
+                        }}
+                        onClick={() => {
+                          addSticker({ imageUrl: st.imageUrl });
+                          setRightTab('frame-stickers');
+                        }}
+                        className="cursor-grab bg-warm-cream hover:bg-primary-container border border-caramel-brown rounded-lg p-1 flex items-center justify-center"
+                      >
+                        <img
+                          src={st.imageUrl}
+                          alt={st.name}
+                          draggable={false}
+                          className="w-7 h-7 object-contain pointer-events-none"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* ==================== RIGHT COLUMN (5 cols): TATA LETAK + SLOTS + ALWAYS-VISIBLE SHUTTER ==================== */}
+          <aside
+            aria-label="Kontrol Slot dan Shutter"
+            className="lg:col-span-5 bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm lg:p-gutter-md flex flex-col justify-between gap-2.5 min-h-0"
+          >
+            {/* Top: Quick Layout Selector (when using procedural frame) */}
+            <div className="flex flex-col gap-1.5 shrink-0">
+              <div className="flex items-center justify-between">
+                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  Tata Letak ({frame.overlayUrl ? 'Template Canva' : `${totalSlots} Foto`})
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setRightTab('slots')}
+                    className={`px-2.5 py-0.5 rounded-full border border-caramel-brown font-label text-[11px] ${
+                      rightTab === 'slots' ? 'bg-cheddar-yellow text-on-primary' : 'bg-warm-cream'
+                    }`}
+                  >
+                    Slot ({filledCount}/{totalSlots})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightTab('frame-stickers')}
+                    className={`px-2.5 py-0.5 rounded-full border border-caramel-brown font-label text-[11px] ${
+                      rightTab === 'frame-stickers'
+                        ? 'bg-cheddar-yellow text-on-primary'
+                        : 'bg-warm-cream'
+                    }`}
+                  >
+                    Bingkai &amp; Stiker
+                  </button>
+                </div>
+              </div>
+
+              {!frame.overlayUrl && (
+                <div className="grid grid-cols-6 gap-1">
+                  {LAYOUT_OPTIONS.map((opt) => {
+                    const active = layout === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        disabled={isShooting}
+                        onClick={() => setLayout(opt.id)}
+                        className={`p-1.5 rounded-lg border-2 flex flex-col items-center gap-0.5 transition-colors ${
+                          active
+                            ? 'bg-primary-container border-cheddar-yellow'
+                            : 'bg-warm-cream border-caramel-brown/60 hover:bg-surface-container'
+                        }`}
+                      >
+                        <MiniLayoutIcon id={opt.id} />
+                        <span className="font-label text-[10px] leading-none">
+                          {opt.id === 'strip-1x2'
+                            ? '1×2'
+                            : opt.id === 'strip-1x3'
+                              ? '1×3'
+                              : opt.id === 'strip-1x4'
+                                ? '1×4'
+                                : opt.id === 'grid-2x2'
+                                  ? '2×2'
+                                  : opt.id === 'grid-2x3'
+                                    ? '2×3'
+                                    : 'Horiz'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Middle: Compact 2-Column Slots Grid OR Interactive Frame + Stickers Preview */}
+            <div className="flex-1 min-h-[160px] overflow-y-auto pr-0.5">
+              {rightTab === 'slots' ? (
+                <div className="grid grid-cols-2 gap-2 h-full content-start">
+                  {slots.map((photo, slotIndex) => {
+                    const isCurrent = slotIndex === activeSlot && !photo;
+                    return (
+                      <button
+                        key={slotIndex}
+                        type="button"
+                        onClick={() => {
+                          if (isShooting) return;
+                          if (photo) {
+                            setSlotPhoto(slotIndex, null);
+                          }
+                          setActiveSlot(slotIndex);
+                        }}
+                        className={`relative aspect-[4/3] rounded-lg border-2 overflow-hidden flex flex-col items-center justify-center transition-colors group ${
+                          photo
+                            ? 'border-caramel-brown bg-butter-white'
+                            : isCurrent
+                              ? 'border-cheddar-yellow ring-2 ring-primary-container bg-primary-container/50'
+                              : 'border-dashed border-caramel-brown bg-warm-cream hover:bg-surface-container'
+                        }`}
+                      >
+                        {photo ? (
+                          <>
+                            <img
+                              src={photo}
+                              alt={`Slot ${slotIndex + 1}`}
+                              className="w-full h-full object-cover"
+                              style={{ filter: activeFilter.cssFilter }}
+                            />
+                            <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-matcha-green text-on-secondary border border-caramel-brown flex items-center justify-center">
+                              <span className="material-symbols-outlined text-[12px]">check</span>
+                            </span>
+                            <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute inset-0 bg-caramel-brown/45 text-butter-white font-label text-label-sm flex items-center justify-center">
+                              Foto Ulang Slot {slotIndex + 1}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="font-label text-label-sm text-on-surface-variant">
+                              {isCurrent ? `Slot ${slotIndex + 1} (Aktif)` : 'Kosong'}
+                            </span>
+                            <span className="font-body text-[11px] text-on-surface-variant">
+                              Slot {slotIndex + 1}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-2 py-1">
+                  {frame.overlayUrl ? (
+                    <div
+                      ref={stripStageRef}
+                      onPointerMove={handleStickerPointerMove}
+                      onPointerUp={() => setDraggingUid(null)}
+                      onPointerLeave={() => setDraggingUid(null)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setStickerDropHover(true);
+                      }}
+                      onDragLeave={() => setStickerDropHover(false)}
+                      onDrop={handleDropStickerOnStage}
+                      className={`relative w-44 border-2 border-caramel-brown rounded-lg overflow-hidden bg-butter-white touch-none ${
+                        stickerDropHover ? 'ring-4 ring-cheddar-yellow' : ''
+                      }`}
+                      style={{
+                        aspectRatio: `${frame.canvasWidth ?? 600} / ${frame.canvasHeight ?? 1800}`,
+                      }}
+                    >
+                      {canvaSlots.slice(0, totalSlots).map((slot, idx) => (
+                        <img
+                          key={idx}
+                          src={slots[idx] ?? DEFAULT_SAMPLE_PHOTOS[idx % DEFAULT_SAMPLE_PHOTOS.length]}
+                          alt={`Slot ${idx + 1}`}
+                          draggable={false}
+                          className="absolute object-cover"
+                          style={{
+                            left: `${slot.x * 100}%`,
+                            top: `${slot.y * 100}%`,
+                            width: `${slot.width * 100}%`,
+                            height: `${slot.height * 100}%`,
+                            transform: `rotate(${slot.rotationDeg ?? 0}deg)`,
+                          }}
+                        />
+                      ))}
+                      <img
+                        src={frame.overlayUrl}
+                        alt={frame.name}
+                        draggable={false}
+                        className="pointer-events-none relative z-10 w-full h-full object-contain"
+                      />
+                      {renderBoothStickersLayer()}
+                    </div>
+                  ) : (
+                    <div
+                      ref={stripStageRef}
+                      onPointerMove={handleStickerPointerMove}
+                      onPointerUp={() => setDraggingUid(null)}
+                      onPointerLeave={() => setDraggingUid(null)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setStickerDropHover(true);
+                      }}
+                      onDragLeave={() => setStickerDropHover(false)}
+                      onDrop={handleDropStickerOnStage}
+                      className={`relative border-2 border-caramel-brown rounded-lg p-2 flex flex-col gap-1.5 touch-none ${
+                        layout === 'horizontal'
+                          ? 'w-full max-w-[300px]'
+                          : layout === 'grid-2x2' || layout === 'grid-2x3'
+                            ? 'w-56'
+                            : 'w-40'
+                      } ${stickerDropHover ? 'ring-4 ring-cheddar-yellow' : ''}`}
+                      style={getFramePatternCss(activeBgHex, customPattern)}
+                    >
+                      {renderBoothStickersLayer()}
+                      <div
+                        className={
+                          layout === 'horizontal'
+                            ? 'grid grid-cols-4 gap-1'
+                            : layout === 'grid-2x2' || layout === 'grid-2x3'
+                              ? 'grid grid-cols-2 gap-1'
+                              : 'flex flex-col gap-1'
+                        }
+                      >
+                        {slots.map((photo, idx) => (
+                          <img
+                            key={idx}
+                            src={photo ?? DEFAULT_SAMPLE_PHOTOS[idx % DEFAULT_SAMPLE_PHOTOS.length]}
+                            alt={`Slot ${idx + 1}`}
+                            draggable={false}
+                            className={`w-full object-cover rounded-sm border border-caramel-brown bg-butter-white ${
+                              layout === 'horizontal' ? 'aspect-[3/4]' : 'aspect-[4/3]'
+                            } ${photo ? '' : 'opacity-50'}`}
+                            style={{ filter: activeFilter.cssFilter }}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between text-[10px]" style={{ color: activeTextHex }}>
+                        <span className="font-display truncate">{frame.footerLabel}</span>
+                        <span className="font-label">{frame.footerRight}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedSticker && (
+                    <div className="w-full bg-warm-cream border border-caramel-brown rounded-lg px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-label">
+                      <label className="flex items-center gap-1">
+                        <span>Ukuran</span>
+                        <input
+                          type="range"
+                          min={0.5}
+                          max={2.2}
+                          step={0.1}
+                          value={selectedSticker.scale ?? 1}
+                          onChange={(e) =>
+                            updateStickerTransform(selectedSticker.uid, {
+                              scale: Number(e.target.value),
+                            })
+                          }
+                          className="w-16"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1">
+                        <span>Putar</span>
+                        <input
+                          type="range"
+                          min={-45}
+                          max={45}
+                          step={3}
+                          value={selectedSticker.rotationDeg}
+                          onChange={(e) =>
+                            updateStickerTransform(selectedSticker.uid, {
+                              rotationDeg: Number(e.target.value),
+                            })
+                          }
+                          className="w-16"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeSticker(selectedSticker.uid);
+                          setSelectedStickerUid(null);
+                        }}
+                        className="px-2 py-0.5 rounded-full bg-error-container text-on-error-container border border-caramel-brown"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Bottom: Timer Switch + ALWAYS-VISIBLE Shutter & Upload + Lanjut Edit */}
+            <div className="flex flex-col gap-2 pt-1 border-t border-outline-variant shrink-0">
+              {/* Timer + Auto Combo Segmented Bar */}
+              <div className="flex items-center gap-1.5">
+                <div className="flex-1 grid grid-cols-3 bg-warm-cream border-2 border-caramel-brown rounded-full p-0.5">
+                  {(
+                    [
+                      { sec: 0, label: 'Langsung' },
+                      { sec: 3, label: '3 dtk' },
+                      { sec: 5, label: '5 dtk' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.sec}
+                      type="button"
+                      disabled={isShooting}
+                      onClick={() => setTimerSec(t.sec)}
+                      className={`py-1 rounded-full font-label text-label-sm transition-colors ${
+                        timerSec === t.sec
+                          ? 'bg-butter-white text-caramel-brown border border-caramel-brown shadow-sm'
+                          : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isShooting}
+                  onClick={() => setAutoCombo((v) => !v)}
+                  title="Jepret beruntun otomatis sampai penuh"
+                  className={`px-3 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-sm whitespace-nowrap ${
+                    autoCombo ? 'bg-primary-container text-on-primary-container' : 'bg-warm-cream'
+                  }`}
+                >
+                  {autoCombo ? 'Kombo ON' : '1 Foto'}
+                </button>
+              </div>
+
+              {/* Primary Shutter CTA (ALWAYS VISIBLE WITHOUT SCROLLING!) */}
+              <button
+                type="button"
+                disabled={isShooting}
+                onClick={handleCapture}
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:translate-y-[3px] active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 transition-all"
+              >
+                <span className="material-symbols-outlined text-[20px]">photo_camera</span>
+                <span className="font-label text-label-lg">
+                  {isShooting
+                    ? 'Mengambil Foto...'
+                    : autoCombo && remainingCount > 0
+                      ? `Say Cheezu! (${remainingCount}x)`
+                      : `Ambil Foto ${displayPhotoNum} / ${totalSlots}`}
+                </span>
+              </button>
+
+              {/* Upload Foto + Lanjut Edit + Ulangi Row */}
+              <input
+                ref={activeUploadInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  handleFileUpload(activeSlot, e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isShooting}
+                  onClick={() => activeUploadInputRef.current?.click()}
+                  className="flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md"
+                >
+                  <span className="material-symbols-outlined text-[17px]">add_photo_alternate</span>
+                  <span>Unggah</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isShooting}
+                  onClick={handleSaveAndProceed}
+                  className={`flex-1 min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-md ${
+                    filledCount === totalSlots
+                      ? 'bg-matcha-green text-on-secondary shadow-[0_3px_0_#4A3B32]'
+                      : 'bg-secondary-container text-on-secondary-container hover:bg-matcha-green'
+                  }`}
+                >
+                  <span>{filledCount === totalSlots ? 'Lanjut Edit →' : 'Simpan & Edit'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isShooting || filledCount === 0}
+                  onClick={resetSlots}
+                  title="Ulangi semua foto"
+                  className="min-h-[40px] px-3 py-1.5 rounded-full bg-warm-cream border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm disabled:opacity-40"
+                >
+                  Ulangi
+                </button>
+              </div>
+
+              <p className="text-center font-body text-[12px] text-on-surface-variant">
+                {remainingCount > 0
+                  ? `Sisa ${remainingCount} dari ${totalSlots} slot kosong · klik slot untuk pilih/foto ulang`
+                  : 'Semua slot terisi! Klik Lanjut Edit untuk unduh PNG / IG Story.'}
+              </p>
+
+              {/* Bottom LDR Room Quick Invite Card (matches reference layout) */}
+              <Link
+                href="/ldr"
+                className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-warm-cream border-2 border-caramel-brown hover:bg-secondary-container transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-8 h-8 rounded-full bg-secondary-container border border-caramel-brown flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[18px]">group</span>
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-title text-label-md text-caramel-brown truncate">
+                      Foto bareng dari mana saja
+                    </p>
+                    <p className="font-body text-[11px] text-on-surface-variant truncate">
+                      Undang teman lewat link untuk foto satu strip berdua.
+                    </p>
+                  </div>
+                </div>
+                <span className="material-symbols-outlined text-[18px] shrink-0">chevron_right</span>
+              </Link>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      {/* Mobile Sticky Bottom Shutter Bar (< lg) so shutter is ALWAYS reachable */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-butter-white/95 backdrop-blur-sm border-t-2 border-caramel-brown px-3 py-2.5 flex items-center gap-2 shadow-[0_-4px_12px_rgba(74,59,50,0.12)]">
+        <button
+          type="button"
+          disabled={isShooting}
+          onClick={() => setTimerSec((t) => (t === 0 ? 3 : t === 3 ? 5 : 0))}
+          className="min-h-[44px] px-3 rounded-full bg-warm-cream border-2 border-caramel-brown font-label text-label-sm shrink-0 tabular-nums"
+        >
+          {timerSec === 0 ? 'Instan' : `${timerSec} dtk`}
+        </button>
+
+        <button
+          type="button"
+          disabled={isShooting}
+          onClick={handleCapture}
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] active:translate-y-[2px] disabled:opacity-60 font-label text-label-md"
+        >
+          <span className="material-symbols-outlined text-[18px]">photo_camera</span>
+          <span>
+            {isShooting ? 'Mengambil...' : `Ambil ${displayPhotoNum}/${totalSlots}`}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isShooting}
+          onClick={handleSaveAndProceed}
+          className={`min-h-[44px] px-3.5 rounded-full border-2 border-caramel-brown font-label text-label-sm shrink-0 ${
+            filledCount === totalSlots
+              ? 'bg-matcha-green text-on-secondary'
+              : 'bg-secondary-container text-on-secondary-container'
+          }`}
+        >
+          {filledCount === totalSlots ? 'Edit →' : 'Selesai'}
+        </button>
+      </div>
+    </div>
+  );
+}
