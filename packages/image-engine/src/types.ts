@@ -441,6 +441,18 @@ export const LAYOUT_OPTIONS: { id: LayoutType; label: string; slotCount: number 
   { id: 'grid-2x3', label: 'Grid 2x3', slotCount: 6 },
 ];
 
+export function frameSupportsLayout(
+  frame: Pick<FrameTheme, 'overlayUrl' | 'layoutType'>,
+  targetLayout: LayoutType
+): boolean {
+  if (!frame.overlayUrl || frame.layoutType === 'custom') return true;
+  return (frame.layoutType ?? 'strip-1x4') === targetLayout;
+}
+
+export function getLayoutLabel(layout?: LayoutType): string {
+  return LAYOUT_OPTIONS.find((item) => item.id === layout)?.label ?? 'Strip 1x4';
+}
+
 export function getDefaultSlotsForLayout(layout: LayoutType): FrameSlotCoord[] {
   if (layout === 'strip-1x2') {
     return [

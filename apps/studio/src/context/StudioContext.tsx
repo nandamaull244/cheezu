@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   DEFAULT_PRO_EFFECTS,
   FRAME_THEMES,
+  frameSupportsLayout,
   LAYOUT_OPTIONS,
   type FilterId,
   type FramePatternId,
@@ -144,10 +145,18 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   const setLayout = (nextLayout: LayoutType) => {
     setLayoutState(nextLayout);
-    if (activeFrame.overlayUrl) {
-      setActiveFrame(FRAME_THEMES[0]);
+    let nextFrame = activeFrame;
+    if (!frameSupportsLayout(activeFrame, nextLayout)) {
+      const matching =
+        framesCatalog.find((f) => Boolean(f.overlayUrl) && frameSupportsLayout(f, nextLayout)) ??
+        framesCatalog.find((f) => frameSupportsLayout(f, nextLayout)) ??
+        FRAME_THEMES[0];
+      nextFrame = matching;
+      setActiveFrame(matching);
     }
-    const targetSlots = getSlotCountForLayout(nextLayout);
+    const targetSlots = nextFrame.overlayUrl
+      ? (nextFrame.slotCount ?? getSlotCountForLayout(nextLayout))
+      : getSlotCountForLayout(nextLayout);
     setSlots((prev) =>
       prev.length === targetSlots
         ? prev

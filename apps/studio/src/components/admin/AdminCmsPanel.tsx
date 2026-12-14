@@ -5,6 +5,8 @@ import {
   detectTransparentSlotsFromPng,
   formatRupiah,
   getDefaultSlotsForLayout,
+  getLayoutLabel,
+  LAYOUT_OPTIONS,
   type FrameSlotCoord,
   type FrameTheme,
   type LayoutType,
@@ -29,6 +31,15 @@ import {
   type TestimonialCategory,
   type TestimonialItem,
 } from '@/lib/api';
+
+function inferLayoutFromUpload(slotCount: number, width: number, height: number): LayoutType {
+  if (slotCount === 2) return 'strip-1x2';
+  if (slotCount === 3) return 'strip-1x3';
+  if (slotCount >= 5) return 'grid-2x3';
+  if (width > height * 1.15) return 'horizontal';
+  if (height > 0 && width / height >= 0.55) return 'grid-2x2';
+  return 'strip-1x4';
+}
 
 type CmsSubTab = 'frames' | 'stickers' | 'promo' | 'testimonials' | 'landing';
 
@@ -75,6 +86,7 @@ export function AdminCmsPanel({
   const [editPrice, setEditPrice] = useState(0);
   const [editBadge, setEditBadge] = useState('');
   const [editAllowCustom, setEditAllowCustom] = useState(false);
+  const [editLayoutType, setEditLayoutType] = useState<LayoutType>('strip-1x4');
   const [savingEditId, setSavingEditId] = useState<string | null>(null);
 
   // --- Sub-tab 2: Sticker Assets ---
@@ -175,6 +187,9 @@ export function AdminCmsPanel({
         if (detected.slots.length > 0) {
           setSlots(detected.slots);
           setSelectedSlotIdx(0);
+          setFrameLayoutType(
+            inferLayoutFromUpload(detected.slots.length, detected.width, detected.height)
+          );
           notify(`Terdeteksi ${detected.slots.length} lubang transparan! Rapikan dengan cropper.`);
         } else {
           notify('PNG dimuat. Gunakan cropper di kanvas untuk menyesuaikan kotak foto.');
@@ -193,6 +208,9 @@ export function AdminCmsPanel({
     if (detected.slots.length > 0) {
       setSlots(detected.slots);
       setSelectedSlotIdx(0);
+      setFrameLayoutType(
+        inferLayoutFromUpload(detected.slots.length, detected.width, detected.height)
+      );
       notify(`Auto-deteksi menemukan ${detected.slots.length} slot foto!`);
     } else {
       notify('Tidak ditemukan area transparan terpisah. Seret kotak cropper secara manual.');
@@ -250,6 +268,9 @@ export function AdminCmsPanel({
     setEditPrice(item.price);
     setEditBadge(item.badgeText);
     setEditAllowCustom(Boolean(item.allowUserCustom));
+    setEditLayoutType(
+      item.layoutType && item.layoutType !== 'custom' ? item.layoutType : 'strip-1x4'
+    );
   };
 
   const handleSaveFramePrice = async (item: FrameTheme) => {
@@ -261,11 +282,12 @@ export function AdminCmsPanel({
         isPremium: cleanPrice > 0,
         badgeText: editBadge.trim() || (cleanPrice > 0 ? formatRupiah(cleanPrice) : 'FREE'),
         allowUserCustom: editAllowCustom,
+        ...(item.overlayUrl ? { layoutType: editLayoutType } : {}),
       });
       await refreshFrames();
       onMutated();
       setEditingFrameId(null);
-      notify(`Harga & badge "${item.name}" berhasil diperbarui.`);
+      notify(`Pengaturan "${item.name}" berhasil diperbarui.`);
     } catch {
       notify('Gagal memperbarui harga frame.');
     } finally {
@@ -463,7 +485,7 @@ export function AdminCmsPanel({
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-                <label className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 sm:col-span-2">
                   <span className="font-label text-label-md">Nama Layout</span>
                   <input
                     type="text"
@@ -506,6 +528,21 @@ export function AdminCmsPanel({
                     onChange={setFramePrice}
                   />
                 </div>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-md">Tipe Tata Letak (Filter Studio)</span>
+                  <select
+                    value={frameLayoutType}
+                    onChange={(e) => setFrameLayoutType(e.target.value as LayoutType)}
+                    className="px-4 py-2 rounded-lg bg-warm-cream border-2 border-caramel-brown font-body text-body-md"
+                  >
+                    {LAYOUT_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label} ({opt.slotCount} Foto)
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-label-md">Teks Badge</span>
@@ -584,7 +621,7 @@ export function AdminCmsPanel({
                             {item.category} · {item.price > 0 ? formatRupiah(item.price) : 'Gratis'}
                           </span>
                           <span className="font-label text-[11px] text-on-surface-variant">
-                            Badge: {item.badgeText}
+                            {item.overlayUrl ? getLayoutLabel(item.layoutType) : 'Semua Tata Letak'} · Badge: {item.badgeText}
                           </span>
                         </div>
                       </div>
@@ -647,6 +684,22 @@ export function AdminCmsPanel({
                             />
                           </label>
                         </div>
+                        {item.overlayUrl && (
+                          <label className="flex flex-col gap-0.5">
+                            <span className="font-label text-[11px]">Tipe Tata Letak (Filter Studio)</span>
+                            <select
+                              value={editLayoutType}
+                              onChange={(e) => setEditLayoutType(e.target.value as LayoutType)}
+                              className="px-2.5 py-1 rounded bg-warm-cream border border-caramel-brown font-body text-body-sm"
+                            >
+                              {LAYOUT_OPTIONS.map((opt) => (
+                                <option key={opt.id} value={opt.id}>
+                                  {opt.label} ({opt.slotCount} Foto)
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
                         <div className="flex items-center justify-between gap-2">
                           <label className="inline-flex items-center gap-1.5 font-label text-[11px]">
                             <input

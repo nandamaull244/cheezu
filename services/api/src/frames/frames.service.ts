@@ -334,6 +334,7 @@ export class FramesService {
         MemoryFrame,
         | 'name'
         | 'category'
+        | 'layoutType'
         | 'isPremium'
         | 'price'
         | 'badgeText'
@@ -357,6 +358,7 @@ export class FramesService {
         data: {
           ...(patch.name !== undefined ? { name: patch.name } : {}),
           ...(patch.category !== undefined ? { category: patch.category } : {}),
+          ...(patch.layoutType !== undefined ? { layoutType: patch.layoutType } : {}),
           ...(patch.isPremium !== undefined ? { isPremium: patch.isPremium } : {}),
           ...(patch.price !== undefined ? { price: patch.price } : {}),
           ...(patch.badgeText !== undefined ? { badgeText: patch.badgeText } : {}),

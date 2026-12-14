@@ -3,6 +3,8 @@ export {
   FRAME_PATTERNS,
   COLOR_FILTERS,
   LAYOUT_OPTIONS,
+  frameSupportsLayout,
+  getLayoutLabel,
   STUDIO_LIGHTING_MODES,
   DEFAULT_PRO_EFFECTS,
   getDefaultSlotsForLayout,

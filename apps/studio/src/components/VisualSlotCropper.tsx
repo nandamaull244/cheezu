@@ -18,6 +18,7 @@ type DragMode =
   | 's'
   | 'sw'
   | 'w'
+  | 'rotate'
   | 'draw';
 
 interface DragSession {
@@ -51,6 +52,12 @@ function round3(val: number) {
   return Math.round(val * 1000) / 1000;
 }
 
+function normalizeDeg(deg: number) {
+  let d = ((deg + 180) % 360 + 360) % 360 - 180;
+  if (Math.abs(d) <= 2) d = 0;
+  return Math.round(d);
+}
+
 export function VisualSlotCropper({
   overlayDataUrl,
   canvasDims,
@@ -81,6 +88,22 @@ export function VisualSlotCropper({
       const dx = (ev.clientX - dragSession.startClientX) / box.width;
       const dy = (ev.clientY - dragSession.startClientY) / box.height;
       const orig = dragSession.originSlot;
+
+      if (dragSession.mode === 'rotate') {
+        const cx = box.left + (orig.x + orig.width / 2) * box.width;
+        const cy = box.top + (orig.y + orig.height / 2) * box.height;
+        const startRad = Math.atan2(dragSession.startClientY - cy, dragSession.startClientX - cx);
+        const curRad = Math.atan2(ev.clientY - cy, ev.clientX - cx);
+        const deltaDeg = ((curRad - startRad) * 180) / Math.PI;
+        const updated: FrameSlotCoord = {
+          ...orig,
+          rotationDeg: normalizeDeg((orig.rotationDeg ?? 0) + deltaDeg),
+        };
+        onChangeSlots(
+          slotsRef.current.map((s, i) => (i === dragSession.slotIndex ? updated : s))
+        );
+        return;
+      }
 
       if (dragSession.mode === 'draw' && dragSession.drawStartNorm) {
         const curX = clamp((ev.clientX - box.left) / box.width, 0, 1);
@@ -230,6 +253,12 @@ export function VisualSlotCropper({
   };
 
   const selectedSlot = slots[selectedSlotIdx];
+
+  const updateSelectedSlot = (patch: Partial<FrameSlotCoord>) => {
+    onChangeSlots(
+      slots.map((s, i) => (i === selectedSlotIdx ? { ...s, ...patch } : s))
+    );
+  };
 
   const aspect = canvasDims.width / canvasDims.height;
   // Wide aspect ratios (e.g. grid-2x2 or horizontal) get slightly wider container so handles feel spacious
@@ -407,6 +436,7 @@ export function VisualSlotCropper({
                   top: `${slot.y * 100}%`,
                   width: `${slot.width * 100}%`,
                   height: `${slot.height * 100}%`,
+                  transform: slot.rotationDeg ? `rotate(${slot.rotationDeg}deg)` : undefined,
                 }}
               >
                 <img
@@ -464,9 +494,26 @@ export function VisualSlotCropper({
                   Slot {idx + 1}
                 </span>
 
-                {/* 8 Cropper Resize Handles on Active Slot */}
+                {/* 8 Cropper Resize Handles + Rotate Handle on Active Slot */}
                 {active && (
                   <>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-1/2 -translate-x-1/2 w-0.5 h-3 bg-caramel-brown pointer-events-none z-20 ${
+                        slot.y < 0.08 ? '-bottom-4' : '-top-4'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onPointerDown={(e) => startSlotDrag(e, idx, 'rotate')}
+                      title="Putar kemiringan slot (seret melingkar)"
+                      aria-label={`Putar Slot ${idx + 1}`}
+                      className={`absolute left-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown flex items-center justify-center cursor-grab active:cursor-grabbing z-30 shadow-sm ${
+                        slot.y < 0.08 ? '-bottom-8' : '-top-8'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[13px]">rotate_right</span>
+                    </button>
                     {(
                       [
                         { dir: 'nw', cls: '-top-1.5 -left-1.5 cursor-nwse-resize' },
@@ -496,47 +543,84 @@ export function VisualSlotCropper({
 
       {/* Compact Coordinate Readout & Micro-Input for Active Slot */}
       {selectedSlot && (
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-warm-cream border border-caramel-brown rounded-lg px-3 py-2 text-label-sm font-label">
-          <span className="text-caramel-brown">
-            Aktif: <strong>Slot {selectedSlotIdx + 1}</strong>
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                { label: 'X', field: 'x', val: selectedSlot.x },
-                { label: 'Y', field: 'y', val: selectedSlot.y },
-                { label: 'L', field: 'width', val: selectedSlot.width },
-                { label: 'T', field: 'height', val: selectedSlot.height },
-              ] as const
-            ).map((item) => (
-              <label key={item.field} className="inline-flex items-center gap-1">
-                <span className="text-on-surface-variant">{item.label}</span>
+        <div className="flex flex-col gap-2 bg-warm-cream border border-caramel-brown rounded-lg px-3 py-2 text-label-sm font-label">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-caramel-brown">
+              Aktif: <strong>Slot {selectedSlotIdx + 1}</strong>
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { label: 'X', field: 'x', val: selectedSlot.x },
+                  { label: 'Y', field: 'y', val: selectedSlot.y },
+                  { label: 'L', field: 'width', val: selectedSlot.width },
+                  { label: 'T', field: 'height', val: selectedSlot.height },
+                ] as const
+              ).map((item) => (
+                <label key={item.field} className="inline-flex items-center gap-1">
+                  <span className="text-on-surface-variant">{item.label}</span>
+                  <input
+                    type="number"
+                    min={item.field === 'width' || item.field === 'height' ? 5 : 0}
+                    max={100}
+                    value={Math.round(item.val * 100)}
+                    onChange={(e) => {
+                      const num = clamp(Number(e.target.value) || 0, 0, 100) / 100;
+                      updateSelectedSlot({ [item.field]: round3(num) });
+                    }}
+                    className="w-12 px-1.5 py-0.5 rounded bg-butter-white border border-caramel-brown text-center"
+                  />
+                  <span className="text-on-surface-variant">%</span>
+                </label>
+              ))}
+              <label className="inline-flex items-center gap-1">
+                <span className="text-on-surface-variant">Rotasi</span>
                 <input
                   type="number"
-                  min={item.field === 'width' || item.field === 'height' ? 5 : 0}
-                  max={100}
-                  value={Math.round(item.val * 100)}
+                  min={-180}
+                  max={180}
+                  step={1}
+                  value={Math.round(selectedSlot.rotationDeg ?? 0)}
                   onChange={(e) => {
-                    const num = clamp(Number(e.target.value) || 0, 0, 100) / 100;
-                    onChangeSlots(
-                      slots.map((s, i) =>
-                        i === selectedSlotIdx ? { ...s, [item.field]: round3(num) } : s
-                      )
-                    );
+                    const deg = Math.round(clamp(Number(e.target.value) || 0, -180, 180));
+                    updateSelectedSlot({ rotationDeg: deg });
                   }}
-                  className="w-12 px-1.5 py-0.5 rounded bg-butter-white border border-caramel-brown text-center"
+                  className="w-14 px-1.5 py-0.5 rounded bg-butter-white border border-caramel-brown text-center"
                 />
-                <span className="text-on-surface-variant">%</span>
+                <span className="text-on-surface-variant">°</span>
               </label>
-            ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-on-surface-variant shrink-0">Sudut</span>
+            <input
+              type="range"
+              min={-45}
+              max={45}
+              step={1}
+              aria-label={`Sudut rotasi Slot ${selectedSlotIdx + 1}`}
+              value={clamp(Math.round(selectedSlot.rotationDeg ?? 0), -45, 45)}
+              onChange={(e) => updateSelectedSlot({ rotationDeg: Number(e.target.value) })}
+              className="flex-1 accent-caramel-brown"
+            />
+            {(selectedSlot.rotationDeg ?? 0) !== 0 && (
+              <button
+                type="button"
+                onClick={() => updateSelectedSlot({ rotationDeg: 0 })}
+                className="px-2 py-0.5 rounded-full bg-butter-white border border-caramel-brown text-caramel-brown hover:bg-primary-container"
+              >
+                Reset 0°
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {/* Default preset helper note */}
       <p className="font-body text-body-sm text-on-surface-variant">
-        Tip: Rapikan <strong>Slot 1</strong> dengan menarik kotak &amp; handle cropper, lalu klik{' '}
-        <strong>Duplikat Ukuran</strong> untuk membuat slot lainnya dengan ukuran identik!
+        Tip: Rapikan posisi, ukuran, &amp; sudut rotasi <strong>Slot 1</strong> dengan handle cropper, lalu klik{' '}
+        <strong>Duplikat Ukuran</strong> untuk membuat slot lainnya dengan ukuran &amp; kemiringan identik!
       </p>
     </div>
   );

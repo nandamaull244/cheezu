@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import {
   formatRupiah,
   FRAME_PATTERNS,
+  frameSupportsLayout,
   getDefaultSlotsForLayout,
   getFramePatternCss,
+  getLayoutLabel,
   getReadableTextColor,
   LAYOUT_OPTIONS,
   type LayoutType,
@@ -172,12 +174,17 @@ export default function SelectLayoutFramePage() {
     return ['Semua', ...campaignFirst, ...base.filter((c) => c !== 'Semua' && !campaignFirst.includes(c)), ...Array.from(new Set(dynamic))];
   }, [framesCatalog, landingConfig.campaignEnabled, landingConfig.campaignTag]);
 
-  const filteredFrames =
-    selectedCategory === 'Semua'
-      ? framesCatalog
-      : framesCatalog.filter(
-          (item) => item.category.toLowerCase() === selectedCategory.toLowerCase()
-        );
+  const filteredFrames = useMemo(
+    () =>
+      framesCatalog.filter((item) => {
+        const layoutMatch = frameSupportsLayout(item, layout);
+        const catMatch =
+          selectedCategory === 'Semua' ||
+          item.category.toLowerCase() === selectedCategory.toLowerCase();
+        return layoutMatch && catMatch;
+      }),
+    [framesCatalog, layout, selectedCategory]
+  );
 
   const isFrameUnlocked = !frame.isPremium || Boolean(paidFrames[frame.id]);
   const activeBgHex = customBgHex ?? frame.frameBgHex;
@@ -348,18 +355,13 @@ export default function SelectLayoutFramePage() {
             {/* Layout Cards (2 / 3 / 4 / 6 Foto Presets) */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
               {LAYOUT_OPTIONS.map((opt) => {
-                const active = layout === opt.id && !frame.overlayUrl;
+                const active = layout === opt.id;
                 return (
                   <button
                     key={opt.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => {
-                      setLayout(opt.id);
-                      if (frame.overlayUrl) {
-                        setFrameById('korea');
-                      }
-                    }}
+                    onClick={() => setLayout(opt.id)}
                     className={
                       active
                         ? 'cheezu-press relative cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm flex flex-col items-center justify-between gap-gutter-xs text-center'
@@ -511,9 +513,15 @@ export default function SelectLayoutFramePage() {
           <section aria-labelledby="heading-pilih-frame" className="lg:col-span-7 flex flex-col gap-gutter-lg">
             <div className="flex flex-col gap-gutter-md">
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                <h2 id="heading-pilih-frame" className="font-headline text-headline-md text-caramel-brown">
-                  Pilih Tema Frame
-                </h2>
+                <div>
+                  <h2 id="heading-pilih-frame" className="font-headline text-headline-md text-caramel-brown">
+                    Pilih Tema Frame
+                  </h2>
+                  <p className="font-body text-body-sm text-on-surface-variant">
+                    Menampilkan {filteredFrames.length} tema yang cocok untuk{' '}
+                    <strong>{layoutTitle}</strong>
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setCustomPanelOpen((v) => !v)}
@@ -785,6 +793,10 @@ export default function SelectLayoutFramePage() {
                       >
                         {item.name}
                       </h3>
+                      <span className="font-label text-[11px] text-on-surface-variant">
+                        {item.overlayUrl ? getLayoutLabel(item.layoutType) : 'Semua Tata Letak'} ·{' '}
+                        {item.category}
+                      </span>
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span
                           className={`self-start px-3 py-0.5 rounded-full border-2 border-caramel-brown font-label text-label-sm tabular-nums ${
@@ -817,7 +829,7 @@ export default function SelectLayoutFramePage() {
             {filteredFrames.length === 0 && (
               <div className="bg-butter-white border-2 border-caramel-brown rounded-xl p-gutter-lg text-center flex flex-col items-center gap-gutter-sm">
                 <p className="font-title text-title-md text-caramel-brown">
-                  Belum ada bingkai di kategori {selectedCategory}
+                  Belum ada bingkai {selectedCategory !== 'Semua' ? `kategori ${selectedCategory} ` : ''}untuk {layoutTitle}
                 </p>
                 <p className="font-body text-body-sm text-on-surface-variant">
                   Pilih kategori lain atau lihat seluruh koleksi bingkai yang tersedia.

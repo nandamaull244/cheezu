@@ -30,14 +30,14 @@ export function FramePreviewCard({
   if (frame.overlayUrl) {
     const canvasW = frame.canvasWidth || 600;
     const canvasH = frame.canvasHeight || 1800;
+    const targetH = compact ? 220 : 300;
+    const previewWidthPx = Math.max(48, Math.round(targetH * (canvasW / canvasH)));
     return (
       <div
         className={`relative mx-auto overflow-hidden rounded-lg border-2 border-caramel-brown bg-warm-cream ${className}`}
         style={{
+          width: `min(100%, ${previewWidthPx}px)`,
           aspectRatio: `${canvasW} / ${canvasH}`,
-          maxHeight: compact ? '220px' : '300px',
-          width: 'auto',
-          maxWidth: '100%',
         }}
       >
         {slots.map((slot, idx) => (
