@@ -348,9 +348,11 @@ export default function LdrRoomPage({
       const pc = pcRef.current;
       const videoTrack = stream.getVideoTracks()[0];
       if (!pc || !videoTrack) return;
-      const videoTransceiver = pc
+      // Prefer the negotiated transceiver (has a mid): an unnegotiated placeholder is never matched to a remote offer
+      const videoTransceivers = pc
         .getTransceivers()
-        .find((t) => t.receiver.track?.kind === 'video' || t.sender.track?.kind === 'video');
+        .filter((t) => t.receiver.track?.kind === 'video' || t.sender.track?.kind === 'video');
+      const videoTransceiver = videoTransceivers.find((t) => t.mid !== null) ?? videoTransceivers[0];
       if (videoTransceiver) {
         videoTransceiver.direction = 'sendrecv';
         void videoTransceiver.sender.replaceTrack(videoTrack).catch(() => {});
@@ -474,6 +476,11 @@ export default function LdrRoomPage({
               await pc.setLocalDescription({ type: 'rollback' });
             }
             await pc.setRemoteDescription(new RTCSessionDescription(event.sdp));
+            // The offer created a fresh video transceiver; make it send our camera too (otherwise the offerer sees nothing)
+            pc.getTransceivers().forEach((t) => {
+              if (t.mid !== null && t.receiver.track?.kind === 'video') t.direction = 'sendrecv';
+            });
+            if (localStreamRef.current) attachLocalTrackToPeer(localStreamRef.current);
             await flushPendingIce(pc);
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);

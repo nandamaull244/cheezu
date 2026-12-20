@@ -1,3 +1,45 @@
+# Deploy VPS dengan Docker (langkah demi langkah)
+
+Hasil uji: stack ini sudah dijalankan penuh di Docker (studio + API + Caddy HTTPS). Kamera booth, LDR dua peserta,
+upload video AR 20 MB, dan header kamera lolos lewat HTTPS.
+
+## Prasyarat
+- VPS Linux (Ubuntu 22.04/24.04), minimal 2 vCPU / 2 GB RAM, dan **domain** yang A-record-nya mengarah ke IP VPS.
+  Kamera browser hanya aktif lewat HTTPS, jadi domain wajib (alamat `http://IP:3001` tidak akan menyalakan kamera).
+- Firewall VPS membuka: 22, 80, 443. Untuk LDR lintas operator seluler: juga 3478 (TCP/UDP) dan 49160-49200 (UDP).
+- VPS butuh internet saat build (font Google dan paket npm diunduh).
+
+## Langkah
+1. **Pasang Docker**: `curl -fsSL https://get.docker.com | sh`, lalu `sudo usermod -aG docker $USER` dan login ulang.
+2. **Ambil kode**: `git clone <url-repo> cheezu && cd cheezu`.
+3. **Buat `.env`**: `cp .env.docker.example .env`, lalu isi minimal:
+   - `SITE_ADDRESS=studio.domainmu.com` dan `CORS_ORIGIN=https://studio.domainmu.com`
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_JWT_SECRET` (acak, minimal 32 karakter). Jangan pakai nilai bawaan.
+   - `DATABASE_URL` (Supabase Session Pooler IPv4, atau jalankan profil `local-db`), dan storage (`SUPABASE_*` atau `R2_*`).
+   - Produksi Midtrans: `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION=true`, `ENABLE_DEMO_PAYMENT=false`.
+4. **(Opsional, disarankan) TURN untuk LDR**: isi `TURN_URL=turn:IP_VPS:3478?transport=udp,turn:IP_VPS:3478?transport=tcp`,
+   `TURN_PASSWORD`, `TURN_EXTERNAL_IP=IP_VPS`. Nilai TURN ditanam saat build, jadi isi sebelum langkah 5.
+5. **Build dan jalankan**:
+   - Tanpa TURN: `docker compose --profile https up -d --build`
+   - Dengan TURN: `docker compose --profile https --profile turn up -d --build`
+6. **Sinkronkan skema database** (sekali, dan setiap kali `schema.prisma` berubah):
+   `docker compose run --rm --no-deps api sh -c "cd /app/packages/database && ./node_modules/.bin/prisma db push"`
+7. **Cek**: `docker compose ps` (api dan studio `healthy`), lalu buka `https://studio.domainmu.com/api/v1/health`
+   (`"database":"postgresql"`, `"storage"` bukan `local-fallback`). Caddy mengurus sertifikat Let's Encrypt otomatis
+   (butuh domain sudah mengarah ke VPS dan port 80/443 terbuka).
+8. **Uji di HP**: buka `/booth` (kamera menyala), buat ruang di `/ldr` dan gabung dari dua HP di jaringan berbeda,
+   login `/admin`, tab CMS lalu Background (unggah 1600x1600 px).
+
+## Update versi
+`git pull && docker compose --profile https up -d --build`, lalu ulangi langkah 6 bila skema berubah.
+
+## Catatan
+- Tanpa `DATABASE_URL`, API jalan di mode memori (data hilang saat restart). Tanpa `SUPABASE_*`/`R2_*`, file disimpan di volume
+  `cheezu_storage` (aman untuk uji, bukan untuk banyak pengguna).
+- Log: `docker compose logs -f api studio caddy`. Backup: volume `cheezu_storage` dan database.
+
+---
+
 # Panduan Deploy Produksi Cheezu Studio Online (Tahap 1)
 
 ## 1. Checklist Keamanan Sebelum Go-Live
