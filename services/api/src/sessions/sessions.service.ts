@@ -6,6 +6,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 
 const SESSION_DEVICES_OBJECT_KEY = 'config/session-devices.json';
+const AR_VIDEO_TYPES: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+};
 
 function parseDeviceSummary(userAgentRaw = '', screenRaw?: string): SessionDeviceInfo {
   const ua = userAgentRaw.trim();
@@ -118,6 +123,9 @@ export class SessionsService {
         layoutType,
         frameId,
         watermarkFree: false,
+        arVideoUrl: null,
+        arTargetUrl: null,
+        arEnabled: false,
         status: 'IN_PROGRESS' as const,
         expiresAt: expiresAt.toISOString(),
         createdAt: new Date().toISOString(),
@@ -192,6 +200,59 @@ export class SessionsService {
         }),
       updateMemory
     );
+  }
+
+  async uploadArVideo(sessionId: string, body: unknown, contentType = '') {
+    const ext = AR_VIDEO_TYPES[contentType.split(';')[0].trim().toLowerCase()];
+    if (!ext || !Buffer.isBuffer(body) || body.length === 0) {
+      throw new BadRequestException('Video harus berformat MP4, WebM, atau MOV');
+    }
+    await this.findOne(sessionId);
+    const uploaded = await this.storage.uploadBuffer(
+      `sessions/${sessionId}/ar-video-${Date.now()}.${ext}`,
+      body,
+      contentType.split(';')[0].trim().toLowerCase()
+    );
+    await this.prisma.safeQuery(
+      () =>
+        this.prisma.client.session.update({
+          where: { id: sessionId },
+          data: { arVideoUrl: uploaded.url },
+        }),
+      () => {
+        const mem = memoryStore.sessions.get(sessionId);
+        if (mem) mem.arVideoUrl = uploaded.url;
+      }
+    );
+    return { arVideoUrl: uploaded.url };
+  }
+
+  /** Stores the compiled MindAR target (.mind) built in the customer's browser; only after the AR add-on is paid. */
+  async uploadArTarget(sessionId: string, body: unknown) {
+    if (!Buffer.isBuffer(body) || body.length === 0) {
+      throw new BadRequestException('File target AR kosong');
+    }
+    const session = await this.findOne(sessionId);
+    if (!session.arEnabled) {
+      throw new BadRequestException('Add-on AR belum dibayar');
+    }
+    const uploaded = await this.storage.uploadBuffer(
+      `sessions/${sessionId}/ar-target-${Date.now()}.mind`,
+      body,
+      'application/octet-stream'
+    );
+    await this.prisma.safeQuery(
+      () =>
+        this.prisma.client.session.update({
+          where: { id: sessionId },
+          data: { arTargetUrl: uploaded.url },
+        }),
+      () => {
+        const mem = memoryStore.sessions.get(sessionId);
+        if (mem) mem.arTargetUrl = uploaded.url;
+      }
+    );
+    return { arTargetUrl: uploaded.url };
   }
 
   async uploadPhoto(sessionId: string, input: UploadSessionPhotoInput) {

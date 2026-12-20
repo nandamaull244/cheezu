@@ -273,6 +273,9 @@ export interface BackendSession {
   layoutType: string;
   frameId: string | null;
   watermarkFree: boolean;
+  arVideoUrl?: string | null;
+  arEnabled?: boolean;
+  arTargetUrl?: string | null;
   expiresAt?: string;
   deviceInfo?: SessionDeviceInfo | null;
   photoAssets?: {
@@ -448,6 +451,45 @@ export async function deleteCmsSticker(id: string): Promise<void> {
   });
   if (res.status === 401) clearAdminToken();
   if (!res.ok) throw new Error('Gagal menghapus stiker');
+}
+
+export interface BackgroundOption {
+  id: string;
+  name: string;
+  imageUrl: string;
+}
+
+export async function fetchCmsBackgrounds(): Promise<BackgroundOption[]> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/cms/backgrounds`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    return (await res.json()) as BackgroundOption[];
+  } catch {
+    return [];
+  }
+}
+
+export async function createCmsBackground(input: {
+  name: string;
+  imageDataUrl: string;
+}): Promise<BackgroundOption> {
+  const res = await fetch(`${API_BASE}/api/v1/cms/backgrounds`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...adminAuthHeaders() },
+    body: JSON.stringify(input),
+  });
+  if (res.status === 401) clearAdminToken();
+  if (!res.ok) throw new Error('Gagal mengupload background');
+  return (await res.json()) as BackgroundOption;
+}
+
+export async function deleteCmsBackground(id: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/api/v1/cms/backgrounds/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { ...adminAuthHeaders() },
+  });
+  if (res.status === 401) clearAdminToken();
+  if (!res.ok) throw new Error('Gagal menghapus background');
 }
 
 export async function fetchLandingConfig(): Promise<LandingConfigData> {
@@ -665,6 +707,32 @@ export async function confirmDemoQrisPayment(
     return (await res.json()) as { paymentStatus: string };
   } catch {
     return { paymentStatus: 'SETTLEMENT' };
+  }
+}
+
+export async function uploadArVideo(sessionId: string, file: File): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/sessions/${encodeURIComponent(sessionId)}/ar-video`, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function uploadArTarget(sessionId: string, mind: ArrayBuffer): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/sessions/${encodeURIComponent(sessionId)}/ar-target`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: mind,
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 

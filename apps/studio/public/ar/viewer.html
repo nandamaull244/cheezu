@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Scan Foto AR | Cheezu</title>
+  <link rel="icon" href="/favicon.png" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #FAF6F0; color: #4A3B32; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body.scanning { background: #000; overflow: hidden; }
+    #panel { min-height: 100%; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
+    #panel img { width: 72px; height: auto; }
+    #panel h1 { margin: 0; font-size: 22px; line-height: 1.25; }
+    #panel p { margin: 0; max-width: 320px; font-size: 15px; line-height: 1.5; }
+    #start { min-height: 48px; padding: 12px 28px; border-radius: 999px; border: 2px solid #4A3B32; background: #F59E0B; color: #2A1700; font: 600 16px inherit; box-shadow: 0 4px 0 #4A3B32; cursor: pointer; }
+    #start:disabled { opacity: .6; cursor: default; }
+    #start:focus-visible { outline: 3px solid #4A3B32; outline-offset: 3px; }
+    #panel[hidden], #hint[hidden] { display: none; }
+    #hint { position: fixed; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 10; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 999px; background: #FFFDF9; border: 2px solid #4A3B32; font-size: 14px; text-align: center; }
+    a-scene { position: fixed; inset: 0; }
+  </style>
+</head>
+<body>
+  <main id="panel">
+    <img src="/brand/cheezu-logo.png" alt="Cheezu" />
+    <h1 id="title">Scan Foto AR</h1>
+    <p id="msg">Memuat data sesi...</p>
+    <button id="start" type="button" hidden>Mulai Scan</button>
+  </main>
+  <p id="hint" role="status" hidden>Arahkan kamera ke foto cetak</p>
+  <div id="stage"></div>
+
+  <script>
+    (function () {
+      var sessionId = new URLSearchParams(location.search).get('session');
+      var panel = document.getElementById('panel');
+      var titleEl = document.getElementById('title');
+      var msgEl = document.getElementById('msg');
+      var startBtn = document.getElementById('start');
+      var hint = document.getElementById('hint');
+      var stage = document.getElementById('stage');
+      var session = null;
+
+      function fail(text) {
+        titleEl.textContent = 'AR belum bisa dibuka';
+        msgEl.textContent = text;
+        startBtn.hidden = true;
+      }
+
+      function loadScript(src) {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = function () { reject(new Error(src)); };
+          document.head.appendChild(s);
+        });
+      }
+
+      function escapeAttr(v) {
+        return String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      }
+
+      if (!sessionId) {
+        fail('Link tidak lengkap. Buka lewat QR atau link galeri foto kamu.');
+        return;
+      }
+
+      fetch('/api/v1/sessions/' + encodeURIComponent(sessionId))
+        .then(function (res) { if (!res.ok) throw new Error('session'); return res.json(); })
+        .then(function (data) {
+          session = data;
+          if (!data.arEnabled || !data.arVideoUrl) {
+            fail('Foto ini belum punya video AR. Tambahkan video AR di halaman hasil.');
+          } else if (!data.arTargetUrl) {
+            fail('Target AR belum siap. Buka halaman hasil foto lalu pilih Siapkan Target AR.');
+          } else {
+            msgEl.textContent = 'Siapkan foto cetak kamu, lalu arahkan kamera HP ke foto itu. Video akan berputar di atas foto.';
+            startBtn.hidden = false;
+          }
+        })
+        .catch(function () { fail('Sesi tidak ditemukan atau sudah kedaluwarsa (15 hari).'); });
+
+      startBtn.addEventListener('click', function () {
+        if (!session) return;
+        startBtn.disabled = true;
+        startBtn.textContent = 'Memuat AR...';
+
+        // Unlock video playback inside this tap; Safari only allows play() after a user gesture
+        var video = document.createElement('video');
+        video.setAttribute('playsinline', '');
+        video.setAttribute('webkit-playsinline', '');
+        video.crossOrigin = 'anonymous';
+        video.loop = true;
+        video.preload = 'auto';
+        video.src = session.arVideoUrl;
+        video.play().then(function () { video.pause(); }).catch(function () {});
+
+        loadScript('/vendor/aframe/aframe-v1.5.0.min.js')
+          .then(function () { return loadScript('/vendor/mindar/mindar-image-aframe.prod.js'); })
+          .then(function () {
+            var ratio = video.videoWidth ? video.videoHeight / video.videoWidth : 9 / 16;
+            stage.innerHTML =
+              '<a-scene mindar-image="imageTargetSrc: ' + escapeAttr(session.arTargetUrl) + '; uiLoading: no; uiScanning: no; uiError: no" ' +
+              'color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">' +
+              '<a-camera position="0 0 0" look-controls="enabled: false"></a-camera>' +
+              '<a-entity id="target" mindar-image-target="targetIndex: 0"><a-plane id="screen" width="1" height="' + ratio + '" position="0 0 0.001"></a-plane></a-entity>' +
+              '</a-scene>';
+
+            var scene = stage.firstChild;
+            scene.addEventListener('loaded', function () {
+              var screen = document.getElementById('screen');
+              var tex = new THREE.VideoTexture(video);
+              if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+              screen.setAttribute('material', 'shader: flat; side: double');
+              screen.getObject3D('mesh').material.map = tex;
+              screen.getObject3D('mesh').material.needsUpdate = true;
+              function fitScreen() {
+                if (video.videoWidth) screen.setAttribute('height', video.videoHeight / video.videoWidth);
+              }
+              fitScreen();
+              video.addEventListener('loadedmetadata', fitScreen);
+
+              var target = document.getElementById('target');
+              target.addEventListener('targetFound', function () {
+                hint.hidden = true;
+                video.play().catch(function () {});
+              });
+              target.addEventListener('targetLost', function () {
+                hint.hidden = false;
+                video.pause();
+              });
+            });
+            scene.addEventListener('arError', function () {
+              panel.hidden = false;
+              document.body.classList.remove('scanning');
+              stage.innerHTML = '';
+              hint.hidden = true;
+              fail('Kamera tidak bisa dibuka. Izinkan akses kamera dan pastikan halaman dibuka lewat HTTPS.');
+            });
+            scene.addEventListener('arReady', function () {
+              panel.hidden = true;
+              hint.hidden = false;
+              document.body.classList.add('scanning');
+            });
+          })
+          .catch(function () {
+            startBtn.disabled = false;
+            startBtn.textContent = 'Mulai Scan';
+            msgEl.textContent = 'Gagal memuat mesin AR. Periksa koneksi lalu coba lagi.';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>

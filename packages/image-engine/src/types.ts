@@ -450,6 +450,7 @@ export function frameSupportsLayout(
 }
 
 export function getLayoutLabel(layout?: LayoutType): string {
+  if (layout === 'custom') return 'Template Canva';
   return LAYOUT_OPTIONS.find((item) => item.id === layout)?.label ?? 'Strip 1x4';
 }
 

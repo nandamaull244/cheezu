@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Patch, Post, Put, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import {
   SessionsService,
@@ -35,6 +35,20 @@ export class SessionsController {
     }
   ) {
     return this.sessionsService.updateSession(id, body ?? {});
+  }
+
+  @Put(':id/ar-video')
+  uploadArVideo(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Headers('content-type') contentType?: string
+  ) {
+    return this.sessionsService.uploadArVideo(id, body, contentType);
+  }
+
+  @Put(':id/ar-target')
+  uploadArTarget(@Param('id') id: string, @Body() body: unknown) {
+    return this.sessionsService.uploadArTarget(id, body);
   }
 
   @Post(':id/photos')

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -13,6 +13,8 @@ import {
   getReadableTextColor,
 } from '@cheezu/image-engine';
 import { StickerSvg } from '@cheezu/ui-kit';
+import { BackgroundPicker, useBackgroundOptions } from '@/components/BackgroundPicker';
+import { GalleryQrModal } from '@/components/GalleryQrModal';
 import { QrisModal } from '@/components/QrisModal';
 import {
   parseDroppedSticker,
@@ -29,11 +31,14 @@ import {
   fetchBackendSession,
   fetchCmsStickers,
   fetchPricingConfig,
+  uploadArTarget,
+  uploadArVideo,
   uploadComposedPhoto,
   type BackendSession,
   type CmsStickerAsset,
   type QrisTransactionResponse,
 } from '@/lib/api';
+import { applyBackground } from '@/lib/background';
 
 const FILTER_CATEGORIES = [
   'Semua',
@@ -52,6 +57,7 @@ function ResultEditInner() {
     layout,
     frame,
     slots,
+    backgroundBaked,
     resetSlots,
     filterId,
     setFilterId,
@@ -86,6 +92,18 @@ function ResultEditInner() {
   const [savedGallerySession, setSavedGallerySession] = useState<BackendSession | null>(null);
   const [savedStripUrl, setSavedStripUrl] = useState<string | null>(null);
   const [sharingLink, setSharingLink] = useState(false);
+  const [galleryQrUrl, setGalleryQrUrl] = useState<string | null>(null);
+  const bgOptions = useBackgroundOptions();
+  const [bgId, setBgId] = useState<string | null>(null);
+  const [bgPhotos, setBgPhotos] = useState<Record<number, string>>({});
+  const [bgBusy, setBgBusy] = useState(false);
+  const [arPrice, setArPrice] = useState(10000);
+  const [arEnabled, setArEnabled] = useState(false);
+  const [arBusy, setArBusy] = useState(false);
+  const [arTargetReady, setArTargetReady] = useState(false);
+  const [arProgress, setArProgress] = useState<number | null>(null);
+  const [arQrisTx, setArQrisTx] = useState<QrisTransactionResponse | null>(null);
+  const arInputRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const hasCapturedSlots = slots.some(Boolean);
@@ -93,7 +111,10 @@ function ResultEditInner() {
 
   useEffect(() => {
     void fetchCmsStickers().then(setCmsStickers);
-    void fetchPricingConfig().then((cfg) => setWatermarkPrice(cfg.watermarkRemovalPrice));
+    void fetchPricingConfig().then((cfg) => {
+      setWatermarkPrice(cfg.watermarkRemovalPrice);
+      setArPrice(cfg.arLivePhotoPrice);
+    });
   }, []);
 
   // Restore saved digital gallery when visitor returns via /result?session=<id> or browser history
@@ -104,6 +125,8 @@ function ResultEditInner() {
       if (!fetched) return;
       setSavedGallerySession(fetched);
       if (fetched.watermarkFree) setWatermarkRemoved(true);
+      if (fetched.arEnabled) setArEnabled(true);
+      if (fetched.arTargetUrl) setArTargetReady(true);
       const composed = fetched.photoAssets?.find((a) => a.composedUrl)?.composedUrl ??
         fetched.photoAssets?.[0]?.rawUrl ??
         null;
@@ -120,9 +143,36 @@ function ResultEditInner() {
     window.setTimeout(() => setToast(null), 2600);
   };
 
+  // Cut the person out of every captured photo and place them on the chosen background
+  useEffect(() => {
+    const bg = bgOptions.find((o) => o.id === bgId);
+    if (!bg || backgroundBaked || !slots.some(Boolean)) {
+      setBgPhotos({});
+      return;
+    }
+    let cancelled = false;
+    setBgBusy(true);
+    Promise.all(
+      slots.map(async (src, i) => (src ? ([i, await applyBackground(src, bg.imageUrl)] as const) : null))
+    )
+      .then((rows) => {
+        if (!cancelled) setBgPhotos(Object.fromEntries(rows.filter((r) => r !== null)));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setBgId(null);
+        showToast('Gagal memotong background. Coba lagi atau pilih Asli.');
+      })
+      .finally(() => !cancelled && setBgBusy(false));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bgId, slots, bgOptions, backgroundBaked]);
+
   const slotCount = frame.overlayUrl ? (frame.slotCount ?? slots.length) : slots.length;
   const effectivePhotos = Array.from({ length: slotCount }, (_, idx) => {
-    return slots[idx] ?? DEFAULT_SAMPLE_PHOTOS[idx % DEFAULT_SAMPLE_PHOTOS.length];
+    return bgPhotos[idx] ?? slots[idx] ?? DEFAULT_SAMPLE_PHOTOS[idx % DEFAULT_SAMPLE_PHOTOS.length];
   });
 
   const activeFilter = COLOR_FILTERS.find((f) => f.id === filterId) ?? COLOR_FILTERS[0];
@@ -209,13 +259,19 @@ function ResultEditInner() {
     }
   };
 
-  const handleCopyGalleryLink = async () => {
+  const closeGalleryQr = useCallback(() => setGalleryQrUrl(null), []);
+
+  const handleCopyGalleryLink = async (showQr = false) => {
     setSharingLink(true);
     try {
       const dataUrl = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
       const shareUrl = await ensureSavedGalleryUrl(hasCapturedSlots ? dataUrl : undefined);
       if (!shareUrl) {
         showToast('Link sesi lokal belum tersedia di mode offline.');
+        return;
+      }
+      if (showQr) {
+        setGalleryQrUrl(shareUrl);
         return;
       }
       await navigator.clipboard?.writeText(shareUrl);
@@ -259,6 +315,103 @@ function ResultEditInner() {
       // User dismissed share sheet cleanly
     } finally {
       setExporting(null);
+    }
+  };
+
+  const handleArVideoPicked = async (file: File | undefined) => {
+    if (arInputRef.current) arInputRef.current.value = '';
+    if (!file) return;
+    if (file.size > 40 * 1024 * 1024) {
+      showToast('Video terlalu besar. Maksimal 40 MB.');
+      return;
+    }
+    setArBusy(true);
+    try {
+      const seconds = await new Promise<number>((resolve, reject) => {
+        const probe = document.createElement('video');
+        probe.preload = 'metadata';
+        const objectUrl = URL.createObjectURL(file);
+        probe.onloadedmetadata = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve(probe.duration);
+        };
+        probe.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error('unreadable'));
+        };
+        probe.src = objectUrl;
+      }).catch(() => NaN);
+      if (!(seconds >= 5 && seconds <= 15)) {
+        showToast(
+          Number.isNaN(seconds)
+            ? 'Video tidak bisa dibaca. Coba format MP4.'
+            : 'Durasi video harus 5 sampai 15 detik.'
+        );
+        return;
+      }
+      const dataUrl = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
+      const galleryUrl = await ensureSavedGalleryUrl(hasCapturedSlots ? dataUrl : undefined);
+      const arSessionId = galleryUrl && new URL(galleryUrl).searchParams.get('session');
+      if (!arSessionId) {
+        showToast('Video AR butuh koneksi ke server. Coba lagi saat online.');
+        return;
+      }
+      if (!(await uploadArVideo(arSessionId, file))) {
+        showToast('Gagal mengunggah video. Coba lagi.');
+        return;
+      }
+      setArQrisTx(await createQrisCharge({ sessionId: arSessionId, purpose: 'AR_LIVE_PHOTO' }));
+    } finally {
+      setArBusy(false);
+    }
+  };
+
+  /** Compiles the printed strip into a MindAR target (.mind) in the browser and stores it on the session. */
+  const prepareArTarget = async (arSessionId: string) => {
+    setArBusy(true);
+    setArProgress(0);
+    try {
+      const src = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('image'));
+        img.src = src;
+      });
+      const mindarUrl = '/vendor/mindar/mindar-image.prod.js';
+      const { Compiler } = (await import(/* webpackIgnore: true */ mindarUrl)) as {
+        Compiler: new () => {
+          compileImageTargets: (imgs: HTMLImageElement[], onProgress: (p: number) => void) => Promise<unknown>;
+          exportData: () => Promise<ArrayBuffer>;
+        };
+      };
+      const compiler = new Compiler();
+      await compiler.compileImageTargets([img], (p) => setArProgress(Math.round(p)));
+      if (!(await uploadArTarget(arSessionId, await compiler.exportData()))) throw new Error('upload');
+      setArTargetReady(true);
+      showToast('Target AR siap! Foto cetak bisa discan.');
+    } catch {
+      showToast('Gagal menyiapkan target AR. Coba lagi.');
+    } finally {
+      setArBusy(false);
+      setArProgress(null);
+    }
+  };
+
+  const handleConfirmArQris = async () => {
+    if (!arQrisTx) return;
+    setArBusy(true);
+    try {
+      await confirmDemoQrisPayment(arQrisTx.orderId);
+      setArEnabled(true);
+      const paidSessionId = arQrisTx.sessionId;
+      setArQrisTx(null);
+      showToast('Video AR tersimpan untuk foto ini!');
+      setArBusy(false);
+      await prepareArTarget(paidSessionId);
+    } finally {
+      setArBusy(false);
     }
   };
 
@@ -491,6 +644,12 @@ function ResultEditInner() {
 
           {/* Right Column (7 of 12 cols) */}
           <section aria-label="Edit Cepat dan Unduh" className="lg:col-span-7 flex flex-col gap-gutter-lg">
+            {hasCapturedSlots && !backgroundBaked && (
+              <div className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg">
+                <BackgroundPicker options={bgOptions} value={bgId} onChange={setBgId} busy={bgBusy} />
+              </div>
+            )}
+
             {/* Quick Edit Card: Smartphone Filters, Pro Effects & Stiker */}
             <div className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col gap-gutter-lg">
               <div className="flex items-center justify-between">
@@ -686,6 +845,63 @@ function ResultEditInner() {
                 </span>
               </button>
 
+              <button
+                type="button"
+                disabled={sharingLink}
+                onClick={() => void handleCopyGalleryLink(true)}
+                className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  qr_code_2
+                </span>
+                <span className="font-label text-label-md">Tampilkan QR Galeri</span>
+              </button>
+
+              <input
+                ref={arInputRef}
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(e) => void handleArVideoPicked(e.target.files?.[0])}
+              />
+              {arEnabled && arTargetReady ? (
+                <a
+                  href={`/ar/viewer.html?session=${encodeURIComponent(querySessionId || sessionId || '')}`}
+                  className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    view_in_ar
+                  </span>
+                  Buka Scan AR di HP
+                </a>
+              ) : (
+              <button
+                type="button"
+                disabled={arBusy}
+                onClick={() =>
+                  arEnabled
+                    ? void prepareArTarget(querySessionId || sessionId || '')
+                    : arInputRef.current?.click()
+                }
+                className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  movie
+                </span>
+                <span className="font-label text-label-md">
+                  {arProgress !== null
+                    ? `Menyiapkan Target AR... ${arProgress}%`
+                    : arEnabled
+                      ? 'Siapkan Target AR'
+                      : arBusy
+                        ? 'Menyiapkan Video AR...'
+                        : `Tambah Video AR (${formatRupiah(arPrice)})`}
+                </span>
+              </button>
+              )}
+
               <div className="flex flex-col sm:flex-row items-center gap-gutter-sm">
                 <Link
                   href="/booth"
@@ -748,6 +964,21 @@ function ResultEditInner() {
           </section>
         </div>
       </main>
+
+      <GalleryQrModal url={galleryQrUrl} onClose={closeGalleryQr} />
+
+      <QrisModal
+        tx={arQrisTx}
+        title={`Video AR: ${formatRupiah(arQrisTx?.amount ?? arPrice)}`}
+        titleId="ar-qris-modal-title"
+        midtransHint="Scan QRIS untuk menyimpan video AR pada foto ini."
+        demoHint="Mode demo lokal aktif (konfirmasi untuk menyimpan video AR)."
+        loading={arBusy}
+        confirmLabel="Konfirmasi Bayar (Demo)"
+        qrSizeClass="w-36 h-36"
+        onClose={() => setArQrisTx(null)}
+        onConfirm={handleConfirmArQris}
+      />
 
       {/* Toast Feedback */}
       {toast && (

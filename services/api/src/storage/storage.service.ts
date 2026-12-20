@@ -29,6 +29,10 @@ export class StorageService {
     return this.client.uploadBuffer({ key, body: buffer, contentType });
   }
 
+  async uploadBuffer(key: string, body: Buffer, contentType: string): Promise<UploadResult> {
+    return this.client.uploadBuffer({ key, body, contentType });
+  }
+
   async readLocalFile(key: string): Promise<Buffer | null> {
     return this.client.readLocalFile(key);
   }

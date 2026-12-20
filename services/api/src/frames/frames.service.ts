@@ -221,33 +221,30 @@ export class FramesService {
       return list.sort((a, b) => a.sortOrder - b.sortOrder);
     };
 
-    const rows = await this.prisma.safeQuery(
-      () =>
-        this.prisma.client.frameTemplate.findMany({
-          where: {
-            isActive: true,
-            ...(category && category !== 'Semua' ? { category } : {}),
-            ...(landingOnly ? { showOnLanding: true } : {}),
-          },
-          orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
-        }),
-      () => []
-    );
-    if (rows.length > 0) {
+    return this.prisma.safeQuery(async () => {
+      const rows = await this.prisma.client.frameTemplate.findMany({
+        where: {
+          isActive: true,
+          ...(category && category !== 'Semua' ? { category } : {}),
+          ...(landingOnly ? { showOnLanding: true } : {}),
+        },
+        orderBy: [{ sortOrder: 'asc' }, { price: 'asc' }],
+      });
       return rows.map((r) => this.mapPrismaRow(r));
-    }
-    return fallback();
+    }, fallback);
   }
 
   async findById(id: string) {
-    const row = await this.prisma.safeQuery(
-      () => this.prisma.client.frameTemplate.findUnique({ where: { id } }),
-      () => null
+    return this.prisma.safeQuery(
+      async () => {
+        const row = await this.prisma.client.frameTemplate.findUnique({ where: { id } });
+        return row && row.isActive ? this.mapPrismaRow(row) : null;
+      },
+      () => {
+        const mem = memoryStore.frames.get(id);
+        return mem && mem.isActive ? mem : null;
+      }
     );
-    if (row && row.isActive) return this.mapPrismaRow(row);
-    const mem = memoryStore.frames.get(id);
-    if (mem && mem.isActive) return mem;
-    return FALLBACK_FRAMES.find((f) => f.id === id) ?? null;
   }
 
   async create(input: CreateFrameInput) {

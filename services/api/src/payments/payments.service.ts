@@ -122,6 +122,19 @@ export class PaymentsService {
       throw new BadRequestException('sessionId is required');
     }
     const amount = await this.resolveAmount(input.purpose, input.frameId);
+    if (input.purpose === 'AR_LIVE_PHOTO') {
+      const arVideoUrl = this.prisma.isConnected
+        ? (
+            await this.prisma.client.session.findUnique({
+              where: { id: input.sessionId },
+              select: { arVideoUrl: true },
+            })
+          )?.arVideoUrl
+        : memoryStore.sessions.get(input.sessionId)?.arVideoUrl;
+      if (!arVideoUrl) {
+        throw new BadRequestException('Unggah video AR dulu sebelum membayar');
+      }
+    }
     const orderId = `CHZ-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
     const charge = await this.requestMidtransQris(orderId, amount);
@@ -185,6 +198,12 @@ export class PaymentsService {
           data: { hasWatermark: false },
         });
       }
+      if (tx.purpose === 'AR_LIVE_PHOTO') {
+        await this.prisma.client.session.update({
+          where: { id: tx.sessionId },
+          data: { arEnabled: true },
+        });
+      }
       return tx;
     }
 
@@ -199,6 +218,7 @@ export class PaymentsService {
         asset.hasWatermark = false;
       });
     }
+    if (session && tx.purpose === 'AR_LIVE_PHOTO') session.arEnabled = true;
     return tx;
   }
 

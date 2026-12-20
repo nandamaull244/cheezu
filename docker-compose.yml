@@ -41,6 +41,9 @@ services:
       args:
         INTERNAL_API_URL: http://api:4000
         NEXT_PUBLIC_API_URL: ""
+        NEXT_PUBLIC_TURN_URL: ${TURN_URL:-}
+        NEXT_PUBLIC_TURN_USERNAME: ${TURN_USERNAME:-cheezu}
+        NEXT_PUBLIC_TURN_CREDENTIAL: ${TURN_PASSWORD:-}
     restart: unless-stopped
     depends_on:
       api:
@@ -79,6 +82,21 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+
+  # TURN relay agar LDR Room tersambung lintas jaringan/operator seluler (NAT simetris).
+  # Isi TURN_URL=turn:IP_VPS:3478, TURN_PASSWORD, TURN_EXTERNAL_IP di .env lalu:
+  # docker compose --profile https --profile turn up -d --build
+  # Buka firewall VPS: 3478 TCP/UDP dan 49160-49200 UDP.
+  turn:
+    image: coturn/coturn:4
+    profiles: ["turn"]
+    restart: unless-stopped
+    network_mode: host
+    command: >
+      -n --log-file=stdout --fingerprint --lt-cred-mech
+      --realm=cheezu --user=${TURN_USERNAME:-cheezu}:${TURN_PASSWORD:-}
+      --external-ip=${TURN_EXTERNAL_IP:-}
+      --listening-port=3478 --min-port=49160 --max-port=49200 --no-cli
 
   # Opsional jika VPS memakai PostgreSQL lokal (jalankan: docker compose --profile local-db up -d --build)
   postgres:

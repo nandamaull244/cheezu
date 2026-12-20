@@ -130,10 +130,21 @@ export function createLdrChannel(
   };
 }
 
-/** Standard public STUN servers for browser-to-browser WebRTC NAT traversal. */
+declare const process: { env: Record<string, string | undefined> };
+
+/** Public STUN plus optional TURN relay (NEXT_PUBLIC_TURN_*, inlined at build). TURN is required when peers sit behind symmetric NAT or mobile carriers. */
 export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
+  ...(process.env.NEXT_PUBLIC_TURN_URL
+    ? [
+        {
+          urls: process.env.NEXT_PUBLIC_TURN_URL.split(','),
+          username: process.env.NEXT_PUBLIC_TURN_USERNAME,
+          credential: process.env.NEXT_PUBLIC_TURN_CREDENTIAL,
+        },
+      ]
+    : []),
 ];
 
 export function createLdrPeerConnection(params: {

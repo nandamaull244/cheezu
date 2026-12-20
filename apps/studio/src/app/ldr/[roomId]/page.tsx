@@ -7,6 +7,7 @@ import {
   COLOR_FILTERS,
   composePhotoStrip,
   exportInstagramStory,
+  getDefaultSlotsForLayout,
   getFramePatternCss,
   getReadableTextColor,
   STUDIO_LIGHTING_MODES,
@@ -19,8 +20,10 @@ import {
   createLdrPeerConnection,
   type LdrRoomStylePayload,
 } from '@cheezu/webrtc-sync';
+import { BackgroundPicker, useBackgroundOptions } from '@/components/BackgroundPicker';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import { API_BASE } from '@/lib/api';
+import { composePair } from '@/lib/background';
 
 const LDR_LABEL_KEY = 'cheezu_ldr_label';
 
@@ -104,12 +107,18 @@ export default function LdrRoomPage({
   const makingOfferRef = useRef(false);
 
   const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const [remoteStreamReady, setRemoteStreamReady] = useState(false);
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState<number>(3);
   const [isCounting, setIsCounting] = useState(false);
   const [localCapture, setLocalCapture] = useState<string>(DEFAULT_SAMPLE_PHOTOS[0]);
   const [remoteCapture, setRemoteCapture] = useState<string>(DEFAULT_SAMPLE_PHOTOS[1]);
+  const bgOptions = useBackgroundOptions();
+  const [bgId, setBgId] = useState<string | null>('builtin-studio-pastel');
+  const [pairPhoto, setPairPhoto] = useState<string | null>(null);
+  const [pairBusy, setPairBusy] = useState(false);
+  const [pairNote, setPairNote] = useState<string | null>(null);
   const [peerConnected, setPeerConnected] = useState(false);
   const [webrtcState, setWebrtcState] = useState<string>('waiting');
   const [downloading, setDownloading] = useState<'strip' | 'story' | null>(null);
@@ -523,7 +532,13 @@ export default function LdrRoomPage({
 
     async function bootCamera() {
       try {
-        if (navigator.mediaDevices?.getUserMedia) {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setCameraError(
+            window.isSecureContext
+              ? 'Browser belum mendukung kamera.'
+              : 'Kamera hanya aktif lewat HTTPS. Buka halaman ini dengan alamat https://.'
+          );
+        } else {
           const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 1200 } },
             audio: false,
@@ -549,8 +564,13 @@ export default function LdrRoomPage({
             },
           });
         }
-      } catch {
+      } catch (err) {
         setCameraReady(false);
+        setCameraError(
+          (err as DOMException)?.name === 'NotAllowedError'
+            ? 'Izin kamera ditolak. Aktifkan kamera di pengaturan browser, lalu muat ulang.'
+            : 'Kamera tidak bisa dibuka. Pastikan tidak dipakai aplikasi lain.'
+        );
       }
     }
 
@@ -597,15 +617,48 @@ export default function LdrRoomPage({
     window.setTimeout(() => setCopied(false), 1800);
   };
 
+  // Aspect of one frame slot, so both people fit the slot without being cropped
+  const pairAspect = (() => {
+    if (!frame.overlayUrl) return layout === 'horizontal' ? 360 / 440 : 4 / 3;
+    const slot = (
+      frame.slots && frame.slots.length > 0
+        ? frame.slots
+        : getDefaultSlotsForLayout(
+            frame.layoutType && frame.layoutType !== 'custom' ? frame.layoutType : layout
+          )
+    )[0];
+    if (!slot) return 1;
+    const ratio =
+      (slot.width * (frame.canvasWidth || 600)) / (slot.height * (frame.canvasHeight || 1800));
+    return Math.min(2.2, Math.max(0.6, ratio));
+  })();
+
+  // Both people in ONE image, standing on the chosen background, repeated in every slot
+  useEffect(() => {
+    const bgUrl = bgOptions.find((o) => o.id === bgId)?.imageUrl ?? null;
+    let cancelled = false;
+    setPairBusy(true);
+    setPairNote(null);
+    composePair(localCapture, remoteCapture, bgUrl, pairAspect)
+      .catch(() => {
+        if (!cancelled && bgUrl) setPairNote('Background gagal diterapkan, foto ditampilkan apa adanya.');
+        return composePair(localCapture, remoteCapture, null, pairAspect);
+      })
+      .then((url) => !cancelled && setPairPhoto(url))
+      .catch(() => {})
+      .finally(() => !cancelled && setPairBusy(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [localCapture, remoteCapture, bgId, bgOptions, pairAspect]);
+
   const buildCombinedSlots = () => {
     const targetCount = frame.overlayUrl ? (frame.slotCount ?? slots.length) : slots.length;
-    return Array.from({ length: targetCount }, (_, i) =>
-      i % 2 === 0 ? localCapture : remoteCapture
-    );
+    return Array.from({ length: targetCount }, () => pairPhoto ?? localCapture);
   };
 
   const handleOpenResultStudio = () => {
-    setAllSlots(buildCombinedSlots());
+    setAllSlots(buildCombinedSlots(), { backgroundBaked: true });
     router.push('/result');
   };
 
@@ -815,6 +868,12 @@ export default function LdrRoomPage({
               )}
             </div>
 
+            {cameraError && !cameraReady && (
+              <p role="alert" className="font-body text-body-sm text-error">
+                {cameraError}
+              </p>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container border-2 border-caramel-brown font-label text-label-sm">
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
@@ -939,25 +998,25 @@ export default function LdrRoomPage({
           >
             <div className="relative flex items-center gap-2">
               <img
-                src={localCapture}
-                alt={`Foto ${localLabel}`}
-                className="w-24 h-20 object-cover rounded-sm border-2 border-caramel-brown bg-butter-white"
-                style={{ filter: liveFilterCss }}
+                src={pairPhoto ?? localCapture}
+                alt={`Foto bersama ${localLabel} dan ${remoteLabel}`}
+                className="w-48 object-cover rounded-sm border-2 border-caramel-brown bg-butter-white"
+                style={{ filter: liveFilterCss, aspectRatio: pairAspect }}
               />
-              <img
-                src={remoteCapture}
-                alt={`Foto ${remoteLabel}`}
-                className="w-24 h-20 object-cover rounded-sm border-2 border-caramel-brown bg-butter-white"
-                style={{ filter: liveFilterCss }}
-              />
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-strawberry-pink text-on-tertiary border border-caramel-brown font-display text-[11px] -rotate-6">
-                &lt;3
-              </span>
             </div>
             <div className="flex items-center justify-between text-[10px]" style={{ color: activeTextHex }}>
               <span className="font-display truncate">{customFooterText.trim() || frame.footerLabel}</span>
               <span className="font-label shrink-0">{stickers.length} stiker</span>
             </div>
+          </div>
+
+          <div className="w-full md:w-64 shrink-0 flex flex-col gap-1">
+            <BackgroundPicker options={bgOptions} value={bgId} onChange={setBgId} busy={pairBusy} />
+            {pairNote && (
+              <p role="status" className="font-body text-body-sm text-on-surface-variant">
+                {pairNote}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">

@@ -4,9 +4,12 @@
 {$SITE_ADDRESS::80} {
 	encode gzip zstd
 
-	# Jangan buffer Server-Sent Events untuk signaling LDR Room
-	@ldr_sse path /api/v1/ldr/rooms/*/events
-	handle @ldr_sse {
+	# Izinkan kamera/mikrofon untuk origin sendiri (getUserMedia di /booth dan /ldr)
+	header Permissions-Policy "camera=(self), microphone=(self)"
+
+	# API langsung ke NestJS (tanpa proxy Next): SSE signaling LDR tidak di-buffer, upload video AR tidak dibatasi proxy
+	@api path /api/v1/*
+	handle @api {
 		reverse_proxy api:4000 {
 			flush_interval -1
 		}

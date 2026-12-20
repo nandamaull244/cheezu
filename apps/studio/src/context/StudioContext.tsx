@@ -36,7 +36,9 @@ interface StudioContextValue {
   /** Photo slots (supports 3..6 photos depending on frame/layout). */
   slots: (string | null)[];
   setSlotPhoto: (index: number, dataUrl: string | null) => void;
-  setAllSlots: (nextSlots: (string | null)[]) => void;
+  /** True when slot photos already contain a chosen background (LDR pair), so the result page must not cut them again. */
+  backgroundBaked: boolean;
+  setAllSlots: (nextSlots: (string | null)[], opts?: { backgroundBaked?: boolean }) => void;
   resetSlots: () => void;
   filterId: FilterId;
   setFilterId: (filterId: FilterId) => void;
@@ -99,6 +101,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   ]);
   const [watermarkRemoved, setWatermarkRemoved] = useState<boolean>(false);
   const [paidFrames, setPaidFrames] = useState<Record<string, boolean>>({});
+  const [backgroundBaked, setBackgroundBaked] = useState(false);
 
   useEffect(() => {
     try {
@@ -131,9 +134,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   const refreshFrames = useCallback(async () => {
     const list = await fetchFrames(false);
-    if (list.length > 0) {
-      setFramesCatalog(list);
-    }
+    setFramesCatalog(list);
+    setActiveFrame((prev) => list.find((f) => f.id === prev.id) ?? list.find((f) => !f.overlayUrl) ?? prev);
   }, []);
 
   useEffect(() => {
@@ -195,11 +197,13 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setSlots((prev) => prev.map((item, idx) => (idx === index ? dataUrl : item)));
   };
 
-  const setAllSlots = (nextSlots: (string | null)[]) => {
+  const setAllSlots = (nextSlots: (string | null)[], opts?: { backgroundBaked?: boolean }) => {
     setSlots(nextSlots);
+    setBackgroundBaked(opts?.backgroundBaked ?? false);
   };
 
   const resetSlots = () => {
+    setBackgroundBaked(false);
     const targetSlots = activeFrame.overlayUrl
       ? (activeFrame.slotCount ?? getSlotCountForLayout(layout))
       : getSlotCountForLayout(layout);
@@ -329,6 +333,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setCustomFrame,
         slots,
         setSlotPhoto,
+        backgroundBaked,
         setAllSlots,
         resetSlots,
         filterId,

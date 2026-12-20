@@ -124,6 +124,9 @@ export interface MemorySession {
   layoutType: string;
   frameId: string | null;
   watermarkFree: boolean;
+  arVideoUrl: string | null;
+  arTargetUrl: string | null;
+  arEnabled: boolean;
   status: 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
   expiresAt: string;
   createdAt: string;
@@ -194,6 +197,7 @@ export const memoryStore = {
   ldrRooms: new Map<string, MemoryLdrRoom>(),
   frames: new Map<string, MemoryFrame>(),
   stickers: new Map<string, MemorySticker>(),
+  backgrounds: new Map<string, Omit<MemorySticker, 'category'>>(),
   bookings: new Map<string, MemoryEventBooking>(),
   testimonials: new Map<string, MemoryTestimonial>(),
   promoOrders: new Map<string, MemoryPromoOrder>(),

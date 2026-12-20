@@ -15,6 +15,9 @@ model Session {
   frameId        String?
   frame          FrameTemplate? @relation(fields: [frameId], references: [id])
   watermarkFree  Boolean        @default(false)
+  arVideoUrl     String?
+  arTargetUrl    String?
+  arEnabled      Boolean        @default(false)
   ephemeralToken String?        @unique
   expiresAt      DateTime
   createdAt      DateTime       @default(now())
@@ -69,6 +72,15 @@ model StickerAsset {
   id        String   @id @default(uuid())
   name      String
   category  String   @default("Cheezu")
+  imageUrl  String
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model BackgroundAsset {
+  id        String   @id @default(uuid())
+  name      String
   imageUrl  String
   isActive  Boolean  @default(true)
   sortOrder Int      @default(0)

@@ -9,6 +9,8 @@ async function bootstrap() {
 
   // Allow up to 15 MB base64 image payloads for photo strip uploads
   app.useBodyParser('json', { limit: '15mb' });
+  // Raw video upload for AR Live Photo (client validates 5-15s; 40 MB hard cap here)
+  app.useBodyParser('raw', { type: ['video/mp4', 'video/webm', 'video/quicktime', 'application/octet-stream'], limit: '40mb' });
 
   const origin = process.env.CORS_ORIGIN ?? 'http://localhost:3000,http://localhost:3001';
   const allowedOrigins = origin

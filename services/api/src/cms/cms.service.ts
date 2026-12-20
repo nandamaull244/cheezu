@@ -100,6 +100,11 @@ export interface CreateStickerInput {
   imageDataUrl: string;
 }
 
+export interface CreateBackgroundInput {
+  name: string;
+  imageDataUrl: string;
+}
+
 @Injectable()
 export class CmsService {
   private pricingLoaded = false;
@@ -179,6 +184,67 @@ export class CmsService {
       () => {
         const existing = memoryStore.stickers.get(id);
         if (!existing) throw new NotFoundException('Sticker not found');
+        existing.isActive = false;
+        return existing;
+      }
+    );
+  }
+
+  async listBackgrounds() {
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.backgroundAsset.findMany({
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+        }),
+      () =>
+        Array.from(memoryStore.backgrounds.values())
+          .filter((b) => b.isActive)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+    );
+  }
+
+  async createBackground(input: CreateBackgroundInput) {
+    if (!input.name?.trim()) {
+      throw new BadRequestException('Nama background wajib diisi');
+    }
+    if (!input.imageDataUrl?.startsWith('data:image/')) {
+      throw new BadRequestException('File background harus format gambar (JPG/PNG/WEBP)');
+    }
+    const id = randomUUID();
+    const name = input.name.trim();
+    const uploaded = await this.storage.uploadDataUrl(`backgrounds/${id}`, input.imageDataUrl);
+
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.backgroundAsset.create({
+          data: { id, name, imageUrl: uploaded.url, isActive: true },
+        }),
+      () => {
+        const bg = {
+          id,
+          name,
+          imageUrl: uploaded.url,
+          isActive: true,
+          sortOrder: memoryStore.backgrounds.size + 1,
+          createdAt: new Date().toISOString(),
+        };
+        memoryStore.backgrounds.set(id, bg);
+        return bg;
+      }
+    );
+  }
+
+  async deleteBackground(id: string) {
+    return this.prisma.safeQuery(
+      () =>
+        this.prisma.client.backgroundAsset.update({
+          where: { id },
+          data: { isActive: false },
+        }),
+      () => {
+        const existing = memoryStore.backgrounds.get(id);
+        if (!existing) throw new NotFoundException('Background not found');
         existing.isActive = false;
         return existing;
       }

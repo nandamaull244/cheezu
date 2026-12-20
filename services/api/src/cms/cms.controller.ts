@@ -3,6 +3,7 @@ import { AdminGuard } from '../auth/admin-auth.guard';
 import type { MemoryLandingConfig, MemoryPricingConfig } from '../common/memory-store';
 import {
   CmsService,
+  type CreateBackgroundInput,
   type CreateStickerInput,
   type CreateTestimonialInput,
 } from './cms.service';
@@ -26,6 +27,23 @@ export class CmsController {
   @Delete('stickers/:id')
   deleteSticker(@Param('id') id: string) {
     return this.cmsService.deleteSticker(id);
+  }
+
+  @Get('backgrounds')
+  listBackgrounds() {
+    return this.cmsService.listBackgrounds();
+  }
+
+  @UseGuards(AdminGuard)
+  @Post('backgrounds')
+  createBackground(@Body() body: CreateBackgroundInput) {
+    return this.cmsService.createBackground(body);
+  }
+
+  @UseGuards(AdminGuard)
+  @Delete('backgrounds/:id')
+  deleteBackground(@Param('id') id: string) {
+    return this.cmsService.deleteBackground(id);
   }
 
   @Get('landing')

@@ -7,10 +7,9 @@ import {
   COLOR_FILTERS,
   getDefaultSlotsForLayout,
   getFramePatternCss,
+  getLayoutLabel,
   getReadableTextColor,
-  LAYOUT_OPTIONS,
   STUDIO_LIGHTING_MODES,
-  type LayoutType,
 } from '@cheezu/image-engine';
 import {
   parseDroppedSticker,
@@ -21,41 +20,10 @@ import {
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import { fetchCmsStickers, type CmsStickerAsset } from '@/lib/api';
 
-function MiniLayoutIcon({ id }: { id: LayoutType }) {
-  if (id === 'strip-1x2' || id === 'strip-1x3' || id === 'strip-1x4') {
-    const count = id === 'strip-1x2' ? 2 : id === 'strip-1x3' ? 3 : 4;
-    return (
-      <span className="w-5 h-7 rounded-[3px] border border-caramel-brown bg-butter-white p-[2px] flex flex-col gap-[1.5px]">
-        {Array.from({ length: count }).map((_, i) => (
-          <span key={i} className="flex-1 w-full rounded-[1px] bg-caramel-brown/70" />
-        ))}
-      </span>
-    );
-  }
-  if (id === 'horizontal') {
-    return (
-      <span className="w-7 h-5 rounded-[3px] border border-caramel-brown bg-butter-white p-[2px] flex gap-[1.5px]">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <span key={i} className="flex-1 h-full rounded-[1px] bg-caramel-brown/70" />
-        ))}
-      </span>
-    );
-  }
-  const count = id === 'grid-2x3' ? 6 : 4;
-  return (
-    <span className="w-6 h-7 rounded-[3px] border border-caramel-brown bg-butter-white p-[2px] grid grid-cols-2 gap-[1.5px]">
-      {Array.from({ length: count }).map((_, i) => (
-        <span key={i} className="rounded-[1px] bg-caramel-brown/70" />
-      ))}
-    </span>
-  );
-}
-
 export default function StudioBoothPage() {
   const router = useRouter();
   const {
     layout,
-    setLayout,
     frame,
     slots,
     setSlotPhoto,
@@ -163,7 +131,11 @@ export default function StudioBoothPage() {
 
     async function startCamera(attempt = 0) {
       if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Browser belum mendukung akses kamera. Gunakan tombol Unggah Foto atau Mode Demo.');
+        setCameraError(
+          window.isSecureContext
+            ? 'Browser belum mendukung akses kamera. Gunakan tombol Unggah Foto atau Mode Demo.'
+            : 'Kamera hanya aktif lewat HTTPS. Buka dengan alamat https:// atau gunakan Unggah Foto.'
+        );
         return;
       }
 
@@ -884,71 +856,33 @@ export default function StudioBoothPage() {
             aria-label="Kontrol Slot dan Shutter"
             className="lg:col-span-5 bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-sm lg:p-gutter-md flex flex-col justify-between gap-2.5 min-h-0"
           >
-            {/* Top: Quick Layout Selector (when using procedural frame) */}
-            <div className="flex flex-col gap-1.5 shrink-0">
-              <div className="flex items-center justify-between">
-                <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Tata Letak ({frame.overlayUrl ? 'Template Canva' : `${totalSlots} Foto`})
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setRightTab('slots')}
-                    className={`px-2.5 py-0.5 rounded-full border border-caramel-brown font-label text-[11px] ${
-                      rightTab === 'slots' ? 'bg-cheddar-yellow text-on-primary' : 'bg-warm-cream'
-                    }`}
-                  >
-                    Slot ({filledCount}/{totalSlots})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRightTab('frame-stickers')}
-                    className={`px-2.5 py-0.5 rounded-full border border-caramel-brown font-label text-[11px] ${
-                      rightTab === 'frame-stickers'
-                        ? 'bg-cheddar-yellow text-on-primary'
-                        : 'bg-warm-cream'
-                    }`}
-                  >
-                    Bingkai &amp; Stiker
-                  </button>
-                </div>
+            {/* Top: Active Layout Summary + Slot/Sticker View Switcher */}
+            <div className="flex items-center justify-between gap-2 shrink-0">
+              <span className="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">
+                {getLayoutLabel(frame.overlayUrl ? frame.layoutType : layout)} · {totalSlots} Foto
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setRightTab('slots')}
+                  className={`px-2.5 py-0.5 rounded-full border border-caramel-brown font-label text-[11px] ${
+                    rightTab === 'slots' ? 'bg-cheddar-yellow text-on-primary' : 'bg-warm-cream'
+                  }`}
+                >
+                  Slot ({filledCount}/{totalSlots})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRightTab('frame-stickers')}
+                  className={`px-2.5 py-0.5 rounded-full border border-caramel-brown font-label text-[11px] ${
+                    rightTab === 'frame-stickers'
+                      ? 'bg-cheddar-yellow text-on-primary'
+                      : 'bg-warm-cream'
+                  }`}
+                >
+                  Bingkai &amp; Stiker
+                </button>
               </div>
-
-              {!frame.overlayUrl && (
-                <div className="grid grid-cols-6 gap-1">
-                  {LAYOUT_OPTIONS.map((opt) => {
-                    const active = layout === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        disabled={isShooting}
-                        onClick={() => setLayout(opt.id)}
-                        className={`p-1.5 rounded-lg border-2 flex flex-col items-center gap-0.5 transition-colors ${
-                          active
-                            ? 'bg-primary-container border-cheddar-yellow'
-                            : 'bg-warm-cream border-caramel-brown/60 hover:bg-surface-container'
-                        }`}
-                      >
-                        <MiniLayoutIcon id={opt.id} />
-                        <span className="font-label text-[10px] leading-none">
-                          {opt.id === 'strip-1x2'
-                            ? '1×2'
-                            : opt.id === 'strip-1x3'
-                              ? '1×3'
-                              : opt.id === 'strip-1x4'
-                                ? '1×4'
-                                : opt.id === 'grid-2x2'
-                                  ? '2×2'
-                                  : opt.id === 'grid-2x3'
-                                    ? '2×3'
-                                    : 'Horiz'}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
             {/* Middle: Compact 2-Column Slots Grid OR Interactive Frame + Stickers Preview */}

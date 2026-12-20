@@ -12,6 +12,7 @@ import {
   type LayoutType,
 } from '@cheezu/image-engine';
 import { STICKER_DEFINITIONS, StickerSvg } from '@cheezu/ui-kit';
+import { AdminBackgroundsPanel } from '@/components/admin/AdminBackgroundsPanel';
 import { RupiahInput } from '@/components/admin/RupiahInput';
 import { FramePreviewCard } from '@/components/FramePreviewCard';
 import { VisualSlotCropper } from '@/components/VisualSlotCropper';
@@ -41,7 +42,7 @@ function inferLayoutFromUpload(slotCount: number, width: number, height: number)
   return 'strip-1x4';
 }
 
-type CmsSubTab = 'frames' | 'stickers' | 'promo' | 'testimonials' | 'landing';
+type CmsSubTab = 'frames' | 'stickers' | 'backgrounds' | 'promo' | 'testimonials' | 'landing';
 
 export function AdminCmsPanel({
   storageProvider,
@@ -428,6 +429,7 @@ export function AdminCmsPanel({
             { id: 'frames', label: 'Frame Canva & Harga', icon: 'dashboard_customize' },
             { id: 'promo', label: 'Promo & Bundle', icon: 'confirmation_number' },
             { id: 'stickers', label: 'Aset Stiker', icon: 'sentiment_satisfied' },
+            { id: 'backgrounds', label: 'Background', icon: 'landscape' },
             { id: 'testimonials', label: 'Testimoni & Galeri', icon: 'photo_album' },
             { id: 'landing', label: 'Landing & Campaign', icon: 'web' },
           ] as const
@@ -1029,6 +1031,8 @@ export function AdminCmsPanel({
       )}
 
       {/* ==================== SUB-TAB 4: TESTIMONIALS & DOCUMENTATION GALLERY ==================== */}
+      {subTab === 'backgrounds' && <AdminBackgroundsPanel notify={notify} />}
+
       {subTab === 'testimonials' && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           <form
