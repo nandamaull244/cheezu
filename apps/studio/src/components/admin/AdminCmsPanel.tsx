@@ -33,6 +33,18 @@ import {
   type TestimonialItem,
 } from '@/lib/api';
 
+const DEFAULT_CANVAS_DIMS: Record<LayoutType, { width: number; height: number }> = {
+  '1x1-landscape': { width: 1200, height: 900 },
+  '1x1-portrait': { width: 900, height: 1200 },
+  'strip-1x2': { width: 600, height: 960 },
+  'strip-1x3': { width: 600, height: 1440 },
+  'strip-1x4': { width: 600, height: 1800 },
+  'grid-2x2': { width: 954, height: 798 },
+  'grid-2x3': { width: 914, height: 1101 },
+  horizontal: { width: 1550, height: 560 },
+  custom: { width: 600, height: 1800 },
+};
+
 function inferLayoutFromUpload(slotCount: number, width: number, height: number): LayoutType {
   if (slotCount === 1) return width >= height ? '1x1-landscape' : '1x1-portrait';
   if (slotCount === 2) return 'strip-1x2';
@@ -222,6 +234,9 @@ export function AdminCmsPanel({
   const handleResetSlotPreset = (presetLayout: LayoutType) => {
     setFrameLayoutType(presetLayout);
     setSlots(getDefaultSlotsForLayout(presetLayout));
+    if (!overlayDataUrl) {
+      setCanvasDims(DEFAULT_CANVAS_DIMS[presetLayout]);
+    }
     setSelectedSlotIdx(0);
   };
 
@@ -257,6 +272,7 @@ export function AdminCmsPanel({
       onMutated();
       setFrameName('');
       setOverlayDataUrl(null);
+      setCanvasDims(DEFAULT_CANVAS_DIMS[frameLayoutType]);
       notify('Layout PNG Canva berhasil disimpan ke CMS!');
     } catch (err) {
       notify((err as Error).message || 'Gagal menyimpan layout.');
@@ -536,7 +552,15 @@ export function AdminCmsPanel({
                   <span className="font-label text-label-md">Tipe Tata Letak (Filter Studio)</span>
                   <select
                     value={frameLayoutType}
-                    onChange={(e) => setFrameLayoutType(e.target.value as LayoutType)}
+                    onChange={(e) => {
+                      const next = e.target.value as LayoutType;
+                      setFrameLayoutType(next);
+                      if (!overlayDataUrl) {
+                        setCanvasDims(DEFAULT_CANVAS_DIMS[next]);
+                        setSlots(getDefaultSlotsForLayout(next));
+                        setSelectedSlotIdx(0);
+                      }
+                    }}
                     className="px-4 py-2 rounded-lg bg-warm-cream border-2 border-caramel-brown font-body text-body-md"
                   >
                     {LAYOUT_OPTIONS.map((opt) => (
