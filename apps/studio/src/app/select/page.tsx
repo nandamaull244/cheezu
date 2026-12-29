@@ -54,6 +54,26 @@ function LayoutWireframeIcon({ id, active }: { id: LayoutType; active: boolean }
     ? 'bg-cheddar-yellow border border-caramel-brown'
     : 'bg-surface-container border border-caramel-brown';
 
+  if (id === '1x1-landscape') {
+    return (
+      <div
+        className="w-16 h-12 my-auto rounded-sm bg-butter-white border-2 border-caramel-brown p-1.5 flex"
+        aria-hidden="true"
+      >
+        <span className={`flex-1 h-full rounded-sm ${cellClass}`} />
+      </div>
+    );
+  }
+  if (id === '1x1-portrait') {
+    return (
+      <div
+        className="w-11 h-16 my-auto rounded-sm bg-butter-white border-2 border-caramel-brown p-1.5 flex"
+        aria-hidden="true"
+      >
+        <span className={`flex-1 h-full rounded-sm ${cellClass}`} />
+      </div>
+    );
+  }
   if (id === 'strip-1x2' || id === 'strip-1x3' || id === 'strip-1x4') {
     const count = id === 'strip-1x2' ? 2 : id === 'strip-1x3' ? 3 : 4;
     return (
@@ -352,8 +372,8 @@ export default function SelectLayoutFramePage() {
               </span>
             </div>
 
-            {/* Layout Cards (2 / 3 / 4 / 6 Foto Presets) */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
+            {/* Layout Cards (1 / 2 / 3 / 4 / 6 Foto Presets) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm">
               {LAYOUT_OPTIONS.map((opt) => {
                 const active = layout === opt.id;
                 return (
@@ -464,9 +484,11 @@ export default function SelectLayoutFramePage() {
                   className={`relative border-2 border-caramel-brown rounded-lg p-gutter-sm shadow-[0_4px_0_#E6D8C5] transition-colors touch-none ${
                     layout === 'horizontal'
                       ? 'w-full max-w-[340px]'
-                      : layout === 'grid-2x2' || layout === 'grid-2x3'
+                      : layout === '1x1-landscape' || layout === 'grid-2x2' || layout === 'grid-2x3'
                         ? 'w-64'
-                        : 'w-44'
+                        : layout === '1x1-portrait'
+                          ? 'w-52'
+                          : 'w-44'
                   } ${stickerDropHover ? 'ring-4 ring-cheddar-yellow' : ''}`}
                   style={getFramePatternCss(activeBgHex, customPattern)}
                 >
@@ -487,7 +509,9 @@ export default function SelectLayoutFramePage() {
                         alt={`Slot foto ${idx + 1}`}
                         draggable={false}
                         className={`w-full object-cover rounded-sm border-2 border-caramel-brown bg-butter-white ${
-                          layout === 'horizontal' ? 'aspect-[3/4]' : 'aspect-[4/3]'
+                          layout === 'horizontal' || layout === '1x1-portrait'
+                            ? 'aspect-[3/4]'
+                            : 'aspect-[4/3]'
                         }`}
                       />
                     ))}
@@ -844,62 +868,64 @@ export default function SelectLayoutFramePage() {
               </div>
             )}
 
-            {/* Desktop Checkout / Proceed Card */}
-            <div className="hidden lg:flex justify-end pt-gutter-sm">
+            {/* Desktop Checkout / Proceed Card — full width aligned with right column */}
+            <div className="hidden lg:block pt-gutter-sm">
               <aside
                 aria-label="Pembayaran Frame"
-                className="w-full sm:w-[460px] bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex items-center gap-gutter-md"
+                className="w-full bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex items-center justify-between gap-gutter-md"
               >
-                {frame.isPremium && !isFrameUnlocked ? (
-                  <div
-                    className="shrink-0 w-24 h-24 rounded-md bg-butter-white border-2 border-caramel-brown p-1.5 flex items-center justify-center"
-                    aria-label="Kode QRIS Midtrans"
-                  >
-                    <QrisGraphic />
-                  </div>
-                ) : (
-                  <div className="shrink-0 w-20 h-20 rounded-xl bg-secondary-container border-2 border-caramel-brown flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[36px] text-on-secondary-container">
-                      photo_camera
-                    </span>
-                  </div>
-                )}
+                <div className="flex items-center gap-gutter-md min-w-0 flex-1">
+                  {frame.isPremium && !isFrameUnlocked ? (
+                    <div
+                      className="shrink-0 w-20 h-20 rounded-md bg-butter-white border-2 border-caramel-brown p-1.5 flex items-center justify-center"
+                      aria-label="Kode QRIS Midtrans"
+                    >
+                      <QrisGraphic />
+                    </div>
+                  ) : (
+                    <div className="shrink-0 w-16 h-16 rounded-xl bg-secondary-container border-2 border-caramel-brown flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[30px] text-on-secondary-container">
+                        photo_camera
+                      </span>
+                    </div>
+                  )}
 
-                <div className="flex-1 flex flex-col gap-2 min-w-0">
-                  <div>
-                    <h3 className="font-title text-title-sm text-caramel-brown leading-snug">
+                  <div className="min-w-0">
+                    <h3 className="font-title text-title-md text-caramel-brown leading-snug truncate">
                       {frame.isPremium
                         ? isFrameUnlocked
                           ? `Frame Premium Aktif: ${frame.name}`
-                          : `Frame Premium Dipilih: ${frame.name} - ${formatRupiah(frame.price)}`
+                          : `Frame Premium: ${frame.name} - ${formatRupiah(frame.price)}`
                         : `Frame Dipilih: ${frame.name}`}
                     </h3>
                     <p className="font-body text-body-sm text-on-surface-variant">
                       {frame.isPremium && !isFrameUnlocked
                         ? 'Bayar instan via QRIS Midtrans'
-                        : `Siap masuk studio kamera (${frame.slotCount ?? (layout === 'strip-1x3' ? 3 : 4)}x foto)!`}
+                        : `Siap masuk studio kamera (${
+                            frame.overlayUrl ? (frame.slotCount ?? proceduralSlotCount) : proceduralSlotCount
+                          }x foto)!`}
                     </p>
                   </div>
-
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={handleProceed}
-                    className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
-                  >
-                    <span className="font-label text-label-lg">
-                      {submitting
-                        ? 'Memproses...'
-                        : frame.isPremium && !isFrameUnlocked
-                          ? ldrRoomCode
-                            ? 'Bayar QRIS & Masuk Room LDR'
-                            : 'Bayar QRIS & Mulai Foto'
-                          : ldrRoomCode
-                            ? 'Lanjut ke Room LDR'
-                            : 'Lanjut - Mulai Foto'}
-                    </span>
-                  </button>
                 </div>
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleProceed}
+                  className="cheezu-press shrink-0 min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
+                >
+                  <span className="font-label text-label-lg whitespace-nowrap">
+                    {submitting
+                      ? 'Memproses...'
+                      : frame.isPremium && !isFrameUnlocked
+                        ? ldrRoomCode
+                          ? 'Bayar QRIS & Masuk Room LDR'
+                          : 'Bayar QRIS & Mulai Foto'
+                        : ldrRoomCode
+                          ? 'Lanjut ke Room LDR'
+                          : 'Lanjut - Mulai Foto'}
+                  </span>
+                </button>
               </aside>
             </div>
           </section>

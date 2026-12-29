@@ -34,6 +34,7 @@ import {
 } from '@/lib/api';
 
 function inferLayoutFromUpload(slotCount: number, width: number, height: number): LayoutType {
+  if (slotCount === 1) return width >= height ? '1x1-landscape' : '1x1-portrait';
   if (slotCount === 2) return 'strip-1x2';
   if (slotCount === 3) return 'strip-1x3';
   if (slotCount >= 5) return 'grid-2x3';

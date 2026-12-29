@@ -316,6 +316,8 @@ export function VisualSlotCropper({
         <span className="font-label text-label-sm text-on-surface-variant mr-1">Preset:</span>
         {(
           [
+            '1x1-landscape',
+            '1x1-portrait',
             'strip-1x2',
             'strip-1x3',
             'strip-1x4',

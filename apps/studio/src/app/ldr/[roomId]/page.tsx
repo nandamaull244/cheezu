@@ -23,7 +23,8 @@ import {
 import { BackgroundPicker, useBackgroundOptions } from '@/components/BackgroundPicker';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import { API_BASE } from '@/lib/api';
-import { composePair } from '@/lib/background';
+import { composePair, prewarmBackgroundCutout } from '@/lib/background';
+import { playCountdownBeep, playShutterSound, unlockAudio } from '@/lib/sound';
 
 const LDR_LABEL_KEY = 'cheezu_ldr_label';
 
@@ -112,12 +113,29 @@ export default function LdrRoomPage({
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState<number>(3);
   const [isCounting, setIsCounting] = useState(false);
-  const [localCapture, setLocalCapture] = useState<string>(DEFAULT_SAMPLE_PHOTOS[0]);
-  const [remoteCapture, setRemoteCapture] = useState<string>(DEFAULT_SAMPLE_PHOTOS[1]);
+  const [isSequence, setIsSequence] = useState(false);
+  const [autoMultiShot, setAutoMultiShot] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  const targetCount = Math.max(
+    1,
+    frame.overlayUrl ? (frame.slotCount ?? slots.length) : slots.length
+  );
+  const [localShots, setLocalShots] = useState<(string | null)[]>(() =>
+    Array.from({ length: targetCount }, () => null)
+  );
+  const [remoteShots, setRemoteShots] = useState<(string | null)[]>(() =>
+    Array.from({ length: targetCount }, () => null)
+  );
+  const [pairShots, setPairShots] = useState<(string | null)[]>(() =>
+    Array.from({ length: targetCount }, () => null)
+  );
+  const [activeShotIdx, setActiveShotIdx] = useState(0);
+
   const bgOptions = useBackgroundOptions();
   const [bgId, setBgId] = useState<string | null>('builtin-studio-pastel');
-  const [pairPhoto, setPairPhoto] = useState<string | null>(null);
   const [pairBusy, setPairBusy] = useState(false);
+  const [pairProgress, setPairProgress] = useState<string | null>(null);
   const [pairNote, setPairNote] = useState<string | null>(null);
   const [peerConnected, setPeerConnected] = useState(false);
   const [webrtcState, setWebrtcState] = useState<string>('waiting');
@@ -129,6 +147,10 @@ export default function LdrRoomPage({
 
   const localLabelRef = useRef('Kamu');
   const isCountingRef = useRef(false);
+  const sequenceCancelRef = useRef(false);
+  const soundEnabledRef = useRef(true);
+  const activeShotIdxRef = useRef(0);
+  const pairCacheRef = useRef<Map<string, string>>(new Map());
   const countdownIntervalRef = useRef<number | null>(null);
   const shouldBroadcastStyleRef = useRef(false);
   const roomStyleRef = useRef<LdrRoomStylePayload>({
@@ -139,11 +161,44 @@ export default function LdrRoomPage({
     customFooterText,
     stickers,
   });
-  const runSyncedCountdownRef = useRef<(seconds: number, broadcast: boolean) => void>(() => {});
+  const runSyncedCountdownRef = useRef<
+    (seconds: number, slotIndex: number, broadcast: boolean) => Promise<boolean>
+  >(async () => false);
 
   useEffect(() => {
     localLabelRef.current = localLabel;
   }, [localLabel]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    activeShotIdxRef.current = activeShotIdx;
+  }, [activeShotIdx]);
+
+  useEffect(() => {
+    prewarmBackgroundCutout();
+  }, []);
+
+  useEffect(() => {
+    setLocalShots((prev) =>
+      prev.length === targetCount
+        ? prev
+        : Array.from({ length: targetCount }, (_, i) => prev[i] ?? null)
+    );
+    setRemoteShots((prev) =>
+      prev.length === targetCount
+        ? prev
+        : Array.from({ length: targetCount }, (_, i) => prev[i] ?? null)
+    );
+    setPairShots((prev) =>
+      prev.length === targetCount
+        ? prev
+        : Array.from({ length: targetCount }, (_, i) => prev[i] ?? null)
+    );
+    setActiveShotIdx((idx) => Math.min(idx, Math.max(0, targetCount - 1)));
+  }, [targetCount]);
 
   useEffect(() => {
     roomStyleRef.current = {
@@ -196,68 +251,146 @@ export default function LdrRoomPage({
   const activeLighting =
     STUDIO_LIGHTING_MODES.find((m) => m.id === lightingId) ?? STUDIO_LIGHTING_MODES[0];
 
-  const captureBothAndBroadcast = useCallback((captureRemoteToo: boolean) => {
-    const label = localLabelRef.current.trim() || 'Kamu';
-    const localSnap = captureVideoSnapshot(localVideoRef.current, true);
-    if (localSnap) {
-      setLocalCapture(localSnap);
-      channelRef.current?.send({
-        type: 'CAPTURED_FRAME',
-        participantId: peerIdRef.current,
-        label,
-        dataUrl: localSnap,
-      });
-    }
-
-    if (captureRemoteToo) {
-      const remoteSnap = captureVideoSnapshot(remoteVideoRef.current, true);
-      if (remoteSnap) {
-        setRemoteCapture(remoteSnap);
+  const captureBothAndBroadcast = useCallback(
+    (captureRemoteToo: boolean, slotIdx = activeShotIdxRef.current) => {
+      const targetIdx = Math.max(0, Math.min(targetCount - 1, slotIdx));
+      if (soundEnabledRef.current) playShutterSound();
+      const label = localLabelRef.current.trim() || 'Kamu';
+      const localSnap = captureVideoSnapshot(localVideoRef.current, true);
+      if (localSnap) {
+        setLocalShots((prev) => prev.map((v, i) => (i === targetIdx ? localSnap : v)));
+        channelRef.current?.send({
+          type: 'CAPTURED_FRAME',
+          participantId: peerIdRef.current,
+          label,
+          dataUrl: localSnap,
+          slotIndex: targetIdx,
+        });
       }
-    }
-  }, []);
+
+      if (captureRemoteToo) {
+        const remoteSnap = captureVideoSnapshot(remoteVideoRef.current, true);
+        if (remoteSnap) {
+          setRemoteShots((prev) => prev.map((v, i) => (i === targetIdx ? remoteSnap : v)));
+        }
+      }
+    },
+    [targetCount]
+  );
 
   const runSyncedCountdown = useCallback(
-    (seconds: number, broadcast: boolean) => {
-      if (isCountingRef.current) return;
+    (seconds: number, slotIndex: number, broadcast: boolean): Promise<boolean> => {
+      if (isCountingRef.current) return Promise.resolve(false);
+      const targetIdx = Math.max(0, Math.min(targetCount - 1, slotIndex));
+      setActiveShotIdx(targetIdx);
+
       if (broadcast) {
         channelRef.current?.send({
           type: 'START_COUNTDOWN',
           senderId: peerIdRef.current,
           seconds,
           startedAt: Date.now(),
+          slotIndex: targetIdx,
         });
       }
+
       isCountingRef.current = true;
       setIsCounting(true);
       let current = seconds;
       setCountdown(current);
+      if (soundEnabledRef.current) playCountdownBeep(current);
 
       if (countdownIntervalRef.current) {
         window.clearInterval(countdownIntervalRef.current);
       }
-      countdownIntervalRef.current = window.setInterval(() => {
-        current -= 1;
-        if (current <= 0) {
-          if (countdownIntervalRef.current) {
-            window.clearInterval(countdownIntervalRef.current);
-            countdownIntervalRef.current = null;
+
+      return new Promise<boolean>((resolve) => {
+        countdownIntervalRef.current = window.setInterval(() => {
+          if (sequenceCancelRef.current && broadcast) {
+            if (countdownIntervalRef.current) {
+              window.clearInterval(countdownIntervalRef.current);
+              countdownIntervalRef.current = null;
+            }
+            setCountdown(3);
+            isCountingRef.current = false;
+            setIsCounting(false);
+            resolve(false);
+            return;
           }
-          setCountdown(3);
-          isCountingRef.current = false;
-          setIsCounting(false);
-          captureBothAndBroadcast(true);
-        } else {
-          setCountdown(current);
-        }
-      }, 1000);
+          current -= 1;
+          if (current <= 0) {
+            if (countdownIntervalRef.current) {
+              window.clearInterval(countdownIntervalRef.current);
+              countdownIntervalRef.current = null;
+            }
+            setCountdown(3);
+            isCountingRef.current = false;
+            setIsCounting(false);
+            captureBothAndBroadcast(true, targetIdx);
+            resolve(true);
+          } else {
+            setCountdown(current);
+            if (soundEnabledRef.current) playCountdownBeep(current);
+          }
+        }, 1000);
+      });
     },
-    [captureBothAndBroadcast]
+    [captureBothAndBroadcast, targetCount]
   );
 
   useEffect(() => {
     runSyncedCountdownRef.current = runSyncedCountdown;
   }, [runSyncedCountdown]);
+
+  const filledShotCount = localShots.filter((v, i) => Boolean(v || remoteShots[i])).length;
+  const remainingShotCount = Math.max(0, targetCount - filledShotCount);
+
+  const handleStartLdrCapture = async (singleSlotOnly = false) => {
+    if (isCountingRef.current || isSequence) return;
+    if (soundEnabled) unlockAudio();
+    sequenceCancelRef.current = false;
+
+    if (singleSlotOnly || !autoMultiShot || targetCount <= 1) {
+      await runSyncedCountdown(3, activeShotIdx, true);
+      return;
+    }
+
+    const allEmptyOrIndices = Array.from({ length: targetCount }, (_, i) => i);
+    const emptyIndices = allEmptyOrIndices.filter((i) => !localShots[i] && !remoteShots[i]);
+    const targets = emptyIndices.length > 0 ? emptyIndices : allEmptyOrIndices;
+
+    if (emptyIndices.length === 0) {
+      setLocalShots(Array.from({ length: targetCount }, () => null));
+      setRemoteShots(Array.from({ length: targetCount }, () => null));
+      setPairShots(Array.from({ length: targetCount }, () => null));
+    }
+
+    setIsSequence(true);
+    try {
+      for (let t = 0; t < targets.length; t++) {
+        if (sequenceCancelRef.current) break;
+        const ok = await runSyncedCountdown(3, targets[t], true);
+        if (!ok || sequenceCancelRef.current) break;
+        if (t < targets.length - 1) {
+          await new Promise((r) => window.setTimeout(r, 1100));
+        }
+      }
+    } finally {
+      setIsSequence(false);
+    }
+  };
+
+  const handleCancelLdrSequence = () => {
+    sequenceCancelRef.current = true;
+    if (countdownIntervalRef.current) {
+      window.clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+    isCountingRef.current = false;
+    setIsCounting(false);
+    setIsSequence(false);
+    setCountdown(3);
+  };
 
   const applyIncomingStyle = useCallback(
     (style: LdrRoomStylePayload) => {
@@ -511,10 +644,11 @@ export default function LdrRoomPage({
             }
           }
         } else if (event.type === 'START_COUNTDOWN') {
-          runSyncedCountdownRef.current(event.seconds, false);
+          void runSyncedCountdownRef.current(event.seconds, event.slotIndex ?? 0, false);
         } else if (event.type === 'CAPTURED_FRAME' && event.participantId !== myPeerId) {
           setPeerConnected(true);
-          setRemoteCapture(event.dataUrl);
+          const idx = Math.max(0, Math.min(targetCount - 1, event.slotIndex ?? activeShotIdxRef.current));
+          setRemoteShots((prev) => prev.map((v, i) => (i === idx ? event.dataUrl : v)));
           if (event.label) setRemoteLabel(event.label);
         } else if (event.type === 'LEAVE' && event.participantId !== myPeerId) {
           if (remotePeerIdRef.current === event.participantId) {
@@ -596,7 +730,7 @@ export default function LdrRoomPage({
       pendingIceRef.current = [];
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
     };
-  }, [normalizedCode]);
+  }, [normalizedCode, targetCount]);
 
   const handleLabelChange = (nextVal: string) => {
     setLocalLabel(nextVal);
@@ -626,7 +760,7 @@ export default function LdrRoomPage({
 
   // Aspect of one frame slot, so both people fit the slot without being cropped
   const pairAspect = (() => {
-    if (!frame.overlayUrl) return layout === 'horizontal' ? 360 / 440 : 4 / 3;
+    if (!frame.overlayUrl) return layout === 'horizontal' || layout === '1x1-portrait' ? 360 / 440 : 4 / 3;
     const slot = (
       frame.slots && frame.slots.length > 0
         ? frame.slots
@@ -640,29 +774,71 @@ export default function LdrRoomPage({
     return Math.min(2.2, Math.max(0.6, ratio));
   })();
 
-  // Both people in ONE image, standing on the chosen background, repeated in every slot
+  // Both people in ONE image per slot (incremental + cached so updating 1 slot never recomputes unchanged slots)
   useEffect(() => {
     const bgUrl = bgOptions.find((o) => o.id === bgId)?.imageUrl ?? null;
     let cancelled = false;
-    setPairBusy(true);
-    setPairNote(null);
-    composePair(localCapture, remoteCapture, bgUrl, pairAspect)
-      .catch(() => {
-        if (!cancelled && bgUrl) setPairNote('Background gagal diterapkan, foto ditampilkan apa adanya.');
-        return composePair(localCapture, remoteCapture, null, pairAspect);
-      })
-      .then((url) => !cancelled && setPairPhoto(url))
-      .catch(() => {})
-      .finally(() => !cancelled && setPairBusy(false));
+
+    async function composeAllSlots() {
+      const workIndices = Array.from({ length: targetCount }, (_, i) => i).filter(
+        (i) => i === 0 || Boolean(localShots[i] || remoteShots[i])
+      );
+      setPairBusy(true);
+      setPairNote(null);
+      const total = workIndices.length;
+
+      try {
+        const nextResults = Array.from({ length: targetCount }, (_, i) => pairShots[i] ?? null);
+        for (let step = 0; step < workIndices.length; step++) {
+          if (cancelled) return;
+          const idx = workIndices[step];
+          const lSrc = localShots[idx] ?? DEFAULT_SAMPLE_PHOTOS[idx % DEFAULT_SAMPLE_PHOTOS.length];
+          const rSrc =
+            remoteShots[idx] ?? DEFAULT_SAMPLE_PHOTOS[(idx + 1) % DEFAULT_SAMPLE_PHOTOS.length];
+          const cacheKey = `${bgUrl ?? 'plain'}|${pairAspect.toFixed(3)}|${lSrc.slice(-48)}|${rSrc.slice(-48)}`;
+          const cached = pairCacheRef.current.get(cacheKey);
+          if (cached) {
+            nextResults[idx] = cached;
+            continue;
+          }
+          setPairProgress(`Memproses ${step + 1}/${total}...`);
+          await new Promise((r) => window.setTimeout(r, 0));
+          let composed: string;
+          try {
+            composed = await composePair(lSrc, rSrc, bgUrl, pairAspect);
+          } catch {
+            if (!cancelled && bgUrl) {
+              setPairNote('Background gagal diterapkan, foto ditampilkan apa adanya.');
+            }
+            composed = await composePair(lSrc, rSrc, null, pairAspect);
+          }
+          if (cancelled) return;
+          if (pairCacheRef.current.size >= 32) {
+            pairCacheRef.current.delete(pairCacheRef.current.keys().next().value as string);
+          }
+          pairCacheRef.current.set(cacheKey, composed);
+          nextResults[idx] = composed;
+          setPairShots([...nextResults]);
+        }
+        if (!cancelled) setPairShots(nextResults);
+      } finally {
+        if (!cancelled) {
+          setPairBusy(false);
+          setPairProgress(null);
+        }
+      }
+    }
+
+    void composeAllSlots();
     return () => {
       cancelled = true;
     };
-  }, [localCapture, remoteCapture, bgId, bgOptions, pairAspect]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localShots, remoteShots, bgId, bgOptions, pairAspect, targetCount]);
 
-  const buildCombinedSlots = () => {
-    const targetCount = frame.overlayUrl ? (frame.slotCount ?? slots.length) : slots.length;
-    return Array.from({ length: targetCount }, () => pairPhoto ?? localCapture);
-  };
+  const firstReadyPair = pairShots.find(Boolean) ?? DEFAULT_SAMPLE_PHOTOS[0];
+  const buildCombinedSlots = () =>
+    Array.from({ length: targetCount }, (_, i) => pairShots[i] ?? firstReadyPair);
 
   const handleOpenResultStudio = () => {
     setAllSlots(buildCombinedSlots(), { backgroundBaked: true });
@@ -759,6 +935,24 @@ export default function LdrRoomPage({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) unlockAudio();
+              }}
+              aria-label={soundEnabled ? 'Matikan suara aba-aba' : 'Nyalakan suara aba-aba'}
+              title={soundEnabled ? 'Suara aba-aba aktif' : 'Suara aba-aba mati'}
+              className={`cheezu-press inline-flex items-center justify-center w-8 h-8 rounded-full border-2 border-caramel-brown ${
+                soundEnabled ? 'bg-primary-container text-on-primary-container' : 'bg-warm-cream text-caramel-brown'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                {soundEnabled ? 'volume_up' : 'volume_off'}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => setStyleBarOpen((v) => !v)}
@@ -867,7 +1061,7 @@ export default function LdrRoomPage({
                 />
               ) : (
                 <img
-                  src={localCapture}
+                  src={localShots[activeShotIdx] ?? DEFAULT_SAMPLE_PHOTOS[0]}
                   alt={`Pratinjau kamera ${localLabel}`}
                   className="w-full h-full object-cover"
                   style={{ filter: liveFilterCss }}
@@ -890,55 +1084,93 @@ export default function LdrRoomPage({
               </span>
               <button
                 type="button"
-                disabled={isCounting}
-                onClick={() => captureBothAndBroadcast(false)}
+                disabled={isCounting || isSequence}
+                onClick={() => {
+                  if (soundEnabled) unlockAudio();
+                  captureBothAndBroadcast(false, activeShotIdx);
+                }}
                 className="cheezu-press inline-flex items-center gap-1 px-3 py-1 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-primary-container font-label text-label-sm disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
                   camera
                 </span>
-                <span>Jepret Foto Saya</span>
+                <span>Jepret Slot {activeShotIdx + 1}</span>
               </button>
             </div>
           </article>
 
-          {/* Center Connector: Synced Dual-Capture Shutter */}
-          <div className="lg:col-span-3 flex flex-col items-center justify-center gap-gutter-md py-gutter-md">
+          {/* Center Connector: Synced Multi-Shot Dual-Capture Shutter */}
+          <div className="lg:col-span-3 flex flex-col items-center justify-center gap-gutter-sm py-gutter-md">
             <div className="w-full flex items-center gap-gutter-xs">
               <div className="flex-1 border-t-2 border-dashed border-caramel-brown" aria-hidden="true" />
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container border-2 border-caramel-brown font-label text-label-sm whitespace-nowrap">
                 <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
                   sync
                 </span>
-                <span>Foto Berdua</span>
+                <span>
+                  Slot {activeShotIdx + 1} / {targetCount}
+                </span>
               </span>
               <div className="flex-1 border-t-2 border-dashed border-caramel-brown" aria-hidden="true" />
             </div>
 
             <button
               type="button"
-              disabled={isCounting}
-              onClick={() => runSyncedCountdown(3, true)}
-              title="Tekan untuk memotret kedua kamera bersamaan (3 detik)"
-              aria-label="Jepret berdua dengan hitung mundur 3 detik"
-              className="cheezu-press w-24 h-24 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_6px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_2px_0_#4A3B32] flex items-center justify-center"
+              disabled={isCounting || isSequence}
+              onClick={() => void handleStartLdrCapture(false)}
+              title={`Tekan sekali untuk memotret otomatis (${targetCount} pose berdua)`}
+              aria-label={`Jepret berdua ${targetCount} slot otomatis`}
+              className="cheezu-press w-24 h-24 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_6px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_2px_0_#4A3B32] flex flex-col items-center justify-center disabled:opacity-80"
             >
               <span
                 key={isCounting ? countdown : 'idle'}
                 className={
                   isCounting
-                    ? 'cheezu-countdown-digit font-display text-display-lg tabular-nums'
-                    : 'font-display text-display-lg tabular-nums'
+                    ? 'cheezu-countdown-digit font-display text-display-lg leading-none tabular-nums'
+                    : 'font-display text-display-lg leading-none tabular-nums'
                 }
               >
                 {countdown}
               </span>
+              {!isCounting && (
+                <span className="font-label text-[10px] leading-none mt-0.5">
+                  {autoMultiShot && remainingShotCount > 0
+                    ? `Oto ${remainingShotCount}x`
+                    : autoMultiShot
+                      ? `Ulang ${targetCount}x`
+                      : `Slot ${activeShotIdx + 1}`}
+                </span>
+              )}
             </button>
+
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <button
+                type="button"
+                disabled={isCounting || isSequence}
+                onClick={() => setAutoMultiShot((v) => !v)}
+                className={`px-3 py-1 rounded-full border border-caramel-brown font-label text-label-sm ${
+                  autoMultiShot ? 'bg-primary-container text-on-primary-container' : 'bg-warm-cream'
+                }`}
+              >
+                {autoMultiShot ? `Otomatis (${targetCount}x)` : '1 Slot Saja'}
+              </button>
+              {isSequence && (
+                <button
+                  type="button"
+                  onClick={handleCancelLdrSequence}
+                  className="px-3 py-1 rounded-full bg-error-container text-on-error-container border border-caramel-brown font-label text-label-sm"
+                >
+                  Batalkan
+                </button>
+              )}
+            </div>
 
             <p className="font-body text-body-sm text-on-surface-variant text-center max-w-[230px] text-pretty">
               {isCounting
-                ? 'Tahan senyum... kedua kamera memotret bersamaan!'
-                : 'Klik angka agar kedua HP memotret bersamaan, atau jepret sendiri di kartu kamera.'}
+                ? `Pose ${activeShotIdx + 1}/${targetCount}... tahan senyum!`
+                : autoMultiShot
+                  ? `Sekali klik angka untuk foto otomatis ${targetCount} pose berdua.`
+                  : `Ketuk angka untuk memotret Slot ${activeShotIdx + 1} saja.`}
             </p>
           </div>
 
@@ -965,7 +1197,7 @@ export default function LdrRoomPage({
                 />
               ) : (
                 <img
-                  src={remoteCapture}
+                  src={remoteShots[activeShotIdx] ?? DEFAULT_SAMPLE_PHOTOS[1]}
                   alt={`Pratinjau kamera ${remoteLabel}`}
                   className="w-full h-full object-cover"
                   style={{ filter: liveFilterCss }}
@@ -988,49 +1220,100 @@ export default function LdrRoomPage({
         {/* Bottom Combined Strip Dock (Uses selected frame & links straight to /result) */}
         <section
           aria-label="Hasil Foto Gabungan"
-          className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-lg"
+          className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col gap-gutter-md"
         >
-          <div className="flex flex-col gap-1 text-center md:text-left">
-            <h1 className="font-title text-title-lg text-caramel-brown">
-              Frame aktif: {frame.name}
-            </h1>
-            <p className="font-body text-body-md text-on-surface-variant">
-              {localLabel} &amp; {remoteLabel === 'Menunggu Teman...' ? 'Temanmu' : remoteLabel} digabung dalam bingkai pilihanmu.
-            </p>
-          </div>
-
-          <div
-            className="relative flex flex-col gap-1 border-2 border-caramel-brown rounded-lg p-gutter-sm"
-            style={getFramePatternCss(activeBgHex, customPattern)}
-          >
-            <div className="relative flex items-center gap-2">
-              <img
-                src={pairPhoto ?? localCapture}
-                alt={`Foto bersama ${localLabel} dan ${remoteLabel}`}
-                className="w-48 object-cover rounded-sm border-2 border-caramel-brown bg-butter-white"
-                style={{ filter: liveFilterCss, aspectRatio: pairAspect }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-[10px]" style={{ color: activeTextHex }}>
-              <span className="font-display truncate">{customFooterText.trim() || frame.footerLabel}</span>
-              <span className="font-label shrink-0">{stickers.length} stiker</span>
-            </div>
-          </div>
-
-          <div className="w-full md:w-64 shrink-0 flex flex-col gap-1">
-            <BackgroundPicker options={bgOptions} value={bgId} onChange={setBgId} busy={pairBusy} />
-            {pairNote && (
-              <p role="status" className="font-body text-body-sm text-on-surface-variant">
-                {pairNote}
+          <div className="flex flex-col md:flex-row items-center justify-between gap-gutter-lg">
+            <div className="flex flex-col gap-1 text-center md:text-left">
+              <h1 className="font-title text-title-lg text-caramel-brown">
+                Frame aktif: {frame.name} ({filledShotCount}/{targetCount} pose)
+              </h1>
+              <p className="font-body text-body-sm text-on-surface-variant">
+                {localLabel} &amp; {remoteLabel === 'Menunggu Teman...' ? 'Temanmu' : remoteLabel} · ketuk slot untuk foto ulang 1 pose.
               </p>
-            )}
+            </div>
+
+            <div
+              className="relative flex flex-col gap-1.5 border-2 border-caramel-brown rounded-lg p-gutter-sm"
+              style={getFramePatternCss(activeBgHex, customPattern)}
+            >
+              <div className="relative grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+                {Array.from({ length: targetCount }).map((_, idx) => {
+                  const isFilled = Boolean(localShots[idx] || remoteShots[idx]);
+                  const selected = activeShotIdx === idx;
+                  const thumb = pairShots[idx] ?? firstReadyPair;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveShotIdx(idx)}
+                      className={`relative rounded-sm border-2 overflow-hidden bg-butter-white transition-all ${
+                        selected
+                          ? 'border-cheddar-yellow ring-2 ring-cheddar-yellow'
+                          : 'border-caramel-brown'
+                      }`}
+                    >
+                      <img
+                        src={thumb}
+                        alt={`Pose ${idx + 1}`}
+                        className={`w-20 sm:w-24 object-cover ${isFilled ? 'opacity-100' : 'opacity-45'}`}
+                        style={{ filter: liveFilterCss, aspectRatio: pairAspect }}
+                      />
+                      <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-butter-white/90 border border-caramel-brown font-label text-[10px] leading-none">
+                        #{idx + 1}
+                      </span>
+                    </button>
+                  );
+                })}
+                {pairBusy && (
+                  <div className="absolute inset-0 z-10 rounded-sm bg-warm-cream/80 flex items-center justify-center gap-1.5 px-2 font-label text-label-sm text-caramel-brown">
+                    <span className="material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">
+                      progress_activity
+                    </span>
+                    <span>{pairProgress || 'Memotong background...'}</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center justify-between text-[10px]" style={{ color: activeTextHex }}>
+                <span className="font-display truncate">{customFooterText.trim() || frame.footerLabel}</span>
+                <span className="font-label shrink-0">{stickers.length} stiker</span>
+              </div>
+            </div>
+
+            <div className="w-full md:w-64 shrink-0 flex flex-col gap-1">
+              <BackgroundPicker
+                options={bgOptions}
+                value={bgId}
+                onChange={setBgId}
+                busy={pairBusy}
+                progressLabel={pairProgress}
+              />
+              {pairNote && (
+                <p role="status" className="font-body text-body-sm text-on-surface-variant">
+                  {pairNote}
+                </p>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-2 pt-2 border-t border-outline-variant">
+            {filledShotCount > 0 && (
+              <button
+                type="button"
+                disabled={isCounting || isSequence}
+                onClick={() => void handleStartLdrCapture(true)}
+                className="cheezu-press inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-primary-container font-label text-label-sm disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  replay
+                </span>
+                <span>Ulang Pose #{activeShotIdx + 1}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleOpenResultStudio}
-              className="cheezu-press inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:shadow-[0_1px_0_#4A3B32] font-label text-label-md"
+              className="cheezu-press inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:shadow-[0_1px_0_#4A3B32] font-label text-label-md"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 tune
@@ -1042,7 +1325,7 @@ export default function LdrRoomPage({
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownloadCombined('strip')}
-              className="cheezu-press inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 font-label text-label-md"
+              className="cheezu-press inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 font-label text-label-md"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 download
@@ -1054,7 +1337,7 @@ export default function LdrRoomPage({
               type="button"
               disabled={downloading !== null}
               onClick={() => void handleDownloadCombined('story')}
-              className="cheezu-press inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 font-label text-label-md"
+              className="cheezu-press inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60 font-label text-label-md"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 share

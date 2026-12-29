@@ -275,7 +275,15 @@ export async function composePhotoStrip({
     .join(' ') || 'none';
 
   const fallbackCount =
-    layout === 'strip-1x2' ? 2 : layout === 'strip-1x3' ? 3 : layout === 'grid-2x3' ? 6 : 4;
+    layout === '1x1-landscape' || layout === '1x1-portrait'
+      ? 1
+      : layout === 'strip-1x2'
+        ? 2
+        : layout === 'strip-1x3'
+          ? 3
+          : layout === 'grid-2x3'
+            ? 6
+            : 4;
   const slotCount = theme.overlayUrl ? (theme.slotCount ?? fallbackCount) : fallbackCount;
   const loaded = await Promise.all(photos.slice(0, slotCount).map(loadImage));
 
@@ -347,7 +355,17 @@ export async function composePhotoStrip({
   let cols = 1;
   let rows = slotCount;
 
-  if (layout === 'horizontal') {
+  if (layout === '1x1-landscape') {
+    slotW = 640;
+    slotH = 480;
+    cols = 1;
+    rows = 1;
+  } else if (layout === '1x1-portrait') {
+    slotW = 480;
+    slotH = 640;
+    cols = 1;
+    rows = 1;
+  } else if (layout === 'horizontal') {
     slotW = 360;
     slotH = 440;
     cols = 4;

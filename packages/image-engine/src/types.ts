@@ -1,6 +1,8 @@
 import type { StickerId } from '@cheezu/ui-kit';
 
 export type LayoutType =
+  | '1x1-landscape'
+  | '1x1-portrait'
   | 'strip-1x2'
   | 'strip-1x3'
   | 'strip-1x4'
@@ -433,6 +435,8 @@ export interface ReactStyleBackground {
 }
 
 export const LAYOUT_OPTIONS: { id: LayoutType; label: string; slotCount: number }[] = [
+  { id: '1x1-landscape', label: '1x1 Landscape', slotCount: 1 },
+  { id: '1x1-portrait', label: '1x1 Portrait', slotCount: 1 },
   { id: 'strip-1x2', label: 'Strip 1x2', slotCount: 2 },
   { id: 'strip-1x3', label: 'Strip 1x3', slotCount: 3 },
   { id: 'strip-1x4', label: 'Strip 1x4', slotCount: 4 },
@@ -455,6 +459,12 @@ export function getLayoutLabel(layout?: LayoutType): string {
 }
 
 export function getDefaultSlotsForLayout(layout: LayoutType): FrameSlotCoord[] {
+  if (layout === '1x1-landscape') {
+    return [{ x: 0.1, y: 0.1, width: 0.8, height: 0.76 }];
+  }
+  if (layout === '1x1-portrait') {
+    return [{ x: 0.08, y: 0.07, width: 0.84, height: 0.78 }];
+  }
   if (layout === 'strip-1x2') {
     return [
       { x: 0.08, y: 0.07, width: 0.84, height: 0.39 },

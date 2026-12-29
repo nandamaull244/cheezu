@@ -18,11 +18,13 @@ export function BackgroundPicker({
   value,
   onChange,
   busy,
+  progressLabel,
 }: {
   options: BackgroundOption[];
   value: string | null;
   onChange: (id: string | null) => void;
   busy: boolean;
+  progressLabel?: string | null;
 }) {
   const base =
     'cheezu-press shrink-0 w-16 rounded-lg border-2 overflow-hidden flex flex-col items-center disabled:opacity-60';
@@ -31,15 +33,20 @@ export function BackgroundPicker({
       <div className="flex items-center justify-between gap-2">
         <span className="font-title text-title-sm text-caramel-brown">Background</span>
         {busy && (
-          <span role="status" className="font-label text-label-sm text-on-surface-variant">
-            Memotong foto...
+          <span
+            role="status"
+            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container border border-caramel-brown font-label text-[11px] text-on-primary-container"
+          >
+            <span className="material-symbols-outlined text-[13px] animate-spin" aria-hidden="true">
+              progress_activity
+            </span>
+            <span>{progressLabel || 'Memotong foto...'}</span>
           </span>
         )}
       </div>
       <div className="flex gap-gutter-sm overflow-x-auto pb-1">
         <button
           type="button"
-          disabled={busy}
           aria-pressed={value === null}
           onClick={() => onChange(null)}
           className={`${base} h-[76px] justify-center bg-warm-cream ${

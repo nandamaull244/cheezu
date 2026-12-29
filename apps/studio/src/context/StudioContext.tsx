@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_PRO_EFFECTS,
   FRAME_THEMES,
@@ -132,10 +132,17 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const layoutRef = useRef<LayoutType>(layout);
+  layoutRef.current = layout;
+
   const refreshFrames = useCallback(async () => {
     const list = await fetchFrames(false);
     setFramesCatalog(list);
-    setActiveFrame((prev) => list.find((f) => f.id === prev.id) ?? list.find((f) => !f.overlayUrl) ?? prev);
+    setActiveFrame((prev) => {
+      const stillExists = list.find((f) => f.id === prev.id);
+      if (stillExists) return stillExists;
+      return list.find((f) => frameSupportsLayout(f, layoutRef.current)) ?? list[0] ?? prev;
+    });
   }, []);
 
   useEffect(() => {

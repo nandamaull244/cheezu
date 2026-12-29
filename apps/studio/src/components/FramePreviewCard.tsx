@@ -69,7 +69,9 @@ export function FramePreviewCard({
   }
 
   const isGrid2x2 = layoutType === 'grid-2x2';
-  const count = frame.slotCount || (layoutType === 'strip-1x3' ? 3 : 4);
+  const isSinglePortrait = layoutType === '1x1-portrait';
+  const isSingle = layoutType === '1x1-landscape' || isSinglePortrait;
+  const count = isSingle ? 1 : frame.slotCount || (layoutType === 'strip-1x3' ? 3 : 4);
 
   return (
     <div
@@ -85,7 +87,13 @@ export function FramePreviewCard({
             src={samplePhotos[idx % samplePhotos.length]}
             alt={`${frame.name} ${idx + 1}`}
             className={`w-full ${
-              compact ? 'aspect-[4/3]' : isGrid2x2 ? 'aspect-square' : 'aspect-[4/3]'
+              isSinglePortrait
+                ? 'aspect-[3/4]'
+                : compact
+                  ? 'aspect-[4/3]'
+                  : isGrid2x2
+                    ? 'aspect-square'
+                    : 'aspect-[4/3]'
             } object-cover rounded-sm border border-caramel-brown`}
             style={{ backgroundColor: frame.innerBgHex || '#FFFDF9' }}
           />

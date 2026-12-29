@@ -47,14 +47,35 @@ function getSegmenter(): Promise<Segmenter> {
   return segmenterPromise;
 }
 
+/** Pre-loads MediaPipe WASM and model weights in the background before the user clicks a background. */
+export function prewarmBackgroundCutout(): void {
+  if (typeof window === 'undefined') return;
+  void getSegmenter().catch(() => {});
+}
+
+const bgImageCache = new Map<string, Promise<HTMLImageElement>>();
+
 export function loadImage(src: string): Promise<HTMLImageElement> {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
   return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error(`Gagal memuat gambar: ${src.slice(0, 60)}`));
     img.src = src;
   });
+}
+
+function loadCachedBgImage(src: string): Promise<HTMLImageElement> {
+  let cached = bgImageCache.get(src);
+  if (!cached) {
+    cached = loadImage(src).catch((err) => {
+      bgImageCache.delete(src);
+      throw err;
+    });
+    if (bgImageCache.size >= 16) bgImageCache.delete(bgImageCache.keys().next().value as string);
+    bgImageCache.set(src, cached);
+  }
+  return cached;
 }
 
 function drawCover(ctx: CanvasRenderingContext2D, img: CanvasImageSource, w: number, h: number) {
@@ -82,10 +103,19 @@ export function cutoutPerson(src: string): Promise<HTMLCanvasElement> {
 
 async function doCutout(src: string): Promise<HTMLCanvasElement> {
   const [img, segmenter] = await Promise.all([loadImage(src), getSegmenter()]);
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
+  // Cap working cutout size to 720px max side (still >1.5x sharper than 4-cut strip slots) for fast mobile composition
+  const scale = Math.min(1, 720 / Math.max(img.naturalWidth || 720, img.naturalHeight || 720));
+  const w = Math.max(64, Math.round(img.naturalWidth * scale));
+  const h = Math.max(64, Math.round(img.naturalHeight * scale));
 
-  const result = segmenter.segment(img);
+  const sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = w;
+  sourceCanvas.height = h;
+  const sourceCtx = sourceCanvas.getContext('2d');
+  if (!sourceCtx) throw new Error('Canvas 2D tidak tersedia');
+  sourceCtx.drawImage(img, 0, 0, w, h);
+
+  const result = segmenter.segment(sourceCanvas as unknown as HTMLImageElement);
   const mask = result.confidenceMasks?.[result.confidenceMasks.length > 1 ? 1 : 0];
   if (!mask) {
     result.close();
@@ -123,21 +153,24 @@ async function doCutout(src: string): Promise<HTMLCanvasElement> {
   }
   maskCtx.putImageData(maskData, 0, 0);
 
-  const out = document.createElement('canvas');
-  out.width = w;
-  out.height = h;
-  const ctx = out.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D tidak tersedia');
-  ctx.drawImage(img, 0, 0, w, h);
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.filter = 'blur(1.5px)'; // feather the edge; ignored by browsers without ctx.filter
-  ctx.drawImage(maskCanvas, 0, 0, w, h);
-  return out;
+  // Feather on the small 256x256 mask instead of the full-res canvas (~10x fewer pixels blurred)
+  const featherCanvas = document.createElement('canvas');
+  featherCanvas.width = mw;
+  featherCanvas.height = mh;
+  const featherCtx = featherCanvas.getContext('2d');
+  if (featherCtx) {
+    featherCtx.filter = 'blur(1px)';
+    featherCtx.drawImage(maskCanvas, 0, 0);
+  }
+
+  sourceCtx.globalCompositeOperation = 'destination-in';
+  sourceCtx.drawImage(featherCtx ? featherCanvas : maskCanvas, 0, 0, w, h);
+  return sourceCanvas;
 }
 
 /** Single photo: person cut out and placed over the background (cover-fit), same size as the photo. */
 export async function applyBackground(photoSrc: string, bgSrc: string): Promise<string> {
-  const [person, bg] = await Promise.all([cutoutPerson(photoSrc), loadImage(bgSrc)]);
+  const [person, bg] = await Promise.all([cutoutPerson(photoSrc), loadCachedBgImage(bgSrc)]);
   const out = document.createElement('canvas');
   out.width = person.width;
   out.height = person.height;
@@ -145,7 +178,7 @@ export async function applyBackground(photoSrc: string, bgSrc: string): Promise<
   if (!ctx) throw new Error('Canvas 2D tidak tersedia');
   drawCover(ctx, bg, out.width, out.height);
   ctx.drawImage(person, 0, 0);
-  return out.toDataURL('image/jpeg', 0.9);
+  return out.toDataURL('image/jpeg', 0.88);
 }
 
 /**
@@ -158,7 +191,7 @@ export async function composePair(
   bgSrc: string | null,
   aspect: number
 ): Promise<string> {
-  const h = 900;
+  const h = 760;
   const w = Math.round(h * aspect);
   const out = document.createElement('canvas');
   out.width = w;
@@ -181,13 +214,13 @@ export async function composePair(
     ctx.clip();
     drawCover(ctx, r, w, h);
     ctx.restore();
-    return out.toDataURL('image/jpeg', 0.9);
+    return out.toDataURL('image/jpeg', 0.88);
   }
 
   const [left, right, bg] = await Promise.all([
     cutoutPerson(leftSrc),
     cutoutPerson(rightSrc),
-    loadImage(bgSrc),
+    loadCachedBgImage(bgSrc),
   ]);
   drawCover(ctx, bg, w, h);
   // Each person gets ~58% of the width (slight overlap reads as "standing together"), feet on the bottom edge.
@@ -200,5 +233,5 @@ export async function composePair(
     const dh = person.height * scale;
     ctx.drawImage(person, w * cx - dw / 2, h - dh, dw, dh);
   });
-  return out.toDataURL('image/jpeg', 0.9);
+  return out.toDataURL('image/jpeg', 0.88);
 }

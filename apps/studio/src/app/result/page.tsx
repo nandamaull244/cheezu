@@ -38,7 +38,7 @@ import {
   type CmsStickerAsset,
   type QrisTransactionResponse,
 } from '@/lib/api';
-import { applyBackground } from '@/lib/background';
+import { applyBackground, prewarmBackgroundCutout } from '@/lib/background';
 
 const FILTER_CATEGORIES = [
   'Semua',
@@ -97,6 +97,9 @@ function ResultEditInner() {
   const [bgId, setBgId] = useState<string | null>(null);
   const [bgPhotos, setBgPhotos] = useState<Record<number, string>>({});
   const [bgBusy, setBgBusy] = useState(false);
+  const [bgProgress, setBgProgress] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<'filters' | 'bg' | 'stickers' | 'actions'>('filters');
+  const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState(false);
   const [arPrice, setArPrice] = useState(10000);
   const [arEnabled, setArEnabled] = useState(false);
   const [arBusy, setArBusy] = useState(false);
@@ -110,6 +113,7 @@ function ResultEditInner() {
   const activeSessionId = querySessionId || sessionId || '';
 
   useEffect(() => {
+    prewarmBackgroundCutout();
     void fetchCmsStickers().then(setCmsStickers);
     void fetchPricingConfig().then((cfg) => {
       setWatermarkPrice(cfg.watermarkRemovalPrice);
@@ -143,27 +147,50 @@ function ResultEditInner() {
     window.setTimeout(() => setToast(null), 2600);
   };
 
-  // Cut the person out of every captured photo and place them on the chosen background
+  // Cut the person out of every captured photo and place them on the chosen background (with per-slot progress)
   useEffect(() => {
     const bg = bgOptions.find((o) => o.id === bgId);
     if (!bg || backgroundBaked || !slots.some(Boolean)) {
       setBgPhotos({});
+      setBgBusy(false);
+      setBgProgress(null);
       return;
     }
     let cancelled = false;
-    setBgBusy(true);
-    Promise.all(
-      slots.map(async (src, i) => (src ? ([i, await applyBackground(src, bg.imageUrl)] as const) : null))
-    )
-      .then((rows) => {
-        if (!cancelled) setBgPhotos(Object.fromEntries(rows.filter((r) => r !== null)));
-      })
-      .catch(() => {
+
+    async function processAll() {
+      if (!bg) return;
+      const targets = slots
+        .map((src, i) => (src ? { idx: i, src } : null))
+        .filter((item): item is { idx: number; src: string } => item !== null);
+      setBgBusy(true);
+      setBgProgress(`Memotong 0/${targets.length}...`);
+
+      try {
+        const nextMap: Record<number, string> = {};
+        for (let step = 0; step < targets.length; step++) {
+          if (cancelled) return;
+          const { idx, src } = targets[step];
+          setBgProgress(`Memotong ${step + 1}/${targets.length}...`);
+          await new Promise((r) => window.setTimeout(r, 0));
+          const output = await applyBackground(src, bg.imageUrl);
+          if (cancelled) return;
+          nextMap[idx] = output;
+          setBgPhotos({ ...nextMap });
+        }
+      } catch {
         if (cancelled) return;
         setBgId(null);
         showToast('Gagal memotong background. Coba lagi atau pilih Asli.');
-      })
-      .finally(() => !cancelled && setBgBusy(false));
+      } finally {
+        if (!cancelled) {
+          setBgBusy(false);
+          setBgProgress(null);
+        }
+      }
+    }
+
+    void processAll();
     return () => {
       cancelled = true;
     };
@@ -474,33 +501,52 @@ function ResultEditInner() {
 
   return (
     <div className="min-h-screen flex flex-col bg-warm-cream text-caramel-brown">
-      {/* Top Celebratory Banner */}
-      <header className="w-full max-w-[1200px] mx-auto px-page-margin pt-gutter-lg pb-gutter-sm flex items-center justify-center">
-        <div className="inline-flex items-center gap-gutter-md">
-          <div className="-rotate-12 shrink-0">
-            <StickerSvg id="daisy" className="w-10 h-10" />
+      {/* Top Celebratory Banner (compact on mobile so preview & tabs fit without scrolling) */}
+      <header className="w-full max-w-[1200px] mx-auto px-page-margin pt-gutter-sm lg:pt-gutter-lg pb-gutter-xs lg:pb-gutter-sm flex items-center justify-center">
+        <div className="inline-flex items-center gap-gutter-sm lg:gap-gutter-md">
+          <div className="-rotate-12 shrink-0 hidden sm:block">
+            <StickerSvg id="daisy" className="w-9 h-9 lg:w-10 lg:h-10" />
           </div>
 
-          <div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5]">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+          <div className="inline-flex items-center gap-2 px-4 lg:px-6 py-1.5 lg:py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5]">
+            <span className="material-symbols-outlined text-[18px] lg:text-[20px]" aria-hidden="true">
               celebration
             </span>
-            <h1 className="font-headline text-title-lg sm:text-headline-md">Foto Kamu Sudah Jadi!</h1>
+            <h1 className="font-headline text-title-md lg:text-headline-md">Foto Kamu Sudah Jadi!</h1>
           </div>
 
-          <div className="rotate-12 shrink-0">
-            <StickerSvg id="daisy" className="w-10 h-10" />
+          <div className="rotate-12 shrink-0 hidden sm:block">
+            <StickerSvg id="daisy" className="w-9 h-9 lg:w-10 lg:h-10" />
           </div>
         </div>
       </header>
 
       {/* Main Two-Column Layout */}
-      <main className="flex-1 max-w-[1200px] w-full mx-auto px-page-margin py-gutter-md pb-section">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
-          {/* Left Column (5 of 12 cols): Live Interactive Strip Preview */}
-          <section aria-label="Pratinjau Strip Foto" className="lg:col-span-5 flex flex-col items-center gap-gutter-md">
+      <main className="flex-1 max-w-[1200px] w-full mx-auto px-page-margin py-gutter-sm lg:py-gutter-md pb-24 lg:pb-section">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md lg:gap-gutter-xl items-start">
+          {/* Left Column (5 of 12 cols): Live Interactive Strip Preview (Compact & sticky on mobile) */}
+          <section
+            aria-label="Pratinjau Strip Foto"
+            className="lg:col-span-5 lg:sticky lg:top-4 flex flex-col items-center gap-2 lg:gap-gutter-md bg-butter-white/80 lg:bg-transparent border-2 lg:border-0 border-caramel-brown rounded-xl p-2.5 lg:p-0"
+          >
+            <div className="w-full flex items-center justify-between gap-2 lg:hidden">
+              <span className="font-label text-[11px] text-on-surface-variant">
+                {bgBusy ? bgProgress || 'Memotong background...' : 'Ketuk & seret stiker di foto'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobilePreviewExpanded((v) => !v)}
+                className="px-2.5 py-0.5 rounded-full bg-warm-cream border border-caramel-brown font-label text-[11px]"
+              >
+                {mobilePreviewExpanded ? 'Perkecil' : 'Perbesar'}
+              </button>
+            </div>
             {!hasCapturedSlots && savedStripUrl ? (
-              <div className="w-72 border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white p-2 flex flex-col gap-2">
+              <div
+                className={`${
+                  mobilePreviewExpanded ? 'w-64' : 'w-36'
+                } lg:w-72 border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white p-2 flex flex-col gap-2 transition-[width] duration-200`}
+              >
                 <img
                   src={savedStripUrl}
                   alt="Hasil foto sesi tersimpan"
@@ -523,7 +569,9 @@ function ResultEditInner() {
                 onPointerLeave={() => setDraggingUid(null)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDropStickerOnPreview}
-                className="relative w-72 border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white select-none touch-none"
+                className={`relative ${
+                  mobilePreviewExpanded ? 'w-64' : 'w-32'
+                } lg:w-72 border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white select-none touch-none transition-[width] duration-200`}
                 style={{
                   aspectRatio: `${frame.canvasWidth ?? 600} / ${frame.canvasHeight ?? 1800}`,
                 }}
@@ -561,6 +609,16 @@ function ResultEditInner() {
                   />
                 )}
                 {renderStickersLayer()}
+                {bgBusy && (
+                  <div className="pointer-events-none absolute inset-0 z-30 bg-warm-cream/80 flex flex-col items-center justify-center gap-1.5 px-3 text-center">
+                    <span className="material-symbols-outlined text-[24px] text-caramel-brown animate-spin" aria-hidden="true">
+                      progress_activity
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-butter-white border border-caramel-brown font-label text-[11px] text-caramel-brown">
+                      {bgProgress || 'Memotong background...'}
+                    </span>
+                  </div>
+                )}
                 {showWatermark && (
                   <span className="pointer-events-none absolute bottom-2 right-3 z-20 font-display text-label-sm text-caramel-brown/80 bg-butter-white/70 px-2 py-0.5 rounded-full">
                     cheezu · studio.cheezu.id
@@ -575,19 +633,31 @@ function ResultEditInner() {
                 onPointerLeave={() => setDraggingUid(null)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDropStickerOnPreview}
-                className={`relative border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md flex flex-col gap-gutter-sm select-none touch-none overflow-hidden ${
+                className={`relative border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-2 lg:p-gutter-md flex flex-col gap-1.5 lg:gap-gutter-sm select-none touch-none overflow-hidden transition-[width] duration-200 ${
                   layout === 'horizontal'
-                    ? 'w-full max-w-[420px]'
-                    : layout === 'grid-2x2' || layout === 'grid-2x3'
-                      ? 'w-full max-w-[340px]'
-                      : 'w-72'
+                    ? 'w-full max-w-[340px] lg:max-w-[420px]'
+                    : layout === '1x1-landscape' || layout === 'grid-2x2' || layout === 'grid-2x3'
+                      ? `${mobilePreviewExpanded ? 'w-64' : 'w-48'} lg:w-full lg:max-w-[340px]`
+                      : layout === '1x1-portrait'
+                        ? `${mobilePreviewExpanded ? 'w-64' : 'w-40'} lg:w-72`
+                        : `${mobilePreviewExpanded ? 'w-64' : 'w-32'} lg:w-72`
                 }`}
                 style={getFramePatternCss(activeBgHex, customPattern)}
               >
                 {renderStickersLayer()}
+                {bgBusy && (
+                  <div className="pointer-events-none absolute inset-0 z-30 bg-warm-cream/80 flex flex-col items-center justify-center gap-1.5 px-3 text-center">
+                    <span className="material-symbols-outlined text-[24px] text-caramel-brown animate-spin" aria-hidden="true">
+                      progress_activity
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-butter-white border border-caramel-brown font-label text-[11px] text-caramel-brown">
+                      {bgProgress || 'Memotong background...'}
+                    </span>
+                  </div>
+                )}
 
                 <div
-                  className="relative border-2 border-caramel-brown rounded-lg p-2 overflow-hidden"
+                  className="relative border-2 border-caramel-brown rounded-lg p-1.5 lg:p-2 overflow-hidden"
                   style={{ backgroundColor: frame.innerBgHex }}
                 >
                   <div
@@ -595,8 +665,8 @@ function ResultEditInner() {
                       layout === 'horizontal'
                         ? 'grid grid-cols-4 gap-1.5'
                         : layout === 'grid-2x2' || layout === 'grid-2x3'
-                          ? 'grid grid-cols-2 gap-2'
-                          : 'flex flex-col gap-2'
+                          ? 'grid grid-cols-2 gap-1.5 lg:gap-2'
+                          : 'flex flex-col gap-1.5 lg:gap-2'
                     }
                   >
                     {effectivePhotos.map((src, idx) => (
@@ -605,8 +675,10 @@ function ResultEditInner() {
                         src={src}
                         alt={`Potret teman ${idx + 1}`}
                         draggable={false}
-                        className={`w-full object-cover rounded-sm border-2 border-caramel-brown bg-butter-white ${
-                          layout === 'horizontal' ? 'aspect-[3/4]' : 'aspect-[4/3]'
+                        className={`w-full object-cover rounded-sm border border-caramel-brown lg:border-2 bg-butter-white ${
+                          layout === 'horizontal' || layout === '1x1-portrait'
+                            ? 'aspect-[3/4]'
+                            : 'aspect-[4/3]'
                         }`}
                         style={{ filter: combinedPreviewCssFilter || 'none' }}
                       />
@@ -624,18 +696,18 @@ function ResultEditInner() {
                 </div>
 
                 {/* Footer / Watermark Row */}
-                <div className="flex items-center justify-between px-1 pt-1">
-                  <span className="font-display text-title-sm truncate" style={{ color: activeTextHex }}>
+                <div className="flex items-center justify-between px-1 pt-0.5 lg:pt-1">
+                  <span className="font-display text-[11px] lg:text-title-sm truncate" style={{ color: activeTextHex }}>
                     {customFooterText.trim() || (showWatermark ? 'cheezu' : frame.footerLabel)}
                   </span>
-                  <span className="font-label text-label-sm shrink-0" style={{ color: activeTextHex }}>
+                  <span className="font-label text-[10px] lg:text-label-sm shrink-0" style={{ color: activeTextHex }}>
                     {showWatermark ? 'studio.cheezu.id' : frame.footerRight}
                   </span>
                 </div>
               </div>
             )}
 
-            <p className="font-body text-body-sm text-on-surface-variant text-center">
+            <p className="hidden lg:block font-body text-body-sm text-on-surface-variant text-center">
               {showWatermark
                 ? 'Versi gratis: ber-watermark Cheezu (seret stiker untuk atur posisi)'
                 : 'Versi bebas watermark, siap diunduh resolusi penuh!'}
@@ -643,16 +715,72 @@ function ResultEditInner() {
           </section>
 
           {/* Right Column (7 of 12 cols) */}
-          <section aria-label="Edit Cepat dan Unduh" className="lg:col-span-7 flex flex-col gap-gutter-lg">
+          <section aria-label="Edit Cepat dan Unduh" className="lg:col-span-7 flex flex-col gap-gutter-md lg:gap-gutter-lg">
+            {/* Mobile Compact Editor Mode Tabs (< lg) — eliminates endless scrolling on phones */}
+            <div
+              className={`lg:hidden grid gap-1.5 bg-butter-white border-2 border-caramel-brown rounded-xl p-1.5 ${
+                hasCapturedSlots && !backgroundBaked ? 'grid-cols-4' : 'grid-cols-3'
+              }`}
+            >
+              {(
+                [
+                  { id: 'filters', label: 'Filter', icon: 'tune', show: true },
+                  {
+                    id: 'bg',
+                    label: 'Bg',
+                    icon: 'wallpaper',
+                    show: hasCapturedSlots && !backgroundBaked,
+                  },
+                  { id: 'stickers', label: `Stiker (${stickers.length})`, icon: 'sentiment_satisfied', show: true },
+                  { id: 'actions', label: 'Simpan', icon: 'qr_code_2', show: true },
+                ] as const
+              )
+                .filter((tab) => tab.show)
+                .map((tab) => {
+                const active = mobileTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setMobileTab(tab.id)}
+                    className={`cheezu-press py-2 px-1.5 rounded-lg border font-label text-[11px] flex flex-col items-center justify-center gap-0.5 ${
+                      active
+                        ? 'bg-cheddar-yellow text-on-primary border-caramel-brown'
+                        : 'bg-warm-cream text-caramel-brown border-transparent'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                      {tab.icon}
+                    </span>
+                    <span className="truncate max-w-full">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             {hasCapturedSlots && !backgroundBaked && (
-              <div className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg">
-                <BackgroundPicker options={bgOptions} value={bgId} onChange={setBgId} busy={bgBusy} />
+              <div
+                className={`${
+                  mobileTab === 'bg' ? 'block' : 'hidden lg:block'
+                } bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md lg:p-gutter-lg`}
+              >
+                <BackgroundPicker
+                  options={bgOptions}
+                  value={bgId}
+                  onChange={setBgId}
+                  busy={bgBusy}
+                  progressLabel={bgProgress}
+                />
               </div>
             )}
 
             {/* Quick Edit Card: Smartphone Filters, Pro Effects & Stiker */}
-            <div className="bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-lg flex flex-col gap-gutter-lg">
-              <div className="flex items-center justify-between">
+            <div
+              className={`${
+                mobileTab === 'filters' || mobileTab === 'stickers' ? 'flex' : 'hidden lg:flex'
+              } bg-butter-white border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] p-gutter-md lg:p-gutter-lg flex-col gap-gutter-md lg:gap-gutter-lg`}
+            >
+              <div className="hidden lg:flex items-center justify-between">
                 <h2 className="font-headline text-headline-md text-caramel-brown">
                   Filter HP, Efek Pro &amp; Stiker
                 </h2>
@@ -662,7 +790,7 @@ function ResultEditInner() {
               </div>
 
               {/* 9 Smartphone Filters with Category Pills */}
-              <div className="flex flex-col gap-gutter-sm">
+              <div className={`${mobileTab === 'filters' ? 'flex' : 'hidden lg:flex'} flex-col gap-gutter-sm`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-title text-title-sm text-caramel-brown">
                     Filter Populer Smartphone
@@ -685,7 +813,7 @@ function ResultEditInner() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-5 gap-gutter-sm">
+                <div className="flex overflow-x-auto pb-1 gap-gutter-sm lg:grid lg:grid-cols-5 lg:overflow-visible">
                   {visibleFilters.map((item) => {
                     const active = filterId === item.id;
                     return (
@@ -695,11 +823,11 @@ function ResultEditInner() {
                         aria-pressed={active}
                         title={item.description}
                         onClick={() => setFilterId(item.id)}
-                        className={
+                        className={`shrink-0 w-20 lg:w-auto cursor-pointer rounded-lg p-gutter-sm flex flex-col items-center gap-1.5 ${
                           active
-                            ? 'cursor-pointer bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow rounded-lg p-gutter-sm flex flex-col items-center gap-1.5'
-                            : 'cursor-pointer bg-warm-cream border-2 border-caramel-brown rounded-lg p-gutter-sm flex flex-col items-center gap-1.5 hover:bg-surface-container'
-                        }
+                            ? 'bg-primary-container border-2 border-cheddar-yellow ring-2 ring-cheddar-yellow'
+                            : 'bg-warm-cream border-2 border-caramel-brown hover:bg-surface-container'
+                        }`}
                       >
                         <span
                           className="w-7 h-7 rounded-full border-2 border-caramel-brown"
@@ -720,7 +848,7 @@ function ResultEditInner() {
               </div>
 
               {/* Pro Photographer Optics Toggles */}
-              <div className="flex flex-col gap-gutter-sm">
+              <div className={`${mobileTab === 'filters' ? 'flex' : 'hidden lg:flex'} flex-col gap-gutter-sm`}>
                 <span className="font-title text-title-sm text-caramel-brown">
                   Sentuhan Fotografer Pro
                 </span>
@@ -757,7 +885,7 @@ function ResultEditInner() {
               </div>
 
               {/* Cute Draggable Stickers (Built-in + CMS Uploaded) */}
-              <div className="flex flex-col gap-gutter-sm">
+              <div className={`${mobileTab === 'stickers' ? 'flex' : 'hidden lg:flex'} flex-col gap-gutter-sm`}>
                 <div className="flex items-center justify-between">
                   <span className="font-title text-title-sm text-caramel-brown">
                     Stiker Cheezu (Klik untuk Tambah &amp; Seret)
@@ -797,8 +925,8 @@ function ResultEditInner() {
               </div>
             </div>
 
-            {/* Action Buttons Stack */}
-            <div className="flex flex-col gap-gutter-sm">
+            {/* Action Buttons Stack (Shown on desktop always, on mobile inside 'actions' tab) */}
+            <div className={`${mobileTab === 'actions' ? 'flex' : 'hidden lg:flex'} flex-col gap-gutter-sm`}>
               <button
                 type="button"
                 disabled={exporting !== null}
@@ -946,10 +1074,12 @@ function ResultEditInner() {
               </div>
             </div>
 
-            {/* Bottom Promo Banner */}
+            {/* Bottom Promo Banner (hidden on mobile unless in actions tab to keep screen tidy) */}
             <Link
               href="/ldr"
-              className="cheezu-press cheezu-card-hover bg-cheddar-yellow text-on-primary border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-md flex items-center justify-between gap-gutter-md hover:bg-primary-container"
+              className={`${
+                mobileTab === 'actions' ? 'flex' : 'hidden lg:flex'
+              } cheezu-press cheezu-card-hover bg-cheddar-yellow text-on-primary border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#4A3B32] p-gutter-md items-center justify-between gap-gutter-md hover:bg-primary-container`}
             >
               <div className="flex items-center gap-gutter-md">
                 <span
@@ -964,6 +1094,33 @@ function ResultEditInner() {
           </section>
         </div>
       </main>
+
+      {/* Mobile Sticky Bottom Unduh & Share Bar (< lg) */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-butter-white border-t-2 border-caramel-brown px-3 py-2 flex items-center gap-2 shadow-[0_-4px_0_#E6D8C5]">
+        <button
+          type="button"
+          disabled={exporting !== null}
+          onClick={handleDownload}
+          className="cheezu-press flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md disabled:opacity-60"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            download
+          </span>
+          <span>{exporting === 'download' ? 'Memproses...' : 'Unduh Foto'}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={exporting !== null}
+          onClick={handleShareStory}
+          className="cheezu-press flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md disabled:opacity-60"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            share
+          </span>
+          <span>{exporting === 'story' ? 'Membuat...' : 'Story 9:16'}</span>
+        </button>
+      </div>
 
       <GalleryQrModal url={galleryQrUrl} onClose={closeGalleryQr} />
 
@@ -982,7 +1139,7 @@ function ResultEditInner() {
 
       {/* Toast Feedback */}
       {toast && (
-        <div className="fixed bottom-6 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+        <div className="fixed bottom-20 lg:bottom-6 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
           <div
             role="status"
             className="cheezu-toast pointer-events-auto px-5 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] font-label text-label-md"

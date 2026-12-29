@@ -11,6 +11,7 @@ import {
   getReadableTextColor,
   STUDIO_LIGHTING_MODES,
 } from '@cheezu/image-engine';
+import { PhotoCropModal } from '@/components/PhotoCropModal';
 import {
   parseDroppedSticker,
   StickerInspector,
@@ -19,6 +20,7 @@ import {
 } from '@/components/StickerEditor';
 import { DEFAULT_SAMPLE_PHOTOS, useStudio } from '@/context/StudioContext';
 import { fetchCmsStickers, type CmsStickerAsset } from '@/lib/api';
+import { playCountdownBeep, playShutterSound, unlockAudio } from '@/lib/sound';
 
 export default function StudioBoothPage() {
   const router = useRouter();
@@ -63,7 +65,8 @@ export default function StudioBoothPage() {
   const [zoom, setZoom] = useState<1 | 1.2 | 1.4>(1);
   const [timerSec, setTimerSec] = useState<0 | 3 | 5>(3);
   const [pauseSec] = useState<1 | 2>(1);
-  const [autoCombo, setAutoCombo] = useState(false);
+  const [autoCombo, setAutoCombo] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(true);
 
   const [rightTab, setRightTab] = useState<'slots' | 'frame-stickers'>('slots');
   const [activeToolDrawer, setActiveToolDrawer] = useState<'none' | 'lighting' | 'filters' | 'stickers'>('none');
@@ -79,6 +82,7 @@ export default function StudioBoothPage() {
   const [flashActive, setFlashActive] = useState(false);
   const [deletedSlotUndo, setDeletedSlotUndo] = useState<{ index: number; photo: string } | null>(null);
   const [boothNotice, setBoothNotice] = useState<string | null>(null);
+  const [cropTarget, setCropTarget] = useState<{ slotIndex: number; src: string } | null>(null);
   const shootCancelledRef = useRef(false);
   const countdownCancelRef = useRef<(() => void) | null>(null);
   const undoTimerRef = useRef<number | null>(null);
@@ -213,22 +217,30 @@ export default function StudioBoothPage() {
     .filter(Boolean)
     .join(' ');
 
+  const getSlotAspectRatio = useCallback(
+    (slotIdx: number): number => {
+      if (frame.overlayUrl) {
+        const slotDef = canvaSlots[slotIdx];
+        if (slotDef) {
+          const cw = frame.canvasWidth ?? 600;
+          const ch = frame.canvasHeight ?? 1800;
+          return Math.max(0.3, Math.min(2.5, (slotDef.width * cw) / (slotDef.height * ch)));
+        }
+      }
+      return layout === 'horizontal' || layout === '1x1-portrait' ? 3 / 4 : 4 / 3;
+    },
+    [canvaSlots, frame.canvasHeight, frame.canvasWidth, frame.overlayUrl, layout]
+  );
+
   const captureFromVideoOrFallback = useCallback(
     async (slotIdx: number): Promise<string> => {
       setFlashActive(true);
+      if (soundEnabled) playShutterSound();
       window.setTimeout(() => setFlashActive(false), 180);
 
       const video = videoRef.current;
       if (video && cameraReady && video.videoWidth > 0) {
-        let targetRatio = layout === 'horizontal' ? 3 / 4 : 4 / 3;
-        if (frame.overlayUrl) {
-          const slotDef = canvaSlots[slotIdx];
-          if (slotDef) {
-            const cw = frame.canvasWidth ?? 600;
-            const ch = frame.canvasHeight ?? 1800;
-            targetRatio = Math.max(0.3, Math.min(2.5, (slotDef.width * cw) / (slotDef.height * ch)));
-          }
-        }
+        const targetRatio = getSlotAspectRatio(slotIdx);
         const w = targetRatio >= 1 ? 960 : Math.round(960 * targetRatio);
         const h = targetRatio >= 1 ? Math.round(960 / targetRatio) : 960;
 
@@ -266,7 +278,7 @@ export default function StudioBoothPage() {
 
       return DEFAULT_SAMPLE_PHOTOS[slotIdx % DEFAULT_SAMPLE_PHOTOS.length];
     },
-    [cameraReady, canvaSlots, exposure, frame.canvasHeight, frame.canvasWidth, frame.overlayUrl, layout, mirror, zoom]
+    [cameraReady, exposure, getSlotAspectRatio, mirror, soundEnabled, zoom]
   );
 
   const clearSlotWithUndo = useCallback(
@@ -334,6 +346,7 @@ export default function StudioBoothPage() {
       };
       countdownCancelRef.current = () => done(false);
       setCountdown(remaining);
+      if (soundEnabled) playCountdownBeep(remaining);
       const tick = () => {
         if (shootCancelledRef.current) {
           done(false);
@@ -344,6 +357,7 @@ export default function StudioBoothPage() {
           done(true);
         } else {
           setCountdown(remaining);
+          if (soundEnabled) playCountdownBeep(remaining);
           const id = window.setTimeout(tick, 1000);
           timersRef.current.push(id);
         }
@@ -352,13 +366,14 @@ export default function StudioBoothPage() {
       timersRef.current.push(id);
     });
 
-  const handleCapture = async () => {
+  const handleCapture = async (singleSlotOnly = false) => {
     if (isShooting) return;
+    if (soundEnabled) unlockAudio();
     shootCancelledRef.current = false;
     setIsShooting(true);
 
     try {
-      if (!autoCombo) {
+      if (singleSlotOnly || !autoCombo) {
         const idx = Math.max(0, Math.min(totalSlots - 1, activeSlot));
         setActiveSlot(idx);
         const completed = await runCountdown(timerSec);
@@ -410,7 +425,7 @@ export default function StudioBoothPage() {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setSlotPhoto(slotIndex, reader.result);
+        setCropTarget({ slotIndex, src: reader.result });
       }
     };
     reader.readAsDataURL(file);
@@ -620,6 +635,23 @@ export default function StudioBoothPage() {
                 >
                   <span className="material-symbols-outlined text-[14px]">sentiment_satisfied</span>
                   <span>Stiker ({stickers.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !soundEnabled;
+                    setSoundEnabled(next);
+                    if (next) unlockAudio();
+                  }}
+                  title={soundEnabled ? 'Matikan suara aba-aba' : 'Nyalakan suara aba-aba'}
+                  aria-label={soundEnabled ? 'Matikan suara aba-aba' : 'Nyalakan suara aba-aba'}
+                  className={`w-7 h-7 rounded-full border border-caramel-brown inline-flex items-center justify-center ${
+                    soundEnabled ? 'bg-primary-container text-on-primary-container' : 'bg-warm-cream'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    {soundEnabled ? 'volume_up' : 'volume_off'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -939,21 +971,38 @@ export default function StudioBoothPage() {
                           )}
                         </button>
                         {photo && (
-                          <button
-                            type="button"
-                            disabled={isShooting}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              clearSlotWithUndo(slotIndex);
-                            }}
-                            title={`Hapus & foto ulang Slot ${slotIndex + 1}`}
-                            aria-label={`Hapus Slot ${slotIndex + 1}`}
-                            className="cheezu-press absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-butter-white text-caramel-brown border border-caramel-brown hover:bg-error-container flex items-center justify-center shadow-sm"
-                          >
-                            <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
-                              close
-                            </span>
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              disabled={isShooting}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCropTarget({ slotIndex, src: photo });
+                              }}
+                              title={`Crop & geser posisi Slot ${slotIndex + 1}`}
+                              aria-label={`Crop posisi foto Slot ${slotIndex + 1}`}
+                              className="cheezu-press absolute top-1.5 right-8 w-6 h-6 rounded-full bg-butter-white text-caramel-brown border border-caramel-brown hover:bg-primary-container flex items-center justify-center shadow-sm"
+                            >
+                              <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                                crop
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isShooting}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                clearSlotWithUndo(slotIndex);
+                              }}
+                              title={`Hapus & foto ulang Slot ${slotIndex + 1}`}
+                              aria-label={`Hapus Slot ${slotIndex + 1}`}
+                              className="cheezu-press absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-butter-white text-caramel-brown border border-caramel-brown hover:bg-error-container flex items-center justify-center shadow-sm"
+                            >
+                              <span className="material-symbols-outlined text-[13px]" aria-hidden="true">
+                                close
+                              </span>
+                            </button>
+                          </>
                         )}
                       </div>
                     );
@@ -1019,9 +1068,11 @@ export default function StudioBoothPage() {
                       className={`relative border-2 border-caramel-brown rounded-lg p-2 flex flex-col gap-1.5 touch-none ${
                         layout === 'horizontal'
                           ? 'w-full max-w-[300px]'
-                          : layout === 'grid-2x2' || layout === 'grid-2x3'
+                          : layout === '1x1-landscape' || layout === 'grid-2x2' || layout === 'grid-2x3'
                             ? 'w-56'
-                            : 'w-40'
+                            : layout === '1x1-portrait'
+                              ? 'w-48'
+                              : 'w-40'
                       } ${stickerDropHover ? 'ring-4 ring-cheddar-yellow' : ''}`}
                       style={getFramePatternCss(activeBgHex, customPattern)}
                     >
@@ -1042,7 +1093,9 @@ export default function StudioBoothPage() {
                             alt={`Slot ${idx + 1}`}
                             draggable={false}
                             className={`w-full object-cover rounded-sm border border-caramel-brown bg-butter-white ${
-                              layout === 'horizontal' ? 'aspect-[3/4]' : 'aspect-[4/3]'
+                              layout === 'horizontal' || layout === '1x1-portrait'
+                                ? 'aspect-[3/4]'
+                                : 'aspect-[4/3]'
                             } ${photo ? '' : 'opacity-50'}`}
                             style={{ filter: activeFilter.cssFilter }}
                           />
@@ -1102,12 +1155,12 @@ export default function StudioBoothPage() {
                   type="button"
                   disabled={isShooting}
                   onClick={() => setAutoCombo((v) => !v)}
-                  title="Jepret beruntun otomatis sampai penuh"
+                  title="Jepret beruntun otomatis sampai semua slot penuh"
                   className={`px-3 py-1.5 rounded-full border-2 border-caramel-brown font-label text-label-sm whitespace-nowrap ${
                     autoCombo ? 'bg-primary-container text-on-primary-container' : 'bg-warm-cream'
                   }`}
                 >
-                  {autoCombo ? 'Kombo ON' : '1 Foto'}
+                  {autoCombo ? 'Otomatis ON' : '1 Foto'}
                 </button>
               </div>
 
@@ -1126,7 +1179,7 @@ export default function StudioBoothPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={handleCapture}
+                    onClick={() => void handleCapture(true)}
                     title={`Foto ulang Slot ${displayPhotoNum}`}
                     className="cheezu-press min-h-[46px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] active:shadow-[0_1px_0_#4A3B32]"
                   >
@@ -1140,7 +1193,7 @@ export default function StudioBoothPage() {
                 <button
                   type="button"
                   disabled={isShooting}
-                  onClick={handleCapture}
+                  onClick={() => void handleCapture(false)}
                   className="cheezu-press w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
@@ -1148,9 +1201,9 @@ export default function StudioBoothPage() {
                   </span>
                   <span className="font-label text-label-lg">
                     {isShooting
-                      ? 'Mengambil Foto...'
+                      ? `Mengambil Foto ${displayPhotoNum} / ${totalSlots}...`
                       : autoCombo && remainingCount > 0
-                        ? `Say Cheezu! (${remainingCount}x)`
+                        ? `Say Cheezu! (Otomatis ${remainingCount} Foto)`
                         : `Ambil Foto ${displayPhotoNum} / ${totalSlots}`}
                   </span>
                 </button>
@@ -1258,7 +1311,7 @@ export default function StudioBoothPage() {
             </button>
             <button
               type="button"
-              onClick={handleCapture}
+              onClick={() => void handleCapture(true)}
               className="cheezu-press min-h-[44px] px-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown font-label text-label-sm shrink-0"
             >
               Ulang #{displayPhotoNum}
@@ -1269,14 +1322,18 @@ export default function StudioBoothPage() {
             <button
               type="button"
               disabled={isShooting}
-              onClick={handleCapture}
+              onClick={() => void handleCapture(false)}
               className="cheezu-press flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] disabled:opacity-60 font-label text-label-md"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 photo_camera
               </span>
               <span>
-                {isShooting ? 'Mengambil...' : `Ambil ${displayPhotoNum}/${totalSlots}`}
+                {isShooting
+                  ? `Foto ${displayPhotoNum}/${totalSlots}...`
+                  : autoCombo && remainingCount > 0
+                    ? `Otomatis (${remainingCount}x)`
+                    : `Ambil ${displayPhotoNum}/${totalSlots}`}
               </span>
             </button>
 
@@ -1316,6 +1373,18 @@ export default function StudioBoothPage() {
           </div>
         </div>
       )}
+      <PhotoCropModal
+        imageSrc={cropTarget?.src ?? null}
+        slotNumber={(cropTarget?.slotIndex ?? 0) + 1}
+        aspectRatio={cropTarget ? getSlotAspectRatio(cropTarget.slotIndex) : 4 / 3}
+        onCancel={() => setCropTarget(null)}
+        onApply={(cropped) => {
+          if (cropTarget) {
+            setSlotPhoto(cropTarget.slotIndex, cropped);
+          }
+          setCropTarget(null);
+        }}
+      />
     </div>
   );
 }

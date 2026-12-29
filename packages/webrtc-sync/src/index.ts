@@ -29,8 +29,8 @@ export type LdrSyncEvent =
   | { type: 'PARTICIPANT_UPDATE'; participant: LdrParticipant }
   | { type: 'LEAVE'; participantId: string }
   | { type: 'ROOM_STYLE'; senderId: string; style: LdrRoomStylePayload }
-  | { type: 'START_COUNTDOWN'; senderId?: string; seconds: number; startedAt: number }
-  | { type: 'CAPTURED_FRAME'; participantId: string; label?: string; dataUrl: string }
+  | { type: 'START_COUNTDOWN'; senderId?: string; seconds: number; startedAt: number; slotIndex?: number }
+  | { type: 'CAPTURED_FRAME'; participantId: string; label?: string; dataUrl: string; slotIndex?: number }
   | { type: 'RTC_OFFER'; senderId: string; sdp: RTCSessionDescriptionInit }
   | { type: 'RTC_ANSWER'; senderId: string; sdp: RTCSessionDescriptionInit }
   | { type: 'RTC_ICE'; senderId: string; candidate: RTCIceCandidateInit }
