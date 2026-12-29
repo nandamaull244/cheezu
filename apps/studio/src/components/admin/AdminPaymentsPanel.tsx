@@ -58,6 +58,7 @@ export function AdminPaymentsPanel({
         ...latest,
         watermarkRemovalPrice: pricing.watermarkRemovalPrice,
         arLivePhotoPrice: pricing.arLivePhotoPrice,
+        arUpsellModalEnabled: pricing.arUpsellModalEnabled !== false,
         kioskSessionPrice: pricing.kioskSessionPrice,
         extraPrintPrice: pricing.extraPrintPrice,
       });
@@ -167,6 +168,20 @@ export function AdminPaymentsPanel({
             />
           </div>
         </div>
+
+        <label className="inline-flex items-center gap-2.5 pt-1 border-t border-outline-variant cursor-pointer font-label text-label-md text-caramel-brown">
+          <input
+            type="checkbox"
+            checked={pricing.arUpsellModalEnabled !== false}
+            onChange={(e) =>
+              setPricing((p) => ({ ...p, arUpsellModalEnabled: e.target.checked }))
+            }
+            className="w-4 h-4 rounded border-caramel-brown"
+          />
+          <span>
+            Tampilkan pop-up promosi <strong>Video AR</strong> sebelum pengguna mengunduh/share foto di halaman hasil
+          </span>
+        </label>
       </form>
 
       {/* Transactions Ledger */}

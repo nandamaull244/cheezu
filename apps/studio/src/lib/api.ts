@@ -179,6 +179,7 @@ export interface EventPackageItem {
 export interface PricingConfigData {
   watermarkRemovalPrice: number;
   arLivePhotoPrice: number;
+  arUpsellModalEnabled?: boolean;
   kioskSessionPrice: number;
   extraPrintPrice: number;
   adminWhatsapp?: string;
@@ -189,6 +190,7 @@ export interface PricingConfigData {
 export const DEFAULT_PRICING_CONFIG: PricingConfigData = {
   watermarkRemovalPrice: 5000,
   arLivePhotoPrice: 10000,
+  arUpsellModalEnabled: true,
   kioskSessionPrice: 25000,
   extraPrintPrice: 10000,
   adminWhatsapp: '6281234567890',

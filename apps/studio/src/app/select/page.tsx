@@ -438,7 +438,13 @@ export default function SelectLayoutFramePage() {
                   }}
                   onDragLeave={() => setStickerDropHover(false)}
                   onDrop={handleDropStickerOnPreview}
-                  className={`relative w-44 border-2 border-caramel-brown rounded-lg overflow-hidden shadow-[0_4px_0_#E6D8C5] bg-butter-white touch-none ${
+                  className={`relative ${
+                    (frame.canvasWidth ?? 600) / Math.max(1, frame.canvasHeight ?? 1800) >= 0.9
+                      ? 'w-full max-w-[320px]'
+                      : (frame.canvasWidth ?? 600) / Math.max(1, frame.canvasHeight ?? 1800) >= 0.58
+                        ? 'w-60'
+                        : 'w-44'
+                  } border-2 border-caramel-brown rounded-lg overflow-hidden shadow-[0_4px_0_#E6D8C5] bg-butter-white touch-none ${
                     stickerDropHover ? 'ring-4 ring-cheddar-yellow' : ''
                   }`}
                   style={{

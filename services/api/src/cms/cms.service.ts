@@ -434,6 +434,10 @@ export class CmsService {
           memoryStore.pricingConfig = {
             ...memoryStore.pricingConfig,
             ...parsed,
+            arUpsellModalEnabled:
+              typeof parsed.arUpsellModalEnabled === 'boolean'
+                ? parsed.arUpsellModalEnabled
+                : (memoryStore.pricingConfig.arUpsellModalEnabled ?? true),
             adminWhatsapp: normalizeIndoWhatsapp(
               parsed.adminWhatsapp,
               memoryStore.pricingConfig.adminWhatsapp ?? '6281234567890'
@@ -508,6 +512,10 @@ export class CmsService {
         patch.arLivePhotoPrice !== undefined
           ? toPrice(patch.arLivePhotoPrice, current.arLivePhotoPrice)
           : current.arLivePhotoPrice,
+      arUpsellModalEnabled:
+        patch.arUpsellModalEnabled !== undefined
+          ? Boolean(patch.arUpsellModalEnabled)
+          : (current.arUpsellModalEnabled ?? true),
       kioskSessionPrice:
         patch.kioskSessionPrice !== undefined
           ? toPrice(patch.kioskSessionPrice, current.kioskSessionPrice)

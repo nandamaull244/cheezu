@@ -101,6 +101,9 @@ function ResultEditInner() {
   const [mobileTab, setMobileTab] = useState<'filters' | 'bg' | 'stickers' | 'actions'>('filters');
   const [mobilePreviewExpanded, setMobilePreviewExpanded] = useState(false);
   const [arPrice, setArPrice] = useState(10000);
+  const [arUpsellModalEnabled, setArUpsellModalEnabled] = useState(true);
+  const [arPromoAction, setArPromoAction] = useState<'download' | 'story' | null>(null);
+  const arPromoShownRef = useRef(false);
   const [arEnabled, setArEnabled] = useState(false);
   const [arBusy, setArBusy] = useState(false);
   const [arTargetReady, setArTargetReady] = useState(false);
@@ -118,6 +121,7 @@ function ResultEditInner() {
     void fetchPricingConfig().then((cfg) => {
       setWatermarkPrice(cfg.watermarkRemovalPrice);
       setArPrice(cfg.arLivePhotoPrice);
+      setArUpsellModalEnabled(cfg.arUpsellModalEnabled !== false);
     });
   }, []);
 
@@ -141,6 +145,15 @@ function ResultEditInner() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [querySessionId, hasCapturedSlots]);
+
+  useEffect(() => {
+    if (!arPromoAction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setArPromoAction(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [arPromoAction]);
 
   const showToast = (message: string) => {
     setToast(message);
@@ -217,6 +230,7 @@ function ResultEditInner() {
     frame.slots && frame.slots.length > 0
       ? frame.slots
       : getDefaultSlotsForLayout(frame.layoutType ?? layout);
+  const canvaAspect = (frame.canvasWidth ?? 600) / Math.max(1, frame.canvasHeight ?? 1800);
 
   const combinedPreviewCssFilter = [
     activeFilter.cssFilter !== 'none' ? activeFilter.cssFilter : '',
@@ -269,7 +283,7 @@ function ResultEditInner() {
       : null;
   };
 
-  const handleDownload = async () => {
+  const executeDownload = async () => {
     setExporting('download');
     try {
       const dataUrl = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
@@ -284,6 +298,15 @@ function ResultEditInner() {
     } finally {
       setExporting(null);
     }
+  };
+
+  const handleDownload = async () => {
+    if (arUpsellModalEnabled && !arPromoShownRef.current && !arEnabled && hasCapturedSlots && !arBusy) {
+      arPromoShownRef.current = true;
+      setArPromoAction('download');
+      return;
+    }
+    await executeDownload();
   };
 
   const closeGalleryQr = useCallback(() => setGalleryQrUrl(null), []);
@@ -310,7 +333,7 @@ function ResultEditInner() {
     }
   };
 
-  const handleShareStory = async () => {
+  const executeShareStory = async () => {
     setExporting('story');
     try {
       const stripDataUrl = !hasCapturedSlots && savedStripUrl ? savedStripUrl : await buildComposedUrl();
@@ -343,6 +366,15 @@ function ResultEditInner() {
     } finally {
       setExporting(null);
     }
+  };
+
+  const handleShareStory = async () => {
+    if (arUpsellModalEnabled && !arPromoShownRef.current && !arEnabled && hasCapturedSlots && !arBusy) {
+      arPromoShownRef.current = true;
+      setArPromoAction('story');
+      return;
+    }
+    await executeShareStory();
   };
 
   const handleArVideoPicked = async (file: File | undefined) => {
@@ -544,8 +576,8 @@ function ResultEditInner() {
             {!hasCapturedSlots && savedStripUrl ? (
               <div
                 className={`${
-                  mobilePreviewExpanded ? 'w-64' : 'w-36'
-                } lg:w-72 border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white p-2 flex flex-col gap-2 transition-[width] duration-200`}
+                  mobilePreviewExpanded ? 'w-72' : 'w-44'
+                } lg:w-full lg:max-w-[400px] border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white p-2 flex flex-col gap-2 transition-[width] duration-200`}
               >
                 <img
                   src={savedStripUrl}
@@ -570,8 +602,12 @@ function ResultEditInner() {
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={handleDropStickerOnPreview}
                 className={`relative ${
-                  mobilePreviewExpanded ? 'w-64' : 'w-32'
-                } lg:w-72 border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white select-none touch-none transition-[width] duration-200`}
+                  canvaAspect >= 0.9
+                    ? `${mobilePreviewExpanded ? 'w-full max-w-[360px]' : 'w-56'} lg:w-full lg:max-w-[440px]`
+                    : canvaAspect >= 0.58
+                      ? `${mobilePreviewExpanded ? 'w-72' : 'w-44'} lg:w-80`
+                      : `${mobilePreviewExpanded ? 'w-64' : 'w-32'} lg:w-72`
+                } border-2 border-caramel-brown rounded-xl shadow-[0_6px_0_#E6D8C5] overflow-hidden bg-butter-white select-none touch-none transition-[width] duration-200`}
                 style={{
                   aspectRatio: `${frame.canvasWidth ?? 600} / ${frame.canvasHeight ?? 1800}`,
                 }}
@@ -926,64 +962,37 @@ function ResultEditInner() {
             </div>
 
             {/* Action Buttons Stack (Shown on desktop always, on mobile inside 'actions' tab) */}
-            <div className={`${mobileTab === 'actions' ? 'flex' : 'hidden lg:flex'} flex-col gap-gutter-sm`}>
-              <button
-                type="button"
-                disabled={exporting !== null}
-                onClick={handleDownload}
-                className="cheezu-press w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  download
-                </span>
-                <span className="font-label text-label-lg">
-                  {exporting === 'download' ? 'Memproses PNG...' : 'Unduh Foto'}
-                </span>
-              </button>
+            <div className={`${mobileTab === 'actions' ? 'flex' : 'hidden lg:flex'} flex-col gap-gutter-md`}>
+              {/* Primary Download + Story Share Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <button
+                  type="button"
+                  disabled={exporting !== null}
+                  onClick={handleDownload}
+                  className="cheezu-press w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    download
+                  </span>
+                  <span className="font-label text-label-lg">
+                    {exporting === 'download' ? 'Memproses...' : 'Unduh Foto'}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                disabled={exporting !== null}
-                onClick={handleShareStory}
-                className="cheezu-press w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  share
-                </span>
-                <span className="font-label text-label-lg">
-                  {exporting === 'story'
-                    ? 'Menyiapkan 9:16...'
-                    : 'Share ke Instagram Stories (9:16)'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={sharingLink}
-                onClick={() => void handleCopyGalleryLink()}
-                className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream disabled:opacity-60"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  link
-                </span>
-                <span className="font-label text-label-md">
-                  {sharingLink
-                    ? 'Menyimpan ke Galeri 15 Hari...'
-                    : 'Simpan & Salin Link Galeri (15 Hari)'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                disabled={sharingLink}
-                onClick={() => void handleCopyGalleryLink(true)}
-                className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream disabled:opacity-60"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  qr_code_2
-                </span>
-                <span className="font-label text-label-md">Tampilkan QR Galeri</span>
-              </button>
+                <button
+                  type="button"
+                  disabled={exporting !== null}
+                  onClick={handleShareStory}
+                  className="cheezu-press w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-strawberry-pink text-on-tertiary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-tertiary-container active:shadow-[0_1px_0_#4A3B32] disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    share
+                  </span>
+                  <span className="font-label text-label-lg">
+                    {exporting === 'story' ? 'Menyiapkan...' : 'Stories (9:16)'}
+                  </span>
+                </button>
+              </div>
 
               <input
                 ref={arInputRef}
@@ -994,62 +1003,87 @@ function ResultEditInner() {
                 aria-hidden="true"
                 onChange={(e) => void handleArVideoPicked(e.target.files?.[0])}
               />
-              {arEnabled && arTargetReady ? (
-                <a
-                  href={`/ar/viewer.html?session=${encodeURIComponent(querySessionId || sessionId || '')}`}
-                  className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md"
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    view_in_ar
-                  </span>
-                  Buka Scan AR di HP
-                </a>
-              ) : (
-              <button
-                type="button"
-                disabled={arBusy}
-                onClick={() =>
-                  arEnabled
-                    ? void prepareArTarget(querySessionId || sessionId || '')
-                    : arInputRef.current?.click()
-                }
-                className="cheezu-press w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream disabled:opacity-60"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  movie
-                </span>
-                <span className="font-label text-label-md">
-                  {arProgress !== null
-                    ? `Menyiapkan Target AR... ${arProgress}%`
-                    : arEnabled
-                      ? 'Siapkan Target AR'
-                      : arBusy
-                        ? 'Menyiapkan Video AR...'
-                        : `Tambah Video AR (${formatRupiah(arPrice)})`}
-                </span>
-              </button>
-              )}
 
-              <div className="flex flex-col sm:flex-row items-center gap-gutter-sm">
-                <Link
-                  href="/booth"
-                  className="cheezu-press w-full sm:flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:shadow-[0_1px_0_#E6D8C5]"
+              {/* Highlight Feature Card: AR Live Photo */}
+              <div className="bg-primary-container/75 border-2 border-caramel-brown rounded-xl shadow-[0_5px_0_#E6D8C5] p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2.5 py-0.5 rounded-full bg-matcha-green text-on-secondary border border-caramel-brown font-label text-[11px]">
+                      FITUR UNGGULAN
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-butter-white text-caramel-brown border border-caramel-brown font-label text-[11px] tabular-nums">
+                      {arEnabled ? 'Aktif' : formatRupiah(arPrice)}
+                    </span>
+                  </div>
+                  <h3 className="font-title text-title-md text-caramel-brown">
+                    Hidupkan Fotomu dengan Video AR
+                  </h3>
+                  <p className="font-body text-body-sm text-caramel-brown/90">
+                    Sisipkan video 5–15 detik ke foto ini. Saat foto cetak discan kamera HP, video kenangan langsung berputar!
+                  </p>
+                </div>
+
+                {arEnabled && arTargetReady ? (
+                  <a
+                    href={`/ar/viewer.html?session=${encodeURIComponent(querySessionId || sessionId || '')}`}
+                    className="cheezu-press shrink-0 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-matcha-green text-on-secondary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] font-label text-label-md whitespace-nowrap"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      view_in_ar
+                    </span>
+                    <span>Buka Scan AR</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={arBusy}
+                    onClick={() =>
+                      arEnabled
+                        ? void prepareArTarget(querySessionId || sessionId || '')
+                        : arInputRef.current?.click()
+                    }
+                    className="cheezu-press shrink-0 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_3px_0_#4A3B32] hover:bg-butter-white font-label text-label-md whitespace-nowrap disabled:opacity-60"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      movie
+                    </span>
+                    <span>
+                      {arProgress !== null
+                        ? `Proses AR ${arProgress}%`
+                        : arEnabled
+                          ? 'Siapkan Target AR'
+                          : arBusy
+                            ? 'Mengunggah...'
+                            : 'Tambah Video AR'}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Compact Utility Row: Link 15 Hari, QR, Watermark, Foto Ulang, Sesi Baru */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={sharingLink}
+                  onClick={() => void handleCopyGalleryLink()}
+                  className="cheezu-press flex-1 min-w-[140px] min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream font-label text-label-sm disabled:opacity-60"
                 >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    photo_camera
+                  <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                    link
                   </span>
-                  <span className="font-label text-label-md">Foto Ulang</span>
-                </Link>
+                  <span>{sharingLink ? 'Menyimpan...' : 'Salin Link (15 Hari)'}</span>
+                </button>
 
                 <button
                   type="button"
-                  onClick={handleStartNew}
-                  className="cheezu-press w-full sm:flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown shadow-[0_4px_0_#E6D8C5] hover:bg-surface-container active:shadow-[0_1px_0_#E6D8C5]"
+                  disabled={sharingLink}
+                  onClick={() => void handleCopyGalleryLink(true)}
+                  className="cheezu-press min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-warm-cream font-label text-label-sm disabled:opacity-60"
                 >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    refresh
+                  <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                    qr_code_2
                   </span>
-                  <span className="font-label text-label-md">Sesi Baru</span>
+                  <span>QR Galeri</span>
                 </button>
 
                 {showWatermark && (
@@ -1057,20 +1091,41 @@ function ResultEditInner() {
                     type="button"
                     disabled={qrisLoading}
                     onClick={handleOpenWatermarkQris}
-                    className="cheezu-press w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow tabular-nums disabled:opacity-60"
+                    className="cheezu-press min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-primary-container text-on-primary-container border-2 border-caramel-brown hover:bg-cheddar-yellow font-label text-label-sm tabular-nums disabled:opacity-60"
                   >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
                       workspace_premium
                     </span>
-                    <span className="font-label text-label-md">
+                    <span>
                       {qrisLoading
-                        ? 'Membuat QRIS...'
+                        ? 'QRIS...'
                         : watermarkPrice > 0
-                          ? `Hapus Watermark - ${formatRupiah(watermarkPrice)}`
-                          : 'Hapus Watermark Gratis'}
+                          ? `Hapus Watermark · ${formatRupiah(watermarkPrice)}`
+                          : 'Hapus Watermark'}
                     </span>
                   </button>
                 )}
+
+                <Link
+                  href="/booth"
+                  className="cheezu-press min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm"
+                >
+                  <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                    photo_camera
+                  </span>
+                  <span>Foto Ulang</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={handleStartNew}
+                  className="cheezu-press min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-butter-white text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-sm"
+                >
+                  <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                    refresh
+                  </span>
+                  <span>Sesi Baru</span>
+                </button>
               </div>
             </div>
 
@@ -1123,6 +1178,92 @@ function ResultEditInner() {
       </div>
 
       <GalleryQrModal url={galleryQrUrl} onClose={closeGalleryQr} />
+
+      {/* Pre-Download Persuasive AR Promo Modal (Toggleable in Admin -> Payments & Harga) */}
+      {arPromoAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ar-promo-modal-title"
+          className="cheezu-modal-backdrop fixed inset-0 z-50 bg-caramel-brown/50 flex items-center justify-center p-4"
+        >
+          <div className="cheezu-modal-panel w-full max-w-md bg-butter-white border-2 border-caramel-brown rounded-2xl shadow-[0_8px_0_#4A3B32] p-gutter-lg flex flex-col gap-gutter-md">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col gap-1">
+                <span className="self-start px-3 py-0.5 rounded-full bg-matcha-green text-on-secondary border border-caramel-brown font-label text-[11px]">
+                  FITUR SPESIAL · AR LIVE PHOTO
+                </span>
+                <h2 id="ar-promo-modal-title" className="font-headline text-headline-md text-caramel-brown leading-tight">
+                  Bikin Fotomu Bisa Bergerak &amp; Bersuara!
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setArPromoAction(null)}
+                aria-label="Tutup promosi AR"
+                className="w-8 h-8 rounded-full bg-warm-cream border-2 border-caramel-brown flex items-center justify-center hover:bg-surface-container shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+
+            <div className="bg-warm-cream border-2 border-caramel-brown rounded-xl p-gutter-md flex flex-col gap-2 font-body text-body-sm text-caramel-brown">
+              <p className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-cheddar-yellow shrink-0" aria-hidden="true">
+                  movie
+                </span>
+                <span>Tambahkan video pendek <strong>5–15 detik</strong> ke dalam foto ini.</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-matcha-green shrink-0" aria-hidden="true">
+                  view_in_ar
+                </span>
+                <span>Cukup scan foto cetak pakai browser HP (tanpa instal aplikasi), video &amp; suara langsung berputar di atas kertas.</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-strawberry-pink shrink-0" aria-hidden="true">
+                  favorite
+                </span>
+                <span>Cocok banget untuk kado, ucapan ulang tahun, atau kenangan bareng orang tersayang.</span>
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setArPromoAction(null);
+                  arInputRef.current?.click();
+                }}
+                className="cheezu-press w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-cheddar-yellow text-on-primary border-2 border-caramel-brown shadow-[0_4px_0_#4A3B32] hover:bg-primary-container font-label text-label-lg"
+              >
+                <span className="material-symbols-outlined text-[19px]" aria-hidden="true">
+                  movie
+                </span>
+                <span>Tambah Video AR ({formatRupiah(arPrice)})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const action = arPromoAction;
+                  setArPromoAction(null);
+                  if (action === 'story') {
+                    void executeShareStory();
+                  } else {
+                    void executeDownload();
+                  }
+                }}
+                className="cheezu-press w-full min-h-[42px] inline-flex items-center justify-center px-4 py-2 rounded-full bg-warm-cream text-caramel-brown border-2 border-caramel-brown hover:bg-surface-container font-label text-label-md"
+              >
+                {arPromoAction === 'story' ? 'Nanti Saja, Lanjut Share Stories' : 'Nanti Saja, Unduh Biasa'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <QrisModal
         tx={arQrisTx}

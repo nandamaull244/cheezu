@@ -1022,7 +1022,13 @@ export default function StudioBoothPage() {
                       }}
                       onDragLeave={() => setStickerDropHover(false)}
                       onDrop={handleDropStickerOnStage}
-                      className={`relative w-44 border-2 border-caramel-brown rounded-lg overflow-hidden bg-butter-white touch-none ${
+                      className={`relative ${
+                        (frame.canvasWidth ?? 600) / Math.max(1, frame.canvasHeight ?? 1800) >= 0.9
+                          ? 'w-full max-w-[280px]'
+                          : (frame.canvasWidth ?? 600) / Math.max(1, frame.canvasHeight ?? 1800) >= 0.58
+                            ? 'w-56'
+                            : 'w-44'
+                      } border-2 border-caramel-brown rounded-lg overflow-hidden bg-butter-white touch-none ${
                         stickerDropHover ? 'ring-4 ring-cheddar-yellow' : ''
                       }`}
                       style={{
